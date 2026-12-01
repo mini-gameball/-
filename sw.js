@@ -1,5 +1,11 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const CACHE = 'marble-5.23.3';
+const VERSION = '5.23.4';
+// ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
+//   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
+const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
+const CACHE = PREFIX + VERSION;
+const mine = k => k.indexOf(PREFIX) === 0 && (PREFIX === 'marble-test-' || k.indexOf('marble-test-') !== 0);
+const UPG = './__mgb_upgrade__';                 // ป้ายในแคชใหม่: ติดตั้งทับรุ่นก่อน (มี SW ตัวก่อนทำงานอยู่) = ต้องรีโหลดหน้าเก่าตอน activate
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.ico', './favicon-32.png',
@@ -11,15 +17,47 @@ const BYPASS = /(^|\.)(firebaseio\.com|firebasedatabase\.app|googleapis\.com|goo
 // เก็บลงแคชได้เฉพาะไฟล์ของเกมเอง + three.js จาก CDN · คำตอบสำเร็จเท่านั้น · ไม่เก็บ URL ที่มี ?query (เช่น ?b= ?fbclid=) กันแคชบวม/ของค้าง
 const CACHE_HOSTS = [self.location.hostname, 'cdn.jsdelivr.net', 'unpkg.com'];
 
+// ร3-ข5: index.html ที่ดึงมาต้องเป็นรุ่นเดียวกับ sw.js นี้ (<meta name="mgb-ver" content="VERSION"> ที่ build.py ใส่) — ไม่ตรง/ดึงไม่ได้
+//   = ไม่ติดตั้ง (โยน) → ไม่มี skipWaiting / ไม่ขึ้นป๊อปอัพ / ไม่รีโหลด · SW ตัวเดิมทำงานต่อ · เบราว์เซอร์ลองใหม่ตอนเช็กอัพเดตรอบหน้า
+//   (กันอัปโหลด sw.js ก่อน index.html / CDN ค้าง แล้วแคชรุ่นใหม่เก็บหน้าเก่าไว้ถาวร)
+// ร3-ข4: "อัพเกรด" ตัดสินจาก self.registration.active ตอน install (มี SW ตัวก่อน) ไม่ใช่จากชื่อแคช
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(ASSETS.map(u => c.add(new Request(u, { cache: 'reload' }))))));
-  self.skipWaiting();
+  e.waitUntil((async () => {
+    const upgrading = !!self.registration.active;
+    let page = null;
+    try {
+      const r = await fetch(new Request('./index.html', { cache: 'reload' }));
+      if (r && r.ok && (await r.clone().text()).indexOf('<meta name="mgb-ver" content="' + VERSION + '">') >= 0) page = r;
+    } catch (err) { page = null; }
+    if (!page) { await caches.delete(CACHE); throw new Error('index.html ยังไม่ใช่รุ่น ' + VERSION); }
+    const c = await caches.open(CACHE);
+    // ร31-ข1: './' (start_url / เปิดจากโฮม) ใช้หน้าเดียวกับ index.html ที่ตรวจรุ่นแล้ว — ไม่ดึง './' แยก (กัน CDN ส่งหน้าเก่ามา)
+    await c.put('./', page.clone());
+    await c.put('./index.html', page);
+    await Promise.allSettled(ASSETS.filter(u => u !== './index.html' && u !== './').map(u => c.add(new Request(u, { cache: 'reload' }))));
+    if (upgrading) await c.put(UPG, new Response('1')); else await c.delete(UPG);
+    await self.skipWaiting();
+  })());
 });
+// v5.23.4 (U1): รุ่นใหม่ทำงานแล้ว → รีโหลดหน้าเกมที่ยังเปิดโค้ดเก่าค้างไว้ "เอง" ทันที (ไม่รอผู้เล่นกดปุ่ม "อัพเดตเลย" ของโค้ดเก่า
+//   ซึ่งออกจากระบบบัญชีนิรนาม → เหรียญหลุด) · ทำเฉพาะตอนอัพเกรดจากรุ่นก่อน (ป้าย UPG จาก install) — เข้าเว็บครั้งแรกไม่รีโหลด
+//   ทำครั้งเดียวต่อการ activate (หน้าที่โหลดใหม่ลงทะเบียน sw.js รุ่นเดิม = ไม่มี activate ซ้ำ = ไม่วน)
+//   เฉพาะหน้าที่ SW ตัวนี้คุม (ไม่ใช้ includeUncontrolled → หน้า /test/ กับหน้าจริงที่ scope ต่างกันไม่รีโหลดข้ามกัน)
+//   ยอมให้คนที่กำลังแข่งออนไลน์หลุดห้อง 1 ครั้ง (เจ้าของเลือก 1 ธ.ค. 2026) · แอป Android ไม่ใช้ SW (app-shell คืนการลงทะเบียนปลอม)
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    const upgrade = !!(await c.match(UPG));
+    if (upgrade) await c.delete(UPG);                                         // ครั้งเดียวต่อการติดตั้ง
+    const ks = await caches.keys();
+    await Promise.all(ks.filter(k => k !== CACHE && mine(k)).map(k => caches.delete(k)));
+    await self.clients.claim();
+    if (!upgrade) return;
+    const list = await self.clients.matchAll({ type: 'window' });
+    // ห้าม await การ navigate ใน waitUntil: คำขอโหลดหน้าใหม่ต้องผ่าน fetch ของ SW ตัวนี้ ซึ่งรอให้ activate จบก่อน = ค้างตาย (deadlock)
+    list.forEach(c => { try { c.navigate(c.url).catch(() => { }); } catch (err) { } });
+  })());
 });
-const VERSION = '5.23.3';
 self.addEventListener('message', e => {
   if (e.data === 'skipWaiting') self.skipWaiting();
   else if (e.data && e.data.type === 'getVersion' && e.ports && e.ports[0]) e.ports[0].postMessage(VERSION);
