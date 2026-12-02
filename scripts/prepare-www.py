@@ -13,6 +13,6 @@ i = s.find('<head>'); assert i >= 0, 'no <head>'
 s = s[:i + 6] + '\n<script src="app-shell.js"></script>' + s[i + 6:]
 io.open(p, 'w', encoding='utf-8').write(s)
 import re
-sw = io.open(os.path.join(site, 'sw.js'), encoding='utf-8').read()
+sw = io.open(os.path.join(site, os.path.dirname(page), 'sw.js'), encoding='utf-8').read()   # เลขรุ่นจาก sw.js ข้างหน้าที่ใช้ (test/sw.js สำหรับ [web-test])
 m = re.search(r"VERSION\s*=\s*'([0-9.]+)'", sw)
 print((m.group(1) if m else 'unknown') + ('-webtest' if page != 'index.html' else ''))
