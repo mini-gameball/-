@@ -1,0 +1,78 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c2NhHI1fxY0ZzQnz/A+mdkdQ8H2yVcxYyvTyHgKQ/wQ=' https://www.gstatic.com/firebasejs/10.12.5/ https://marble-gameball-default-rtdb.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://marble-gameball-default-rtdb.asia-southeast1.firebasedatabase.app wss://marble-gameball-default-rtdb.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://marble-gameball-default-rtdb.asia-southeast1.firebasedatabase.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a3766"><link rel="icon" href="data:,"><title>ปิดเทอมที่บ้านยาย</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="ui/ui.css"><link rel="stylesheet" href="ui/h1.css"><link rel="stylesheet" href="ui/h2.css">
+<style>
+#loading{position:fixed;inset:0;z-index:30;overflow:hidden;background:linear-gradient(180deg,#2a3766 0%,#56548a 24%,#a57890 44%,#e09c7c 60%,#efbd8c 69%)}
+svg.land{position:absolute;inset:0;width:100%;height:100%}
+.logo{position:absolute;top:calc(9% + env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center}
+.logo .t1{font-size:14px;font-weight:600;color:#f1dfc0;letter-spacing:3px;text-shadow:0 1px 2px #1a0e06}
+/* กรอบไม้ขอบทองเหลือง + หมุดทองสี่มุม + เชิงผ้าตีนจกที่ขอบล่าง (ผ้าเป็นวัสดุรอง) */
+.board{position:relative;margin-top:10px;padding:14px 30px 26px;border-radius:14px;background:radial-gradient(ellipse at 40% 20%,rgba(255,226,170,.22),rgba(0,0,0,0) 60%),repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 3px,transparent 3px 11px),linear-gradient(#8a5a36,#5a361e);
+ border:4px solid #c9a24a;box-shadow:0 0 0 2px #3d2616,0 6px 0 #24140b,0 14px 22px rgba(0,0,0,.5),inset 0 2px 1px rgba(255,236,190,.45),inset 0 -6px 10px rgba(0,0,0,.35)}
+.board:before{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,226,160,.42);border-radius:9px}
+.board i.nail{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c8,#c9a24a 55%,#6b4c1a)}
+.board .selv{position:absolute;left:10px;right:10px;bottom:-14px;height:16px;background:var(--teenjok);background-size:12px;border:1.5px solid #3a2414;border-top:2px solid #e8cf8a;clip-path:polygon(0 0,100% 0,100% 70%,96% 100%,92% 70%,88% 100%,84% 70%,80% 100%,76% 70%,72% 100%,68% 70%,64% 100%,60% 70%,56% 100%,52% 70%,48% 100%,44% 70%,40% 100%,36% 70%,32% 100%,28% 70%,24% 100%,20% 70%,16% 100%,12% 70%,8% 100%,4% 70%,0 100%)}
+.board h1{position:relative;font-size:44px;line-height:1.08;text-align:center;color:#fbeed0;font-weight:800;letter-spacing:1px;text-shadow:0 3px 0 #3a1a0c,0 0 14px rgba(255,210,140,.25)}
+.logo .t2{margin-top:26px;display:inline-block;padding:4px 24px;font-weight:600;font-size:13px;color:#fbeed0;background:linear-gradient(#a0503a,#7c3a2a);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%)}
+/* กี่ทอผ้า (B): ลูกแก้วเป็นกระสวย ผ้าที่ทอแล้ว = ความคืบหน้า */
+.loom{position:absolute;left:30px;right:30px;bottom:calc(118px + env(safe-area-inset-bottom));height:80px}
+.loom .beam{position:absolute;left:-8px;right:-8px;height:12px;border-radius:6px;background:linear-gradient(#c99b68,#73492a);box-shadow:0 0 0 1.5px #2a180c,0 3px 5px rgba(0,0,0,.4)}
+.loom .beam:before,.loom .beam:after{content:"";position:absolute;top:-2px;width:14px;height:16px;border-radius:4px;background:radial-gradient(circle at 35% 30%,#fff3c8,#c9a24a 55%,#6b4c1a)}.loom .beam:before{left:-4px}.loom .beam:after{right:-4px}
+.loom .warp{position:absolute;left:0;right:0;top:12px;bottom:12px;background:repeating-linear-gradient(90deg,rgba(233,220,192,.8) 0 1.4px,transparent 1.4px 6px)}
+.loom .cloth{position:absolute;left:0;top:12px;bottom:12px;width:4%;transition:width .25s;background:var(--mudmee-lac);background-size:22px;box-shadow:inset -3px 0 4px rgba(0,0,0,.35)}
+.loom .cloth::after{content:'';position:absolute;left:0;right:0;bottom:0;height:11px;background:var(--teenjok);background-size:11px;border-top:1.5px solid #e8cf8a}
+.loom .shuttle{position:absolute;left:calc(4% - 22px);transition:left .25s;top:16px;width:46px;height:46px}
+.loom .pct,.loom .lbl{position:absolute;top:-28px;font-size:14px;font-weight:600;color:#fbe7c4;text-shadow:0 1px 2px #000}.loom .pct{right:0;color:#ffe7a8}.loom .lbl{left:0}
+.tip{position:absolute;left:26px;right:26px;bottom:calc(42px + env(safe-area-inset-bottom));padding:9px 14px 10px 50px;font-size:12.5px;line-height:1.45;color:#3a2414;background:var(--saa);background-size:200px;border-radius:10px;box-shadow:0 0 0 1.5px rgba(58,36,20,.6),0 6px 14px rgba(0,0,0,.35)}
+.tip b{color:#86342f}.tip .ava{position:absolute;left:8px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;border:2px solid #c9a24a;display:grid;place-items:center;background:#73492a;color:#ffe7a8}
+.foot{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10px;color:rgba(244,236,223,.6)}
+</style></head><body data-state="loading">
+<div id="app"><div id="gl"></div><div class="film"></div><svg id="leaders"></svg>
+<div id="ui"><div id="pins"></div><div id="hud"></div><div id="screen"></div><div id="sheets"></div><div id="toasts"></div></div>
+<div id="loading"><svg class="land" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" id="land"></svg>
+<div class="logo"><div class="t1">ตอนที่ 1 · กลับบ้านยาย</div><div class="board"><i class="nail" style="left:8px;top:8px"></i><i class="nail" style="right:8px;top:8px"></i><i class="nail" style="left:8px;bottom:8px"></i><i class="nail" style="right:8px;bottom:8px"></i><h1>ปิดเทอม<br>ที่บ้านยาย</h1><div class="selv"></div></div><div class="t2">รถไฟสายสี่ภาค</div></div>
+<div class="loom"><span class="lbl" id="ldLbl">กำลังเตรียมรถไฟ…</span><span class="pct" id="ldPct">0%</span><div class="warp"></div><div class="cloth" id="ldCloth"></div><div class="beam" style="top:0"></div><div class="beam" style="bottom:0"></div>
+<svg class="shuttle" id="ldShut" viewBox="0 0 48 48"><ellipse cx="24" cy="30" rx="15" ry="3" fill="rgba(0,0,0,.35)"/><circle cx="24" cy="22" r="14" fill="#5d9fb0" stroke="#3a2414" stroke-width="2"/><path d="M12 25 q8 -12 16 -4 q6 6 10 -2" stroke="#8a3c35" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="18" cy="15" rx="4" ry="2.4" fill="#fff" opacity=".9" transform="rotate(-30 18 15)"/></svg></div>
+<div class="tip"><span class="ava" id="ava"></span><b>ยายฝากบอก</b> · ปัดหน้าจอเพื่อหมุนชุมทาง แตะธงผ้าของแต่ละย่านเพื่อลงไปเดินเล่น</div>
+<div class="foot">รุ่นทดลอง H1 · เหมาะกับผู้เล่นอายุ 13 ปีขึ้นไป</div></div>
+</div>
+<script src="core/config.js"></script><script src="core/mgb_res.js"></script><script src="core/store.js"></script><script src="core/loader.js"></script><script src="core/audio.js"></script>
+<script src="ui/fabric.js"></script><script src="ui/icons.js"></script><script src="ui/overlay.js"></script><script src="ui/hud.js"></script><script src="ui/screens.js"></script><script src="ui/strings_h2.js"></script><script src="ui/farm_ui.js"></script><script src="ui/exchange.js"></script>
+<script src="acct/account.js"></script><script src="acct/farm_api.js"></script><script src="core/app.js"></script><script src="scenes/farm.js"></script>
+<script>
+/* หน้าโหลด: HTML/SVG ล้วน ขึ้นจอก่อน three.js (B) */
+
+document.getElementById('ava').innerHTML=ic('home',20);const land=document.getElementById('land');
+const hill=(y,amp,seed,step=30)=>{let d=`M0 844 L0 ${y}`;for(let x=0;x<=420;x+=step){const yy=y+Math.sin(x*.013+seed)*amp+Math.sin(x*.041+seed*2)*amp*.35;d+=` L${x} ${yy.toFixed(1)}`;}return d+' L390 844Z';};
+const palm=(x,y,s,c)=>{let g=`<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><rect x='-1.6' y='-64' width='3.2' height='64'/>`;for(let i=0;i<11;i++){const a=-Math.PI+i/10*Math.PI;g+=`<path d='M0 -64 L${(Math.cos(a)*16).toFixed(1)} ${(-64+Math.sin(a)*14).toFixed(1)} L${(Math.cos(a+.12)*15).toFixed(1)} ${(-64+Math.sin(a+.12)*13).toFixed(1)}Z'/>`;}return g+`<circle cx='0' cy='-64' r='7'/></g>`;};
+let k=7;const rnd=()=>{k=(k*16807)%2147483647;return (k%1000)/1000;};
+const flies=(n,box)=>{let s='';for(let i=0;i<n;i++){const x=box[0]+rnd()*(box[2]-box[0]),y=box[1]+rnd()*(box[3]-box[1]),r=3+(i%3)*2;s+=`<circle cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' r='${r*2.3}' fill='url(#ff)' opacity='${.45+(i%4)*.12}'/><circle cx='${x.toFixed(0)}' cy='${y.toFixed(0)}' r='1.3' fill='#fffbe0'/>`;}return s;};
+/* รถไฟที่ขอบฟ้า: หน้าต่างไฟอุ่น + ไฟหน้า + ควัน (C) */
+const train=(x,y)=>{let g=`<g transform='translate(${x} ${y})'>`;for(let i=0;i<4;i++){const cx=-i*44;g+=`<rect x='${cx-40}' y='-16' width='40' height='16' rx='2' fill='#3a2a3a'/><rect x='${cx-40}' y='-5' width='40' height='2' fill='#6a3a34'/>`;for(let j=0;j<4;j++)g+=`<rect x='${cx-36+j*9}' y='-13' width='6' height='5' fill='#ffd98a' opacity='.95'/>`;}
+ g+=`<path d='M2 -16 h22 l6 8 v8 h-28z' fill='#4a2a2a'/><rect x='10' y='-24' width='5' height='8' fill='#4a2a2a'/><circle cx='28' cy='-6' r='2.4' fill='#fff2c0'/><path d='M30 -6 L120 -20 L120 8Z' fill='url(#beam)'/>`;
+ for(let i=0;i<5;i++)g+=`<circle cx='${12-i*16}' cy='${-30-i*6}' r='${6+i*3}' fill='#d8c8c8' opacity='${.4-i*.07}'/>`;return g+'</g>';};
+/* เด็กขี่ควาย (เงาตัด) */
+const buff=(x,y)=>`<g transform='translate(${x} ${y})' fill='#3a2a30'><ellipse cx='0' cy='-14' rx='22' ry='11'/><ellipse cx='20' cy='-18' rx='9' ry='7'/><path d='M14 -24 q4 -10 14 -6 M24 -24 q8 -6 12 2' stroke='#3a2a30' stroke-width='3' fill='none'/><rect x='-16' y='-6' width='4' height='12'/><rect x='-6' y='-6' width='4' height='12'/><rect x='8' y='-6' width='4' height='12'/><rect x='14' y='-6' width='4' height='12'/>
+ <circle cx='-2' cy='-40' r='6'/><path d='M-8 -34 h12 l2 12 h-16z'/><path d='M-6 -24 l-6 10 M4 -24 l4 10' stroke='#3a2a30' stroke-width='3'/><path d='M4 -32 l12 -8' stroke='#3a2a30' stroke-width='2.4'/></g>`;
+land.innerHTML=`<defs><radialGradient id='ff'><stop offset='0' stop-color='#fff6c8'/><stop offset='.35' stop-color='#ffe08a' stop-opacity='.8'/><stop offset='1' stop-color='#ffd060' stop-opacity='0'/></radialGradient>
+<linearGradient id='beam' x1='0' x2='1'><stop offset='0' stop-color='#fff2c0' stop-opacity='.55'/><stop offset='1' stop-color='#fff2c0' stop-opacity='0'/></linearGradient>
+<filter id='ds' x='-5%' y='-30%' width='110%' height='160%'><feDropShadow dx='0' dy='-3' stdDeviation='3' flood-color='#1a0e06' flood-opacity='.35'/></filter></defs>
+<circle cx='300' cy='402' r='34' fill='#ffd8a0' opacity='.9'/><circle cx='300' cy='402' r='64' fill='#ffc890' opacity='.22'/>
+<path d='${hill(432,14,1)}' fill='#a47a8c' filter='url(#ds)'/><path d='${hill(468,10,3)}' fill='#7e6a7c' filter='url(#ds)'/>
+${[24,62,92,252,334,366].map((x,i)=>palm(x,478+i%2*4,.8+(i%3)*.15,'#4a3a4c')).join('')}
+${train(250,493)}
+<path d='M0 494 L390 490 L390 500 L0 504Z' fill='#5a4a52'/>
+<path d='${hill(502,5,5)}' fill='#a0864e' filter='url(#ds)'/>
+<path d='M0 560 Q195 540 390 562 L390 844 L0 844Z' fill='#8e7a42' filter='url(#ds)'/>
+<g opacity='.5' stroke='#6a5a30' stroke-width='2'>${Array.from({length:14},(_,i)=>`<path d='M${-40+i*36} 844 L${150+i*7} 560'/>`).join('')}</g>
+<path d='M148 552 h66 l-6 -14 h-54z' fill='#5a3a2a' filter='url(#ds)'/><rect x='156' y='552' width='50' height='22' fill='#6a4a30'/><path d='M160 574 v18 M202 574 v18' stroke='#4a3020' stroke-width='3'/>
+${buff(86,596)}
+<path d='M0 640 Q195 612 390 650 L390 844 L0 844Z' fill='#6f6236' filter='url(#ds)'/>
+<path d='M0 702 Q200 684 390 714 L390 844 L0 844Z' fill='#4e4628' filter='url(#ds)'/>
+${flies(26,[10,470,380,720])}`;
+
+G.boot();
+</script></body></html>

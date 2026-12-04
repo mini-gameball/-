@@ -16,6 +16,8 @@ const ASSETS = [
 const BYPASS = /(^|\.)(firebaseio\.com|firebasedatabase\.app|googleapis\.com|google\.com|gstatic\.com)$/i;
 // เก็บลงแคชได้เฉพาะไฟล์ของเกมเอง + three.js จาก CDN · คำตอบสำเร็จเท่านั้น · ไม่เก็บ URL ที่มี ?query (เช่น ?b= ?fbclid=) กันแคชบวม/ของค้าง
 const CACHE_HOSTS = [self.location.hostname, 'cdn.jsdelivr.net', 'unpkg.com'];
+// H1-P5: ฮับ "ปิดเทอมที่บ้านยาย" (<scope>hub/ เช่น /-/hub/ · /-/test/hub/) — ไม่แคช ไม่ตอบแทน (ฮับอัปเดตแยกจากเกม · ออฟไลน์ต้องไม่กลายเป็นหน้าเกม)
+const HUB_PATH = new URL('hub/', self.registration.scope).pathname;
 
 // ร3-ข5: index.html ที่ดึงมาต้องเป็นรุ่นเดียวกับ sw.js นี้ (<meta name="mgb-ver" content="VERSION"> ที่ build.py ใส่) — ไม่ตรง/ดึงไม่ได้
 //   = ไม่ติดตั้ง (โยน) → ไม่มี skipWaiting / ไม่ขึ้นป๊อปอัพ / ไม่รีโหลด · SW ตัวเดิมทำงานต่อ · เบราว์เซอร์ลองใหม่ตอนเช็กอัพเดตรอบหน้า
@@ -65,7 +67,9 @@ self.addEventListener('message', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   let host = '', search = '';
-  try { const u = new URL(e.request.url); host = u.hostname; search = u.search; } catch (err) { }
+  let path = '';
+  try { const u = new URL(e.request.url); host = u.hostname; search = u.search; path = u.pathname; } catch (err) { }
+  if (host === self.location.hostname && path.indexOf(HUB_PATH) === 0) return;
   // ปล่อยคำขอ Firebase/Google ผ่านตรงทั้งหมด — รวม gstatic (SDK) ด้วย
   // (ห้ามแคช SDK: เคยทำให้ได้ของค้าง/เวอร์ชันไม่ตรงกันตอนอัพเดต แล้วต่อฐานข้อมูลไม่ได้)
   if (BYPASS.test(host)) return;

@@ -1,0 +1,65 @@
+/* หมู่บ้านยาย (อีสาน หลังฝน แดดเย็น) — H1: 3 จุด บ้านยาย · ลานดิน (= ประตูเข้าเกมดีดลูกแก้ว) · ตลาดนัด + ป้ายรถ (ออก)
+   แตะพื้นเพื่อเดิน · แตะหมุด = เดินไปถึงแล้วเปิดแผ่นของจุดนั้น · ด้ายแดงประชี้ภารกิจถัดไป · ตราเช็คอินแบบตรายาง (สมุดแสตมป์ 20 จังหวัด)
+   ตัวสร้างฉาก (VB.build) = P3 ยกระดับได้ · พฤติกรรม (VC) = P1 */
+(function(){
+const T=THREE,GG=window.G;const VB=window.VB;
+document.addEventListener('h2-avail',()=>{if(GG.app&&GG.app.state=='village'&&!GG.app.busy&&GG.SC.village.st)GG.SC.village.pins();});   /* H2: สวิตช์ฟาร์มรู้ผลทีหลัง → หมุดทุ่ง/สวนเปลี่ยนตาม */
+const PT={yai:{to:[-1.25,.75],face:[-1.9,-.2]},marble:{to:[2.0,3.2],face:[2.2,1.6]},market:{to:[4.7,3.5],face:[5.6,4.6]},bus:{to:[-4.8,12.0],face:[-5.6,12.5]}};
+const SPAWN=[-.8,11.0],OFF=new T.Vector3(2.6,13.2,15.2),LOFF=new T.Vector3(0,0,-4.2);
+const VC=GG.SC.village={st:null,A:{},
+ async enter(p){VC.look=null;const st=await VB.build();VC.st=st;VC.A={};VC.walk=null;VC.goal=null;
+  const prev=K.st;K.st=st;const kids=GG.kids&&GG.kids.length?GG.kids:['keng','fang'];
+  const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85}],['yai','fit1_yai',{x:-1.9,z:-.2,ry:.6,anim:'Beckon',h:2.2}],
+   ['kidA',kids[0],{x:1.5,z:2.6,ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:3.4,z:1.9,ry:-1.7,anim:'Cheer',h:1.8}]];
+  if(GG.L.has('pho'))ld.push(['pho','pho',{x:2.6,z:-10.4,ry:.4,anim:'Hoe',h:2.2}]);
+  const ps=ld.map(l=>K.char(l[1],l[2]).then(c=>{VC.A[l[0]]=c;}));K.st=prev;await Promise.all(ps);K.use(st);
+  GG.L.want('mae',1);VC.lazyMae();
+  VC.mark=new T.Mesh(new T.RingGeometry(.3,.44,28),new T.MeshBasicMaterial({color:K.col(0xffe6a8,0),transparent:true,opacity:.9,depthWrite:false}));VC.mark.rotation.x=-Math.PI/2;VC.mark.visible=false;st.scene.add(VC.mark);
+  const pl=VC.A.player;VC.camSnap();
+  GG.HUD.show('village');GG.HUD.weather('<div class="wx">'+ic('sun',17)+'บ้านหนองบัว<span class="rg">'+ic('dust',13)+'แดดเย็น หลังฝน</span></div>');
+  VC.pins();GG.HUD.hint('แตะพื้นเพื่อเดิน · แตะป้ายเพื่อไปที่นั่น');
+  /* ตราเช็คอิน (ครั้งแรกของจังหวัด) */
+  let first=false;GG.S.patchHub(h=>{h.stamps=h.stamps||{};if(!h.stamps.udon){h.stamps.udon=Date.now();first=true;}});
+  if(first&&GG.farm&&GG.farm.step)GG.farm.step('stamp');   /* H2 ภารกิจหมวดหมู่บ้าน (ไคลเอนต์รายงาน · เซิร์ฟเวอร์จำกัด 20/วัน) */
+  const n=Object.keys(GG.S.hub().stamps).length;
+  const sc=document.getElementById('screen');sc.innerHTML='<div class="abs paper row stampc obs'+(first?' fresh':'')+'"><span style="color:#a0503a">'+ic('stamp',26)+'</span><span style="font-size:11px;line-height:1.2">เช็คอินแล้ว<br><b style="font-size:13.5px">บ้านหนองบัว · อุดรธานี</b></span><b class="stno">'+n+'/20</b></div>';
+  setTimeout(()=>{const e=sc.querySelector('.stampc');if(e)e.classList.add('gone');GG.P.obstacles();},first?4200:2200);
+  if(p.back)setTimeout(()=>GG.toast('<b>กลับมาจากลานดินแล้ว</b><br>ยายต้มข้าวโพดไว้ให้ที่บ้าน',3000,'home'),400);
+  GG.A.loop('music','music_isan');GG.A.loop('amb','amb_day');},
+ async lazyMae(){try{await GG.L.glb('mae');}catch(e){return;}if(!VC.st||VC.A.mae)return;const prev=K.st;K.st=VC.st;const pr=K.char('mae',{x:5.1,z:5.6,ry:2.5,anim:'Interact',h:2.1});K.st=prev;VC.A.mae=await pr;},
+ exit(){if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};GG.A.stop('amb');},
+ pins(){const sel=VC.questGoal();GG.P.set([{id:'yai',xyz:[-3.4,5.4,-2.9],icon:'home',text:'บ้านยาย',cls:sel=='yai'?'sel':'',act:'go:yai'},
+  {id:'marble',xyz:[2.2,1.2,1.6],icon:'marble',text:'ลานดิน',sub:'ดีดลูกแก้ว',cls:sel=='marble'?'sel':'',act:'go:marble'},
+  {id:'market',xyz:[5.6,2.4,4.6],icon:'stall',text:'ตลาดนัด',act:'go:market'},
+  ...(GG.farm&&GG.farm.on&&GG.farm.on()?[{id:'field',xyz:[-.9,2.0,-8.8],icon:'rice',text:GG.T('h2c.toField'),act:'farm:field'},{id:'garden',xyz:[2.2,1.9,8.4],icon:'sprout',text:GG.T('h2c.toGarden'),act:'farm:garden'}]:
+   [{id:'field',xyz:[-.9,2.0,-8.8],icon:'rice',text:'ทุ่งนา',cls:'lock',sub:'เร็วๆ นี้',act:'soon:ทุ่งนา'}]),   /* H2: ทุ่ง/สวนเปิดเมื่อเซิร์ฟเวอร์เปิด (G.farm.on · acct/farm_api.js) */
+  {id:'bus',xyz:[-5.6,2.6,12.5],icon:'ticket',text:'ป้ายรถ',sub:'กลับชุมทาง',act:'go:bus'},
+  {id:'say',xyz:[-1.9,2.55,-.2],say:1,who:'ยาย',text:VC.yaiLine(),cls:'tap',act:'go:yai'}],{range:[110,150]});},
+ questGoal(){const q=GG.HUD.quests();const y=q.find(x=>x.k=='yai'),m=q.find(x=>x.k=='marble');return !y.done?'yai':!m.done?'marble':null;},
+ yaiLine(){return VC.questGoal()=='yai'?'หลานมาแล้ว! มาหายายก่อน':VC.questGoal()=='marble'?'ไปเล่นลูกแก้วกับเพื่อนสิ':'กินข้าวโพดก่อนไหม';},
+ camSnap(){const p=VC.A.player.position,c=VC.st.cam;c.position.copy(p).add(OFF);VC.look=p.clone().add(LOFF);c.lookAt(VC.look);},
+ walkTo(x,z,goal){const p=VC.A.player;if(!p)return;VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
+ ok(x,z){if(Math.abs(x)>11.5||z<-14||z>14.5)return false;if(Math.hypot((x+3.6)*.8,z-8.6)<2.5)return false;if(Math.abs(x+3.4)<2.3&&Math.abs(z+2.9)<1.9)return false;return true;},
+ frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;const p=VC.A.player;if(!p)return;const w=VC.walk;
+  if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
+   if(dd<.08){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}
+   else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
+    if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}}
+  GG.HUD.dock(!w||performance.now()-VC.walkT<3000);
+  const c=VC.st.cam;c.position.lerp(p.position.clone().add(OFF),Math.min(1,rd*3.5));VC.look.lerp(p.position.clone().add(LOFF),Math.min(1,rd*4));c.lookAt(VC.look);},
+ arrive(g){const P=PT[g],p=VC.A.player;p.rotation.y=Math.atan2(P.face[0]-p.position.x,P.face[1]-p.position.z);
+  if(g=='yai'){GG.HUD.questDone('yai');K.once(VC.A.yai,'Wave','Beckon');GG.sheet.open('yai',GG.SCR.yai(),{title:'บ้านยาย',icon:'home',onClose:()=>VC.pins()});}
+  if(g=='marble'){GG.HUD.questDone('marble');K.once(p,'Wave','Idle');GG.sheet.open('marble',GG.SCR.marble(),{title:'ลานดิน',icon:'marble'});GG.HUD.ctx({text:'เล่นดีดลูกแก้ว',icon:'marble',act:'play-marble'});}
+  if(g=='market'){const h=new Date().getHours();GG.sheet.open('market',GG.SCR.market(h>=17&&h<21),{title:'ตลาดนัด',icon:'stall'});}
+  if(g=='bus')GG.go('map',{label:['ป้ายรถ','ticket','หมู่บ้าน → ชุมทาง']});
+  VC.pins();},
+ tap(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),VC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
+  const pt=o.clone().addScaledVector(dir,(0-o.y)/dir.y);if(!VC.ok(pt.x,pt.z)){GG.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}VC.walkTo(pt.x,pt.z);},
+ act(k,arg){if(k=='go'){const P=PT[arg];VC.walkTo(P.to[0],P.to[1],arg);return true;}
+  if(k=='farm'){GG.SC.farm.go(arg);return true;}   /* H2: village → farm (ม่านทอ) */
+  if(k=='soon'){GG.toast('<b>'+arg+'</b> · อาชีพแรกจะเปิดในรุ่นถัดไป',2000,'lock');return true;}
+  if(k=='village-exit'){VC.act('go','bus');return true;}
+  if(k=='map'){GG.go('map',{label:['ป้ายรถ','ticket','หมู่บ้าน → ชุมทาง']});return true;}
+  if(k=='wave'){K.once(VC.A.player,'Wave','Idle');return true;}
+  return false;}};
+})();

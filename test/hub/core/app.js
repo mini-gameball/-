@@ -1,0 +1,83 @@
+/* แกนเกม (P1): สถานะ/ฉาก (state machine) · การโหลดทีละส่วน · อินพุตแตะ/ปัด · ตัวรับการกระทำจาก UI
+   สถานะ: loading → opening → create → hub ⇄ map → village → minigame (ออกไปหน้าเกมดีดลูกแก้ว แล้วกลับมาที่ #ret=village)
+   H2 (CONTRACT §17.2): village ⇄ farm (ทุ่งนา+สวนผัก เวทีเดียว 2 มุมกล้อง · scenes/farm.js) · farm → minigame (ภารกิจดีดลูกแก้ว · กลับ #ret=village เดิม) · farm → map
+   ฉากลงทะเบียนที่ G.SC[ชื่อ] = { enter(p):Promise, exit(to), frame(d), tap(x,y), drag(dx,dy,phase), act(name,arg,el):bool }
+   เปลี่ยนฉากด้วย G.go(ชื่อ, p) เท่านั้น — ห้ามฉากเรียก enter ของกันเอง */
+(function(){
+const G=window.G,C=window.H1_CFG;const $=id=>document.getElementById(id);
+G.SC=G.SC||{};
+const NEXT={loading:['opening','create','hub','village','map','farm'],opening:['create','hub'],create:['hub','opening'],hub:['map','minigame','opening','village'],
+ map:['hub','village'],village:['map','hub','minigame','farm'],farm:['village','minigame','map'],minigame:[]};
+const Q=new URLSearchParams(location.search);G.q=k=>C.dev?Q.get(k):null;   /* ทางลัดทดสอบ (?t= ?rain= ?go=) ใช้ได้เฉพาะรุ่น -dev · รุ่นเว็บคืน null เสมอ */
+const app=G.app={state:'loading',busy:false,t0:performance.now(),log:[]};
+app.ready=new Promise(r=>{app._ready=r;});                  /* โหลดแรกเสร็จ (ของสตรีมเริ่มหลังจากนี้ ไม่แย่งแบนด์วิดท์) */
+G.go=async(name,p)=>{p=p||{};const from=app.state;
+ if(app.busy){console.warn('go: กำลังเปลี่ยนฉากอยู่',name);return false;}
+ if(NEXT[from].indexOf(name)<0){console.warn('go: ไม่อนุญาต',from,'→',name);return false;}
+ app.busy=true;const t=performance.now();
+ try{if(p.curtain!==false)await G.curtain.close(p.label);
+  G.sheet.closeAll();G.P.clear();G.HUD.show('none');$('screen').innerHTML='';
+  if(G.SC[from]&&G.SC[from].exit)await G.SC[from].exit(name);
+  app.state=name;document.body.dataset.state=name;
+  await G.SC[name].enter(p);
+  app.log.push({from,to:name,ms:Math.round(performance.now()-t)});
+  if(p.curtain!==false)await G.curtain.open();}
+ catch(e){console.error('go '+name,e);}
+ app.busy=false;return true;};
+/* ---------- การกระทำจาก UI (data-act) ---------- */
+G.act=(name,el)=>{const i=name.indexOf(':'),k=i<0?name:name.slice(0,i),arg=i<0?null:name.slice(i+1);
+ const sc=G.SC[app.state];if(sc&&sc.act&&sc.act(k,arg,el))return;
+ switch(k){
+  case 'sheet-close':G.sheet.close();break;
+  case 'q':K.Q.setQ(arg);G.act('settings-refresh');break;   /* ระดับภาพ auto|high|mid|low (ปุ่ม/แผ่น = G.UIACT ของ P2 · ข้อความทั้งหมดอยู่ ui/strings.js) */
+  case 'replay':G.sheet.closeAll();G.go('opening',{replay:true});break;
+  case 'play-marble':G.go('minigame',{game:'marble',label:['ไปลานดิน · ดีดลูกแก้ว','marble','มินิเกม 1']});break;
+  default:console.warn('act ไม่มีคนรับ',name);}};
+/* ---------- มินิเกม: ลิงก์ไปหน้าเกมเดิมพร้อมพารามิเตอร์ แล้วกลับฮับ (CONTRACT §10) ---------- */
+G.SC.minigame={enter(p){const ret=location.origin+location.pathname+'#ret=village';
+ const u=new URL(C.marbleUrl,location.href);u.searchParams.set('from','hub');u.searchParams.set('ret',ret);u.searchParams.set('res',MGB_RES.get());
+ app.leaveUrl=u.href;if(!C.noNav)setTimeout(()=>{location.href=u.href;},60);return Promise.resolve();}};
+/* ---------- อินพุตบนฉาก 3D: แตะ = tap · ลากเกิน 8px = drag ---------- */
+function input(){const el=$('gl');let d=null;
+ el.addEventListener('pointerdown',e=>{G.A.unlock();if(d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false,t:performance.now()};el.setPointerCapture(e.pointerId);});
+ el.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];
+  if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;sc&&sc.drag&&sc.drag(0,0,'start',e);}
+  if(d.drag){sc&&sc.drag&&sc.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else sc.tap&&sc.tap(e.clientX,e.clientY,e);}d=null;};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ $('ui').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||app.busy)return;const w=a.classList.contains('lock')||a.classList.contains('wait');if(w)return;G.act(a.dataset.act,a);});
+ document.addEventListener('pointerdown',()=>G.A.unlock(),{once:true});}
+/* ---------- หน้าโหลด ---------- */
+const LD={set(f,label){const p=Math.round(f*100);const c=$('ldCloth');if(!c)return;c.style.width=Math.max(4,p)+'%';$('ldShut').style.left='calc('+Math.max(4,p)+'% - 22px)';$('ldPct').textContent=p+'%';if(label)$('ldLbl').textContent=label;}};
+G.frame=(d,rd)=>{const sc=G.SC[app.state];if(sc&&sc.frame)try{sc.frame(d,rd==null?d:rd);}catch(e){if(!app.ferr){app.ferr=1;console.error('frame '+app.state,e);}}G.P.frame();};
+/* ---------- บูต ---------- */
+G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.existing();
+ const back=/ret=village/.test(location.hash);
+ const nn=G.acct.needName();                                 /* P5: ชื่อเดิมใช้ไม่ได้ (ตัวกรอง/ถูกบัญชีอื่นถือ) → ผ่านหน้าสร้างตัวเพื่อตั้งชื่อใหม่ */
+ let route=back&&done&&!nn?'village':done&&!nn?'hub':(h.seenOpening||done)?'create':'opening';
+ const force=C.dev&&G.q('go');if(force&&NEXT.loading.indexOf(force)>=0)route=force;
+ if(back)history.replaceState(null,'',location.pathname+location.search);
+ app.route=route;G.player=h.profile.b||ex.av.b||'kla';
+ G.acct.init();                                               /* ไม่รอ: บัญชีมาทีหลังได้ */
+ const kids=['keng','fang','oi','kla'].filter(k=>k!==G.player).slice(0,2);G.kids=kids;
+ const needHub=route=='opening'||route=='hub';
+ /* three r187 (แกน) → หลังภาพ (เฉพาะเครื่องที่น่าจะได้ระดับสูง โหลดคู่ขนานกับเอนจิน · พลาด = เล่นต่อแบบไม่มีหลังภาพ) + เอนจิน/ฉาก */
+ const qs=MGB_RES.quality(),wantPost=C.post&&(qs=='high'||qs=='auto'&&MGB_RES.autoTier()=='high');
+ const tasks=[{w:3,run:pr=>G.L.script(C.three).then(()=>{pr(.6);return Promise.all([wantPost?G.L.script(C.post).catch(e=>console.warn('post',e.message)):null,G.L.seq(C.engine)]);})},
+  {w:2,run:pr=>G.L.glb(G.player,pr)},{w:1.6,run:pr=>G.L.glb('fit1_yai',pr)}];
+ /* เด็ก 2 คน (ลานลูกแก้ว) ไม่อยู่ในโหลดแรกแล้ว (P1 รอบ 2 · งบ ≤6.5 MB): เริ่มโหลดทันทีหลังเข้าฉาก · ฉากเปิดใช้ตอนช็อตลาน (~14 วิ) · ฮับเติมเข้าลานเมื่อมาถึง (HC.lazyKids) */
+ tasks.push({w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})});
+ if(route=='opening')tasks.push({w:1,run:()=>G.SC.opening.prepare()});
+ if(needHub)tasks.push({w:2,run:()=>G.SC.hub.ensure()});
+ const labels=['กำลังเตรียมรถไฟ…','ยายกำลังนึ่งข้าวเหนียว…','รถไฟกำลังเข้าชุมทาง…'];
+ try{await G.L.group(tasks,f=>LD.set(f,labels[Math.min(2,Math.floor(f*3))]));}
+ catch(e){console.error('BOOT',e);$('ldLbl').textContent='โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';$('loading').onclick=()=>location.reload();return;}
+ app.firstBytes=G.L.bytes;app.firstMs=Math.round(performance.now()-app.t0);app._ready();
+ K.loop(G.frame);G.A.sfx('sfx_whistle');
+ /* ผ้าที่ทอเสร็จ → ม่านทอปิดทับหน้าโหลด → เผยฉากแรก */
+ await G.curtain.close();$('loading').remove();
+ /* สตรีมตัวที่เหลือเบื้องหลัง (ย่านถัดไป) */
+ kids.forEach(k=>G.L.wantUrl(G.L.charUrl(k),0).catch(e=>console.warn('kid',k,e&&e.message)));G.L.want('pho',2);G.L.want('lung',2);
+ app.state='loading';await G.go(route,{curtain:false,back});await G.curtain.open();};
+window.H1={get state(){return app.state;},app,stats:()=>({state:app.state,calls:K.last.calls,scene:K.last.scene,tris:K.last.tris,sh:!!K.last.sh,bytes:G.L.bytes,firstBytes:app.firstBytes,firstMs:app.firstMs,q:K.Q&&K.Q.info(),files:G.L.files.slice()})};
+})();
