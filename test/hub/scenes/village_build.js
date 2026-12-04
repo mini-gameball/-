@@ -11,6 +11,13 @@ const clouds=(p,n,hex,op,y0,seed)=>{const r=K.rng(seed||3);for(let i=0;i<n;i++){
 const vH=(x,z)=>{let h=(K.noise(x*.3,z*.3)-.5)*.12;h-=K.ss(2.4,1.2,Math.hypot((x+3.6)*.8,z-8.6))*.6;return h;};
 const gm=(x,z)=>K.ss(.5,.68,K.fbm(x*.25+3,z*.25+7)),pathD=(x,z)=>Math.abs(x-(-.6+Math.sin(z*.3)*1.2));
 const dike=(x,z)=>Math.abs((x+40)%5-2.5)<.16||Math.abs((z-60)%4+2)<.14;
+/* COLL (4 ธ.ค. 2026): ข้อมูลชนของหมู่บ้าน (K.NAV · engine/collide.js · village.js) — ของ glb ทุกชิ้น (P3.put/inst) ได้รูปทรงอัตโนมัติจาก mesh
+   ที่นี่ = ของที่สร้างด้วยโค้ด (ป้ายรถ/ศาลา) + ตัวแทนเฟรมแรกก่อนชุด prop2 สตรีมเข้า (รั้ว ราวผ้า เสาไฟ) · VB.hf = ความสูงพื้น (แถบสูงของรอยเท้า) */
+VB.hf=vH;
+{const bs=(lx,lz)=>[-7.3+lx*Math.cos(.5)+lz*Math.sin(.5),13.3-lx*Math.sin(.5)+lz*Math.cos(.5)],rk=lx=>[-.6+lx*Math.cos(.1),-5.6-lx*Math.sin(.1)];
+ VB.NAV=[{box:[...bs(0,-.3),1.12,.32,.5],tag:'bus_stop'},{c:[...bs(-.96,.46),.09],tag:'bus_stop'},{c:[...bs(.96,.46),.09],tag:'bus_stop'},{c:[-5.6,12.5,.08],tag:'bus_sign'},
+  {line:[rk(-1.6),rk(1.6)],r:.12,tag:'clothline0'},{c:[-1.2,-.4,.1],tag:'lamp0'},
+  {line:[[-7.2,-6.6],[-7.4,-3.6],[-7.2,-.6],[-7.5,2.2]],r:.07,tag:'fence0'},{line:[[7.6,-6.4],[8.2,-3.6],[8.4,-.6]],r:.07,tag:'fence0'},{line:[[.2,6],[5.2,6],[5.25,10.8],[.3,10.8],[.2,7.2]],r:.07,tag:'fence0'}];}
 VB.build=async()=>{const st=K.stage({name:'village',t0:5,exp:1.1,fog:0xe6cfb6,fogD:.0052,top:0x3f74c4,hor:0xffd2a4,sun:[-.7,.45,.35],sunCol:0xffbe84,sunGlow:0xffb878,sunI:2.6,hemi:.4,hemiTop:0xb0bce0,cam:[3.4,17.5,18.5],look:[.2,.4,-3.4],fov:42,shC:[0,0,-2],shS:18});
  const s=st.scene,G=new T.Group(),D=new T.Group(),CL=K.CELL2;G.name='vil';s.add(G);D.name='detail';D.userData.lodHide=2;s.add(D);K.root=G;const EX=[];
  /* P3b: โมเดล glb (Blender) — เก็บตำแหน่งแล้ววางด้วย K.P3.live (สลับ LOD ตามระดับ) */

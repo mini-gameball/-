@@ -1,4 +1,5 @@
-/* ฉากเปิดเรื่อง "ปิดเทอม กลับบ้านยาย" (P4) — หนัง 3D กล้องภาพยนตร์ ~48 วิ + หน้าไตเติล · กดข้ามได้ตลอด (ตั๋ว "ข้าม" มุมขวาบน)
+/* ฉากเปิดเรื่อง "ปิดเทอม กลับบ้านยาย" (P4 · P4b เร็วขึ้น ~10% + ดนตรี/เสียงพูด/เสียงเด็กเล่น) — หนัง 3D กล้องภาพยนตร์ ~42.6 วิ ถึงปุ่มเริ่ม · กดข้ามได้ตลอด (ตั๋ว "ข้าม" มุมขวาบน)
+   ยังไม่เคยแตะ (มือถือเล่นเสียงไม่ได้) → ค้างภาพแรก "แตะเพื่อเริ่ม" (≤8 วิ แล้วเล่นต่อแบบเงียบ + ป้าย "แตะเพื่อเปิดเสียง") · เสียงทั้งหมดอยู่บล็อก SND ด้านล่าง
    ช็อต (O.i):
      0 room     ห้องในเมืองยามเย็น เด็กเหม่อริมหน้าต่าง · รถไฟของเล่น + โหลลูกแก้วบนขอบหน้าต่าง → กล้องดันเข้าหารถไฟของเล่น
      1 train    รถไฟชุด P3 (K.P3.kit.train) วิ่งผ่านนาภาคกลาง → ดอยเหนือ → ทุ่งอีสาน ฟ้ากว้าง (เวทีเดียว ภูมิประเทศ 3 ภาคเรียงตามราง)
@@ -19,7 +20,9 @@ const FB={'op.c1':['“ปิดเทอมนี้ แม่ส่งไป�
  'op.c2':['รถไฟสายสี่ภาค ข้ามทุ่ง ข้ามดอย<br>ไกลกว่าที่เคยไป','The four-region line, across fields and hills —<br>farther than I have ever been.'],
  'op.c3':['“มาแล้วบ่ หลานยาย”','“There you are, my grandchild!”'],'op.c4':['“มาเล่นนำกันบ่”','“Wanna come play with us?”'],
  'op.yai':['ยาย','Grandma'],'op.t1':['ปิดเทอม','School Break'],'op.t2':['ที่บ้านยาย','at Grandma’s'],
- 'op.sub':['ชุมทางสี่ภาค','The Four-Region Junction'],'op.start':['เริ่มเล่น','Start'],'op.startNo':['ตอนที่ 1 · เที่ยวแรก','Episode 1 · first trip']};
+ 'op.sub':['ชุมทางสี่ภาค','The Four-Region Junction'],'op.start':['เริ่มเล่น','Start'],'op.startNo':['ตอนที่ 1 · เที่ยวแรก','Episode 1 · first trip'],
+ /* P4b (diff ถึง P2/H2-U: h2/patches/p4b_strings.diff) */
+ 'op.c3a':['“ยาย!”','“Grandma!”'],'op.tap':['แตะเพื่อเริ่ม','Tap to begin'],'op.tapSnd':['เปิดเสียงเพื่อฟังเพลงประกอบ','Turn your sound on for the music'],'op.snd':['แตะเพื่อเปิดเสียง','Tap for sound']};
 const S=k=>{const D=G.STR&&G.STR.D;if(D&&D[k])return G.T(k);const f=FB[k];return f?f[G.lang&&G.lang()=='en'?1:0]:k;};
 /* ---------- เส้นทางกล้อง: คีย์ [t, px,py,pz, lx,ly,lz, fov] ต่อด้วย Hermite (ความเร็วต่อเนื่อง ปลายสองข้างนิ่ง) ---------- */
 const trk=keys=>{const n=keys.length,m=keys.map((k,i)=>{const a=keys[Math.max(0,i-1)],b=keys[Math.min(n-1,i+1)],dt=(b[0]-a[0])||1;return k.map((v,j)=>j&&i&&i<n-1?(b[j]-a[j])/dt:0);});
@@ -69,7 +72,16 @@ const css=()=>{if(document.getElementById('opCss'))return;const s=document.creat
  '.op-go .op-start{opacity:1;transform:none}.op-go .op-start .tkw{animation:opPulse 2.4s ease-in-out 1s infinite}'+
  '@keyframes opPulse{0%,100%{transform:none}50%{transform:translateY(-3px) scale(1.025)}}'+
  '#screen.op-out>*{opacity:0!important;transition:opacity .4s ease!important}'+
- '@media (orientation:landscape) and (max-height:520px){.op-ttl{top:calc(5% + env(safe-area-inset-top))}.op-ttl .op-words{max-width:none}.op-start{bottom:calc(7% + env(safe-area-inset-bottom))}.op-rule{margin-top:4px}.op-ttl .sub{margin-top:4px}}';
+ /* P4b: แตะเพื่อเริ่ม (ภาพแรกของห้องยามเย็นนิ่ง ฝุ่น/พัดลมยังขยับ) + ป้ายเล็ก "แตะเพื่อเปิดเสียง" */
+ '.op-gate{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(ellipse 95% 62% at 50% 45%,rgba(24,14,8,.08),rgba(24,14,8,.42))}'+
+ '.op-gate.on{opacity:1}.op-gate.off{opacity:0;transition:opacity .5s ease}.op-gin{position:absolute;left:0;right:0;bottom:calc(4% + 30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}'+
+ '.op-gt{font-size:24px;font-weight:600;letter-spacing:3px;color:#fbeed0;text-shadow:0 1px 0 #24140b,0 0 12px rgba(20,10,5,.9);animation:opBreath 2.6s ease-in-out infinite}'+
+ '.op-rule2{width:124px;height:7px;margin:7px 0 8px;border-radius:2px;background:var(--teenjok);background-size:7px;border-top:1.5px solid #e8cf8a;border-bottom:1.5px solid #e8cf8a;box-shadow:0 2px 0 rgba(36,20,11,.7)}'+
+ '.op-gs,.op-chip{display:flex;align-items:center;gap:7px;font-size:13px;letter-spacing:1px;color:#f1dfc0;text-shadow:0 1px 2px #1a0e06}'+
+ '.op-chip{position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));padding:5px 11px 5px 9px;border-radius:14px;background:rgba(36,20,11,.55);border:1px solid rgba(232,207,138,.5);opacity:0;transition:opacity .6s ease;animation:opBreath 2.6s ease-in-out infinite}'+
+ '.op-chip.on{opacity:1}#screen.op-full .op-chip{display:none}'+
+ '@keyframes opBreath{0%,100%{opacity:.62;transform:scale(.985)}50%{opacity:1;transform:none}}'+
+ '@media (orientation:landscape) and (max-height:520px){.op-gin{bottom:calc(17% + 14px)}.op-ttl{top:calc(5% + env(safe-area-inset-top))}.op-ttl .op-words{max-width:none}.op-start{bottom:calc(7% + env(safe-area-inset-bottom))}.op-rule{margin-top:4px}.op-ttl .sub{margin-top:4px}}';
  document.head.appendChild(s);};
 const $s=()=>document.getElementById('screen');
 
@@ -258,6 +270,249 @@ function buildTrain(PK){const CL=K.CELL2,lv=K.P3.lv(),lo=lv>=2,P3=K.P3;
  K.birds(-70,15,-30,7);K.birds(10,22,-55,6);
  st.zoo=null;K.r.shadowMap.needsUpdate=true;return st;}
 
+/*@@SND ================= เสียงฉากเปิด (P4b) — แต่งและสังเคราะห์เองทั้งหมด ไม่มีไฟล์ดาวน์โหลด ไม่มีเสียงจากภายนอก =================
+   ดนตรี: เพนทาโทนิก D (D E F# A B) แต่งใหม่ · เครื่องดนตรีสังเคราะห์: ระนาด โปงลาง ขลุ่ย พิณ (Karplus-Strong) แคน ฉิ่ง โทน โหม่ง
+     ห้องในเมือง เหงาเบา (Bm→D) → รถไฟ สดใส 126 bpm ฉิ่ง-ฉับ → ชานชาลา แคนกับขลุ่ยอบอุ่น → ลาน สนุก → ไตเติล ทำนองหลักเต็มวง + เพลงรอ (วน)
+   เรนเดอร์ล่วงหน้าทีละท่อนด้วย OfflineAudioContext (32 kHz) ระหว่างช็อตก่อนหน้า → ตอนเล่น = BufferSource เดียวต่อชั้น (CPU ≈ 0) · ทิ้งท่อนที่ผ่านแล้ว
+   ทุกเสียงเข้าช่องของ G.A (P2 · ค่าตั้ง mgb.snd · ปุ่มปิดเสียง · ปลดล็อกตอนแตะ) ผ่านตารางเดิมที่ audio.js เปิดไว้ (ไม่แก้ audio.js):
+     music = G.A.AMB.music_opening (ตัวรับของ startLoop) · amb = amb_train / op_kids · sfx = op_me op_yai op_kid op_flick op_steam
+   เสียงพูด = พึมพำเป็นพยางค์สไตล์เกม (formant 3 ช่อง + ระดับเสียงตามวรรณยุกต์ไทยของคำในซับ) หลานเสียงเด็กสูง ยายเสียงต่ำอบอุ่นสั่นนิด */
+const SND=(()=>{
+const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,SR=32000,OP=()=>G.SC.opening;
+const mtof=m=>440*Math.pow(2,(m-69)/12),NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const nm=s=>{const r=/^([A-G])(#?)(\d)$/.exec(s);return 12*(+r[3]+1)+NN[r[1]]+(r[2]?1:0);};
+/* ทำนอง "โน้ต/จังหวะ[/แรง]" (r = พัก) → [[จังหวะเริ่ม, midi, ยาว, แรง]] */
+const mel=s=>{let b=0;const o=[];s.trim().split(/\s+/).forEach(k=>{const p=k.split('/'),d=+p[1];if(p[0]!='r')o.push([b,nm(p[0]),d,p[2]==null?1:+p[2]]);b+=d;});return o;};
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+/* ---- ชุดผสมต่อการเรนเดอร์: master (+คอมเพรสเซอร์) · ห้องก้อง (convolver) · ช่องเครื่องดนตรี (แพน/ส่งก้อง) ---- */
+const irB=(c,sec)=>{const n=Math.floor(sec*SR),b=c.createBuffer(2,n,SR),r=rng(77);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;
+ for(let i=0;i<n;i++){const x=i/SR,k=.15+.72*Math.min(1,x/sec);y=y*k+(r()*2-1)*(1-k);d[i]=x<.012?0:y*Math.exp(-6.9*x/sec)*(1.5-k);}}return b;};
+const mkX=(c,R,ch)=>{const X={c,ch,I:{},KB:{},r:rng(R.seed||11)},m=X.m=c.createGain();m.gain.value=R.g||1;let o=m;
+ if(R.comp!==false){const k=c.createDynamicsCompressor();k.threshold.value=-14;k.knee.value=10;k.ratio.value=3;k.attack.value=.005;k.release.value=.2;m.connect(k);o=k;}
+ o.connect(c.destination);const nb=X.nz=c.createBuffer(1,SR,SR),nd=nb.getChannelData(0),r=rng(5);for(let i=0;i<SR;i++)nd[i]=r()*2-1;
+ if(R.rv){const cv=c.createConvolver();cv.buffer=irB(c,R.rt||1.6);X.wet=c.createGain();X.wet.gain.value=R.rv;X.wet.connect(cv);cv.connect(m);}return X;};
+const inst=(X,k,pan,send,g,fx)=>{if(X.I[k])return X.I[k];const c=X.c,i=c.createGain();i.gain.value=g;let n=fx?fx(c,i):i;
+ if(X.ch>1&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;n.connect(p);n=p;}n.connect(X.m);
+ if(send&&X.wet){const s=c.createGain();s.gain.value=send;n.connect(s);s.connect(X.wet);}return X.I[k]=i;};
+const dk=(p,t,a,pk,tau)=>{p.setValueAtTime(0,t);p.linearRampToValueAtTime(pk,t+a);p.setTargetAtTime(0,t+a,tau);};
+const sn=(X,D,t,f,a,pk,tau,ty)=>{const c=X.c,o=c.createOscillator(),g=c.createGain();o.type=ty||'sine';o.frequency.value=f;dk(g.gain,t,a,pk,tau);o.connect(g);g.connect(D);o.start(t);o.stop(t+a+tau*7+.02);};
+const nh=(X,D,t,ty,f,q,pk,tau)=>{const c=X.c,s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=X.nz;s.loop=true;b.type=ty;b.frequency.value=f;b.Q.value=q;dk(g.gain,t,.0015,pk,tau);s.connect(b);b.connect(g);g.connect(D);s.start(t,X.r()*.7);s.stop(t+tau*7+.03);};
+/* ช่วงเสียงต่อเนื่องที่วนได้: ค่อยขึ้น 0→T และค่อยลงหลัง L (ส่วนเกินถูกพับกลับมาทับช่วงขึ้น = รอยต่อไม่สะดุด) */
+const xf=(p,v,L,T)=>{p.setValueAtTime(0,0);p.linearRampToValueAtTime(v,T);p.setValueAtTime(v,L);p.linearRampToValueAtTime(0,L+T);};
+/* พิณ: Karplus-Strong (สายดีด สว่าง) · แคชต่อการเรนเดอร์ */
+const ksb=(X,m)=>{if(X.KB[m])return X.KB[m];const f=mtof(m),n=Math.floor(1.7*SR),S=.62,L=SR/f-(1-S),Ni=Math.floor(L),fr=L-Ni,rho=Math.pow(.001,1/(f*(f<300?2.1:1.6))),y=new Float32Array(n),r=rng(m*13+1);
+ let lp=0;for(let i=0;i<Ni+2;i++){lp=lp*.35+(r()*2-1)*.65;y[i]=lp;}const pp=Math.max(1,Math.floor(Ni*.16));for(let i=Ni+1;i>=pp;i--)y[i]-=.6*y[i-pp];
+ for(let i=Ni+2;i<n;i++){const a=y[i-Ni]*(1-fr)+y[i-Ni-1]*fr,b=y[i-Ni-1]*(1-fr)+y[i-Ni-2]*fr;y[i]=rho*(S*a+(1-S)*b);}
+ let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(y[i]));const b=X.c.createBuffer(1,n,SR),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=y[i]/mx;return X.KB[m]=b;};
+const IN={
+ /* ระนาด: แท่งไม้ แหลม ไม้ตีแข็ง (โหมด 1 : 3.93 : 9.2) */
+ ranat:(X,t,m,d,v)=>{const f=mtof(m),D=inst(X,'ranat',.18,.34,.4),dec=.42*Math.pow(523/f,.4);sn(X,D,t,f,.0015,v,dec);sn(X,D,t,f*3.93,.001,v*.26,dec*.2);if(f*9.2<14500)sn(X,D,t,f*9.2,.0008,v*.07,dec*.08);nh(X,D,t,'bandpass',2600,1.3,v*.26,.006);},
+ /* โปงลาง: ท่อนไม้กลวง นุ่มกว่า สั้นกว่า */
+ pong:(X,t,m,d,v)=>{const f=mtof(m),D=inst(X,'pong',-.3,.24,.48),dec=.26*Math.pow(392/f,.3);sn(X,D,t,f,.002,v,dec);sn(X,D,t,f*2.76,.0015,v*.17,dec*.3);sn(X,D,t,f*5.4,.001,v*.05,dec*.12);nh(X,D,t,'lowpass',1300,.7,v*.24,.01);},
+ /* ขลุ่ย: ไซน์ + ฮาร์มอนิกบาง ลมหายใจ ลูกคอหน่วง · o.gr = โน้ตประดับก่อนเข้าเสียง */
+ khlui:(X,t,m,d,v,o)=>{o=o||{};d=Math.max(.12,d);const c=X.c,f=mtof(m),D=inst(X,'khlui',-.08,.4,.3),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain(),e=t+d,a=.045,end=e+.16,f0=o.gr?mtof(o.gr):f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.linearRampToValueAtTime(v*.84,t+Math.max(a+.01,d*.6));g.gain.linearRampToValueAtTime(v*.72,e);g.gain.linearRampToValueAtTime(0,end);
+  lf.frequency.value=5.3;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(0,t+Math.min(.22,d*.4));lg.gain.linearRampToValueAtTime(d>.3?15:4,t+Math.min(.6,d*.9));lf.connect(lg);
+  [[1,'sine',1],[1,'triangle',.15],[2,'sine',.1],[3,'sine',.035]].forEach(h=>{const x=c.createOscillator(),xg=c.createGain();x.type=h[1];x.frequency.setValueAtTime(f0*h[0],t);if(f0!==f)x.frequency.linearRampToValueAtTime(f*h[0],t+.05);lg.connect(x.detune);xg.gain.value=h[2];x.connect(xg);xg.connect(g);x.start(t);x.stop(end+.02);});
+  const n=c.createBufferSource(),nb=c.createBiquadFilter(),ng=c.createGain();n.buffer=X.nz;n.loop=true;nb.type='bandpass';nb.frequency.value=f*1.6;nb.Q.value=1.4;ng.gain.value=.075;n.connect(nb);nb.connect(ng);ng.connect(g);n.start(t,X.r()*.5);n.stop(end+.02);
+  nh(X,D,t,'bandpass',Math.min(9000,f*3),1.5,v*.1,.02);g.connect(D);lf.start(t);lf.stop(end+.02);},
+ /* พิณ: สายดีด + ตัวกล่อง (peaking 260 Hz + เสียงแหลมสาย) · o.ring = ปล่อยให้ก้องจนหมด */
+ phin:(X,t,m,d,v,o)=>{const c=X.c,D=inst(X,'phin',.24,.22,.34,(c,i)=>{const p=c.createBiquadFilter(),h=c.createBiquadFilter();p.type='peaking';p.frequency.value=260;p.Q.value=1;p.gain.value=4;h.type='highshelf';h.frequency.value=2800;h.gain.value=4;i.connect(p);p.connect(h);return h;}),
+  s=c.createBufferSource(),g=c.createGain(),b=ksb(X,m);s.buffer=b;g.gain.setValueAtTime(v,t);if(!(o&&o.ring))g.gain.setTargetAtTime(0,t+Math.max(.08,d),.1);s.connect(g);g.connect(D);s.start(t);s.stop(t+b.duration);},
+ /* แคน: ลิ้นโลหะหลายลำพร้อมกัน (ซอว์ทูธคู่เพี้ยนนิด + กรองต่ำ + เน้นช่วงกลาง) · o.pul = ลมเป่าเป็นจังหวะ */
+ khaen:(X,t,ms,d,v,o)=>{o=o||{};const c=X.c,D=inst(X,'khaen',.04,.3,.1,(c,i)=>{const p=c.createBiquadFilter();p.type='peaking';p.frequency.value=1100;p.Q.value=1.2;p.gain.value=4;i.connect(p);return p;}),g=c.createGain(),lp=c.createBiquadFilter(),a=Math.min(o.a||.3,d),r=o.r||.45,e=t+d;
+  lp.type='lowpass';lp.frequency.value=o.lp||1700;lp.Q.value=.6;
+  if(o.loopL){xf(g.gain,v,o.loopL,o.loopT);}else{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,e);g.gain.linearRampToValueAtTime(0,e+r);}
+  if(o.pul){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.pul;lg.gain.value=v*(o.pd||.3);l.connect(lg);lg.connect(g.gain);l.start(t);l.stop(e+r+.05);}
+  ms.forEach((m,k)=>[-5,5].forEach(dc=>{const x=c.createOscillator();x.type='sawtooth';x.frequency.value=mtof(m);x.detune.value=dc+k*1.7;x.connect(lp);x.start(t);x.stop(e+r+.05);}));lp.connect(g);g.connect(D);},
+ /* ฉิ่ง (เปิด = ก้องยาว) / ฉับ (ปิด = สั้น) */
+ ching:(X,t,v,open)=>{const D=inst(X,'ching',.34,.18,.18);[[2960,1],[4180,.7],[5390,.55],[6930,.4],[8710,.25]].forEach((p,i)=>sn(X,D,t,p[0],.001,v*p[1]*.5,open?(1.05-i*.15)*.5:.03));nh(X,D,t,'highpass',5200,.7,v*(open?.22:.55),open?.015:.028);},
+ /* โทน: ตุ้ม (ต่ำ) / ป๊ะ (ตบขอบ) */
+ tone:(X,t,v,slap)=>{const c=X.c,D=inst(X,'tone',-.14,.1,.7),o=c.createOscillator(),g=c.createGain();
+  if(!slap){o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(98,t+.07);dk(g.gain,t,.003,v,.13);nh(X,D,t,'lowpass',520,.7,v*.3,.02);}
+  else{o.frequency.setValueAtTime(340,t);o.frequency.exponentialRampToValueAtTime(255,t+.04);dk(g.gain,t,.001,v*.45,.045);nh(X,D,t,'bandpass',1900,1.2,v*.55,.028);}
+  o.connect(g);g.connect(D);o.start(t);o.stop(t+.9);},
+ /* โหม่ง: เสียงทุ้มกังวาน มีจังหวะตีกันของสองโทน */
+ gong:(X,t,m,v)=>{const f=mtof(m),D=inst(X,'gong',0,.3,.42);sn(X,D,t,f,.012,v,1.5);sn(X,D,t,f*1.008,.012,v*.55,1.3);sn(X,D,t,f*2,.006,v*.22,.7);sn(X,D,t,f*2.98,.004,v*.09,.35);nh(X,D,t,'lowpass',320,.8,v*.35,.05);},
+ /* ลูกแก้วกระทบกัน: คลิกสั้นแหลม + เสียงก้องแก้วความถี่สูง */
+ glass:(X,D,t,v)=>{sn(X,D,t,4150+X.r()*320,.0005,v*.5,.032);sn(X,D,t,6350+X.r()*420,.0005,v*.34,.022);sn(X,D,t,9050+X.r()*500,.0005,v*.18,.014);nh(X,D,t,'highpass',2600,.7,v*.65,.004);}};
+/* ---- เสียงพูดพึมพำ: ต้นเสียง (คลื่นฮาร์มอนิกลาดลง) → formant 3 ช่อง · พยางค์ = [ต้น, สระ, สะกด, วรรณยุกต์, ยาว, เว้น, คูณระดับ, คูณดัง] ---- */
+const VW={a:[820,1320,2750],e:[460,2150,2850],E:[650,1850,2650],i:[320,2500,3150],o:[470,900,2650],O:[620,1000,2650],u:[350,850,2550]};
+const ON={m:[280,1150,2500],n:[280,1550,2600],l:[360,1350,2650],r:[360,1350,2650],j:[300,2250,3000],w:[330,760,2400],b:[400,950,2300],d:[400,1650,2650],t:[400,1750,2700],k:[400,1900,2500]};
+const CD={n:[300,1500,2600],m:[290,1050,2450],j:[320,2300,3000],w:[340,780,2400]};
+const TN={M:[[0,1],[1,.96]],L:[[0,.9],[1,.8]],F:[[0,1.1],[.3,1.17],[1,.82]],H:[[0,1.03],[.7,1.16],[1,1.13]],R:[[0,.92],[.45,.87],[1,1.16]],Q:[[0,.95],[.5,.98],[1,1.24]],Y:[[0,1.08],[.35,1.3],[1,1.02]]};
+const SPK={kla:{f0:300,fs:1.16,tilt:1.35,br:.12,vib:10},keng:{f0:282,fs:1.14,tilt:1.35,br:.12,vib:10},fang:{f0:345,fs:1.2,tilt:1.3,br:.15,vib:12},oi:{f0:362,fs:1.22,tilt:1.3,br:.15,vib:12},
+ yai:{f0:198,fs:1.0,tilt:1.75,br:.3,vib:30,vr:5.1}};
+const voice=(X,D,t0,S,sp)=>{const c=X.c,fs=sp.fs,src=c.createOscillator(),am=c.createGain(),an=c.createGain(),ns=c.createBufferSource(),mix=c.createGain(),vb=c.createOscillator(),vg=c.createGain(),N=48,re=new Float32Array(N),im=new Float32Array(N);
+ for(let n=1;n<N;n++)im[n]=Math.pow(n,-sp.tilt);src.setPeriodicWave(c.createPeriodicWave(re,im));ns.buffer=X.nz;ns.loop=true;src.connect(am);ns.connect(an);
+ const F=[0,1,2].map(k=>{const b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.Q.value=[5,10,13][k];g.gain.value=[1,1.1,1.0][k];am.connect(b);an.connect(b);b.connect(g);g.connect(mix);return b;});
+ const lp=c.createBiquadFilter(),lg=c.createGain(),hp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480*fs;lg.gain.value=.2;am.connect(lp);lp.connect(lg);lg.connect(mix);hp.type='highpass';hp.frequency.value=sp.f0*.7;mix.connect(hp);hp.connect(D);
+ vb.frequency.value=sp.vr||5.6;vg.gain.value=sp.vib||8;vb.connect(vg);vg.connect(src.detune);am.gain.setValueAtTime(0,t0);an.gain.setValueAtTime(0,t0);
+ const setF=(V,at,tau)=>F.forEach((b,k)=>b.frequency.setTargetAtTime(V[k]*fs,at,tau)),jumpF=(V,at)=>F.forEach((b,k)=>b.frequency.setValueAtTime(V[k]*fs,at));let t=t0;
+ S.forEach(s=>{const on=s[0],V=VW[s[1]],cd=s[2],T=TN[s[3]]||TN.M,d=s[4],f0=sp.f0*(s[6]||1),pk=.8*(s[7]||1),nas=cd=='n'||cd=='m';let tv=t;
+  if(on=='h'){jumpF(V,t);an.gain.setValueAtTime(0,t);an.gain.linearRampToValueAtTime(.35+sp.br,t+.02);an.gain.linearRampToValueAtTime(0,t+.065);tv=t+.045;}
+  else if('ptkbd'.indexOf(on)>=0){jumpF(ON[on],t);tv=t+.03;an.gain.setValueAtTime(0,t+.024);an.gain.linearRampToValueAtTime(on=='b'||on=='d'?.15:.4,t+.026);an.gain.linearRampToValueAtTime(0,t+.036);}
+  else jumpF(ON[on]||V,t);
+  setF(V,tv+.012,.028);src.frequency.setValueAtTime(f0*T[0][1],tv);for(let i=1;i<T.length;i++)src.frequency.linearRampToValueAtTime(f0*T[i][1],tv+T[i][0]*d);
+  am.gain.setValueAtTime(0,tv);if('mnlrjw'.indexOf(on)>=0){am.gain.linearRampToValueAtTime(pk*.4,tv+.02);am.gain.linearRampToValueAtTime(pk,tv+.075);}else am.gain.linearRampToValueAtTime(pk,tv+.015);
+  const te=tv+d;if(sp.br&&d>.16){an.gain.setValueAtTime(0,tv+.07);an.gain.linearRampToValueAtTime(sp.br*pk*.35,tv+.09);an.gain.setValueAtTime(sp.br*pk*.35,te-.02);an.gain.linearRampToValueAtTime(0,te+.03);}
+  if(CD[cd]&&d>.13){const tc=tv+d*.62;setF(CD[cd],tc,.03);if(nas){am.gain.setValueAtTime(pk,tc);am.gain.linearRampToValueAtTime(pk*.45,tc+.05);}}
+  const lv=nas&&d>.13?pk*.45:pk*.85;if(lv===pk*.45)am.gain.setValueAtTime(lv,te);else am.gain.linearRampToValueAtTime(lv,te);am.gain.linearRampToValueAtTime(0,te+.045);t=te+.045+(s[5]||0);});
+ const end=t+.2;[src,ns,vb].forEach(x=>{x.start(t0);x.stop(end);});return t-t0;};
+const LN={me:[['j','a','j','Y',.46]],                                                                     /* ยาย! */
+ yai:[['m','a','','M',.17,.03],['l','E','w','H',.22,.04],['b','O','','L',.17,.16],['l','a','n','R',.3,.04],['j','a','j','M',.44]],   /* มาแล้วบ่ หลานยาย */
+ kid:[['m','a','','M',.14,.02],['l','e','n','F',.18,.03],['n','a','m','M',.15,.02],['k','a','n','M',.15,.03],['b','O','','Q',.26]],   /* มาเล่นนำกันบ่ */
+ ha:n=>Array.from({length:n},(_,k)=>['h','a','','M',.085,.05,1.24-k*.07,1-k*.13]),hi:n=>Array.from({length:n},(_,k)=>['h','i','','M',.06,.045,1.34-k*.04,.8]),
+ yeh:[['j','e','','Y',.42]],don:[['d','o','n','H',.3]],maa:[['m','a','','M',.16,.06],['m','a','','R',.22]],tarao:[['t','a','','M',.15,.03],['r','a','w','M',.28]],reo:[['r','e','w','H',.17,.05],['r','e','w','H',.2]]};
+const say=(X,t,line,sp,pan,amp,mul)=>{const D=inst(X,'v'+pan,pan,.3,amp);return voice(X,D,t,line,Object.assign({},sp,{f0:sp.f0*(mul||1)}));};
+const who=k=>SPK[k]||SPK.kla;
+/* ---- นก (สังเคราะห์ทั้งหมด · ไกล = กรองสูงออก + ก้อง) · แต่ละเสียงเป็นชิ้นสั้นแยก วางตามช่องว่างของเพลง ไม่ทับเสียงพูด ---- */
+const BD={
+ /* โน้ตนกสั้น: ไซน์กวาดความถี่ f0→f1 (+ฮาร์มอนิก 2 นิด) · vb = สั่นเร็วแบบนกเอี้ยง */
+ tw:(X,D,t,f0,f1,d,v,vb)=>{const c=X.c,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);o2.frequency.setValueAtTime(f0*2,t);o2.frequency.exponentialRampToValueAtTime(f1*2,t+d);
+  if(vb){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=vb;lg.gain.value=f0*.06;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05);}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.012,d*.3));g.gain.setValueAtTime(v,t+d*.6);g.gain.linearRampToValueAtTime(0,t+d);g2.gain.value=.12;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(D);o.start(t);o2.start(t);o.stop(t+d+.02);o2.stop(t+d+.02);},
+ /* ปีกกระพือ: ก้อนนอยส์สั้นถี่ ๆ ค่อยห่าง */
+ wing:(X,D,t,n,rate,v,f)=>{for(let k=0;k<n;k++)nh(X,D,t+k/(rate*(1-k/(n*2.2)))+X.r()*.012,'bandpass',f||1100,.9,v*(1-k/n*.6),.018);},
+ /* เสียงร้องมีเนื้อ (กา/ไก่): ต้นเสียงซอว์ทูธตามเส้นระดับเสียง → formant · nz = เสียงแหบ */
+ call:(X,D,t,pts,fm,v,nz)=>{const c=X.c,o=c.createOscillator(),g=c.createGain(),m=c.createGain(),d=pts[pts.length-1][0];o.type='sawtooth';o.frequency.setValueAtTime(pts[0][1],t);pts.slice(1).forEach(q=>o.frequency.linearRampToValueAtTime(q[1],t+q[0]));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+d-.06);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);
+  fm.forEach((f,k)=>{const b=c.createBiquadFilter(),bg=c.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=4;bg.gain.value=[1,.7,.4][k];g.connect(b);b.connect(bg);bg.connect(m);});
+  if(nz){const s=c.createBufferSource(),b=c.createBiquadFilter(),ng=c.createGain();s.buffer=X.nz;s.loop=true;b.type='bandpass';b.frequency.value=1500;b.Q.value=.8;ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(v*nz,t+.03);ng.gain.setValueAtTime(v*nz,t+d-.06);ng.gain.linearRampToValueAtTime(0,t+d);s.connect(b);b.connect(ng);ng.connect(m);s.start(t);s.stop(t+d+.02);}
+  m.connect(D);o.start(t);o.stop(t+d+.02);}};
+const far=(c,i,lp)=>{const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;i.connect(f);return f;};
+/* ---- สูตรแต่ละท่อน: dur วินาที · tail หาง · loop = วน (พับหาง) · rv/rt ห้องก้อง · norm = ปรับยอดคลื่น ---- */
+const P=(X,fn,t0,B,s,vs,o)=>mel(s).forEach(n=>fn(X,t0+n[0]*B,n[1],n[2]*B,n[3]*vs,o));
+const THA='A4/1 F#4/.5 A4/.5 B4/1 A4/.5 F#4/.5 E4/.5 F#4/.5 A4/1 F#4/.5 E4/.5 D4/1 B4/1 D5/.5 B4/.5 A4/1 F#4/.5 A4/.5 B4/.5 A4/.5 F#4/.5 E4/.5 D4/2';   /* ทำนองหลัก (แต่งใหม่) */
+const BT=11.4/24;                                                                                    /* รถไฟ/ลาน 126.3 bpm: 1 ห้อง = 1.9 วิ */
+const groove=(X,b0,bars,B,pat,vo)=>{for(let br=0;br<bars;br++){const s=b0+br*4;(br==bars-1&&pat.fill?pat.fill:pat.dr).forEach(q=>IN.tone(X,(s+q[0])*B,(q[1]?.4:.58)*(vo||1),q[1]));
+ for(let k=0;k<4;k++)IN.ching(X,(s+k)*B,(k%2?.34:.24)*(vo||1),k%2==0);}};
+const REC={
+ m_room:{dur:7.6,tail:2.8,rv:.36,rt:2.3,g:1.1,fn:X=>{const B=.789;
+  IN.khaen(X,0,[nm('B2'),nm('F#3'),nm('D4')],4*B,.26,{a:1.6,r:1.4,lp:700});IN.khaen(X,4*B,[nm('D3'),nm('A3'),nm('F#4')],5.6*B,.26,{a:1.4,r:1.8,lp:850});
+  P(X,IN.phin,0,B,'B3/4/.9 D4/2 A3/2',.3,{ring:1});
+  P(X,IN.ranat,0,B,'r/.5 F#5/1 E5/.5 D5/1 B4/2.5 A4/.5 B4/.5 D5/1 E5/.5 F#5/.5 A5/1',.36);
+  P(X,IN.pong,8.63*B,B,'D5/.25/.4 E5/.25/.6 F#5/.25/.8 A5/.25/1',.42);}},
+ m_train:{dur:11.4,tail:2.6,rv:.22,rt:1.5,g:.9,fn:X=>{const B=BT;
+  groove(X,0,6,B,{dr:[[0,0],[1.5,1],[2,0],[3,1],[3.5,1]],fill:[[0,0],[1,1],[1.5,1],[2,0],[2.5,1],[3,1],[3.25,1],[3.5,1],[3.75,1]]});
+  for(let br=0;br<5;br++)['A4','D5','A4','E5','A4','F#5','A4','E5'].forEach((n,k)=>IN.pong(X,(br*4+k*.5)*B,nm(n),.5*B,k==0?.48:.32));
+  [1,2,3,4].forEach(br=>IN.khaen(X,br*4*B,[nm('D3'),nm('A3'),nm('D4')],3.9*B,.2,{a:.25,r:.3}));
+  IN.ranat(X,0,nm('D6'),1,.5);IN.ranat(X,0,nm('D5'),1,.35);
+  P(X,IN.phin,4*B,B,THA,.85);P(X,IN.ranat,12*B,B,'B5/1 D6/.5 B5/.5 A5/1 F#5/.5 A5/.5 B5/.5 A5/.5 F#5/.5 E5/.5 D5/2',.28);
+  P(X,IN.khlui,20*B,B,'A5/.5 B5/.5 D6/.5 B5/.5 A5/.5 F#5/.5 E5/.5 D5/1.5',.5);IN.khaen(X,23*B,[nm('D3'),nm('A3'),nm('F#4')],1.5,.2,{a:.2,r:1.2});}},
+ m_plat:{dur:10.2,tail:3,rv:.34,rt:2.1,g:1.1,fn:X=>{const B=.833;
+  IN.khaen(X,0,[nm('D3'),nm('A3')],10.6*B,.2,{a:2.2,r:2,lp:1100,pul:.35,pd:.15});IN.khaen(X,8*B,[nm('F#4'),nm('A4')],3.6*B,.12,{a:1,r:1.6,lp:1300});
+  P(X,IN.phin,0,B,'D4/1 A4/1 F#4/1 A4/1 D5/1.6',.42);IN.phin(X,5.3*B,nm('A3'),1,.22,{ring:1});
+  IN.khlui(X,8.1*B,nm('D5'),.5*B,.55,{gr:nm('E5')});P(X,IN.khlui,8.6*B,B,'E5/.5 F#5/1 E5/.5 D5/.5 A4/1.5',.55);
+  P(X,IN.phin,7.8*B,B,'D4/.5 A4/.5 F#4/.5 A4/.5 D4/.5 A4/.5 E4/.5 A4/.5',.24);IN.ranat(X,8.1*B,nm('D6'),1,.12);}},
+ m_yard:{dur:8.35,tail:1.8,rv:.2,rt:1.4,g:.95,fn:X=>{const B=BT;
+  groove(X,0,4,B,{dr:[[0,0],[1,1],[1.5,0],[2,0],[3,1],[3.5,1]]});groove(X,16,1,B,{dr:[[0,0],[.5,1],[1,1],[1.5,1]]});
+  for(let br=0;br<4;br++)['D5','A5','D5','B5','D5','A5','F#5','A5'].forEach((n,k)=>IN.pong(X,(br*4+k*.5)*B,nm(n),.4*B,(k==0?.42:.28)*(br==2?.65:1)));
+  P(X,IN.phin,2*B,B,'D5/1 E5/.5 D5/.5 B4/1 A4/1 B4/.5 D5/.5 B4/.5 A4/.5',.8);
+  P(X,IN.khlui,12.8*B,B,'D5/.5 E5/.5 F#5/.5 E5/.5 D5/.5 B4/.5 A4/.5',.42);P(X,IN.phin,12.8*B,B,'D5/.5 E5/.5 F#5/.5 E5/.5 D5/.5 B4/.5 A4/.5',.5);
+  P(X,IN.ranat,16.1*B,B,'D5/.25/.3 E5/.25/.42 F#5/.25/.54 A5/.25/.68 B5/.25/.82 D6/.25/1',.4);}},
+ m_title:{dur:9.4,tail:3.2,rv:.32,rt:2.4,g:.95,fn:X=>{const T0=2.41,B=.6,c=X.c;
+  IN.khaen(X,0,[nm('D3'),nm('A3'),nm('D4'),nm('F#4')],T0+6.2*B,.24,{a:2.2,r:2.4,lp:1500});
+  for(let t=.12,k=0;t<T0-.1;t+=1/11,k++)IN.ranat(X,t,nm(k%2?'A4':'A5'),.1,.06+.3*Math.pow(t/T0,2));
+  {const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=X.nz;s.loop=true;b.type='highpass';b.frequency.value=6000;g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.03,T0-.02);g.gain.linearRampToValueAtTime(0,T0);s.connect(b);b.connect(g);g.connect(X.m);s.start(0);s.stop(T0+.05);}
+  ['D6','B5','A5','F#5','E5'].forEach((n,k)=>IN.pong(X,T0-.5+k*.1,nm(n),.1,.3+k*.04));
+  const TH='B5/1 D6/.5 B5/.5 A5/1 F#5/.5 A5/.5 B5/.5 A5/.5 F#5/.5 E5/.5 D5/2';P(X,IN.ranat,T0,B,TH,.5);P(X,IN.khlui,T0,B,TH,.38);
+  for(let k=0;k<12;k++)IN.phin(X,T0+k*.5*B,nm(['D4','A4','F#4','A4'][k%4]),.5*B,.32);
+  for(let k=0;k<6;k++){IN.tone(X,T0+k*B,k%2?.3:.46,k%2==1);IN.ching(X,T0+k*B,k%2?.3:.2,k%2==0);}
+  const E=T0+6*B;IN.gong(X,E,nm('D3'),.6);IN.ching(X,E,.4,true);[nm('D4'),nm('A4'),nm('D5'),nm('F#5')].forEach((m,k)=>IN.phin(X,E+k*.035,m,2,.4,{ring:1}));IN.ranat(X,E,nm('D6'),1,.4);}},
+ m_wait:{dur:9.6,loop:9.6,tail:2.6,rv:.3,rt:2.2,g:1.05,fn:X=>{const B=.6,L=9.6;
+  IN.khaen(X,0,[nm('D3'),nm('A3')],L,.17,{loopL:L,loopT:1.4,lp:1100,pul:.25,pd:.12});
+  for(let k=0;k<32;k++)IN.phin(X,k*.5*B,nm(['D4','A4','D5','A4'][k%4]),.5*B,k%4==0?.26:.19);
+  P(X,IN.pong,2*B,B,'F#5/.5 E5/.5 D5/1',.24);P(X,IN.pong,10*B,B,'A5/.5 B5/.5 A5/1',.2);[0,4,8,12].forEach(b=>IN.ching(X,b*B,.12,true));}},
+ /* รถไฟ: ล้อกระทบรอยต่อราง "ฉึกฉัก" + ไอน้ำเป็นจังหวะ (ตรงจังหวะเพลงรถไฟ) + ครางต่ำ · วน 2 ห้อง */
+ amb_train:{dur:3.8,loop:3.8,tail:.7,ch:1,comp:false,norm:.8,fn:X=>{const c=X.c,L=3.8,D=inst(X,'tr',0,0,1);
+  [['lowpass',170,.7,.55],['bandpass',650,.5,.1],['highpass',5000,.7,.025]].forEach(q=>{const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=X.nz;s.loop=true;b.type=q[0];b.frequency.value=q[1];b.Q.value=q[2];xf(g.gain,q[3],L,.6);s.connect(b);b.connect(g);g.connect(D);s.start(0,X.r()*.5);s.stop(L+.7);});
+  for(let p=0;p<4;p++)[[0,1],[.12,.7],[.4,.85],[.52,.6]].forEach(q=>{const t=p*.95+q[0];sn(X,D,t,95,.001,.42*q[1],.045);nh(X,D,t,'bandpass',1400,1.1,.5*q[1],.02);nh(X,D,t,'bandpass',3300,10,.22*q[1],.05);});
+  for(let k=0;k<8;k++)nh(X,D,k*BT+.03,'bandpass',1900,.5,k%2?.16:.28,.08);}},
+ /* เด็ก ๆ เล่นลูกแก้ว: หัวเราะ เชียร์ เรียกกัน ลูกแก้วกระทบ · วน 12 วิ (ช่วง 4.4–6.8 เงียบไว้ให้ประโยค "มาเล่นนำกันบ่") */
+ op_kids:{dur:12,loop:12,tail:1.2,rv:.28,rt:1.3,norm:.7,fn:X=>{const g=who('fang'),b=who('keng'),D=inst(X,'gl',.15,.25,1);
+  [[.85,.5],[1.0,.18],[2.3,.3],[6.95,.16],[7.4,.45],[7.52,.28],[7.6,.16],[10.9,.34]].forEach(q=>IN.glass(X,D,q[0],q[1]));
+  say(X,1.35,LN.ha(4),g,-.35,.55,1.02);say(X,2.6,LN.maa,b,.5,.38,1.05);say(X,3.75,LN.yeh,g,-.2,.5,1);say(X,3.79,LN.yeh,b,.25,.42,.95);
+  say(X,7.75,LN.don,b,.35,.45);say(X,8.25,LN.ha(3),b,.4,.4,1.04);say(X,9.3,LN.tarao,g,-.3,.42,.97);say(X,10.2,LN.hi(4),g,-.45,.36,1.06);say(X,11.35,LN.reo,b,.45,.38,1.08);}},
+ /* ดีดลูกแก้วในช็อตลาน: นิ้วดีด → กลิ้งบนดิน → แก้วกระทบ (ตรงท่า Squat_Flick) */
+ op_flick:{dur:1.1,ch:1,rv:.15,rt:.9,norm:.85,fn:X=>{const c=X.c,D=inst(X,'f',0,.2,1);nh(X,D,0,'bandpass',1100,1.5,.35,.012);sn(X,D,0,620,.001,.15,.02);
+  const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=X.nz;s.loop=true;b.type='lowpass';b.frequency.value=850;g.gain.setValueAtTime(0,.02);g.gain.linearRampToValueAtTime(.08,.06);g.gain.linearRampToValueAtTime(.05,.33);g.gain.linearRampToValueAtTime(.03,.5);g.gain.linearRampToValueAtTime(0,.85);s.connect(b);b.connect(g);g.connect(D);s.start(0);s.stop(.9);
+  IN.glass(X,D,.34,.95);IN.glass(X,D,.47,.35);IN.glass(X,D,.55,.14);}},
+ /* ไอน้ำตอนรถไฟจอด "ฟู่ว" */
+ op_steam:{dur:1.9,ch:1,rv:.2,rt:1.2,norm:.6,fn:X=>{const c=X.c,D=inst(X,'s',0,.25,1);[['bandpass',3200,.4,.5],['highpass',6500,.7,.12]].forEach(q=>{const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=X.nz;s.loop=true;b.type=q[0];b.frequency.value=q[1];b.Q.value=q[2];
+  g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(q[3],.06);g.gain.setValueAtTime(q[3],.45);g.gain.setTargetAtTime(0,.45,.33);s.connect(b);b.connect(g);g.connect(D);s.start(0);s.stop(1.9);});}},
+ /* นกกระจอกบนสายไฟไกล ๆ (ห้องในเมือง เหงา) */
+ bd_sparrow:{dur:1.1,rv:.4,rt:1.4,norm:.8,fn:X=>{const D=inst(X,'b',.55,.5,1,(c,i)=>far(c,i,6500));[[0,1],[.15,.8],[.52,.7]].forEach(q=>{BD.tw(X,D,q[0],5300,3900,.07,q[1]);BD.tw(X,D,q[0]+.075,4300,4900,.04,q[1]*.6);});}},
+ /* ฝูงนกกระจาบ/นกเอี้ยงบินขึ้นจากทุ่งตอนรถผ่าน: ปีกพรึ่บ + จิ๊บจ๊าบ + นกเอี้ยงผิวปาก */
+ bd_flock:{dur:1.9,rv:.3,rt:1.2,norm:.8,fn:X=>{const L=inst(X,'l',-.45,.35,1,(c,i)=>far(c,i,7000)),R=inst(X,'r',.4,.35,1,(c,i)=>far(c,i,7000));BD.wing(X,L,0,16,17,.5,1000);BD.wing(X,R,.05,14,15,.45,1300);
+  for(let k=0;k<11;k++){const t=.08+X.r()*1.2,f=3400+X.r()*2600;BD.tw(X,k%2?L:R,t,f,f*(.75+X.r()*.4),.05+X.r()*.05,.35+X.r()*.3);}
+  BD.tw(X,R,.5,1850,2500,.22,.55,32);BD.tw(X,R,.78,2650,1900,.2,.5,32);BD.tw(X,L,1.15,2200,2900,.16,.4,28);}},
+ /* กาไกล ๆ "กา กา" */
+ bd_crow:{dur:1.6,rv:.45,rt:1.6,norm:.7,fn:X=>{const D=inst(X,'c',-.5,.6,1,(c,i)=>far(c,i,3200));BD.call(X,D,0,[[0,560],[.12,600],[.3,500]],[1150,1750,2600],.8,.55);BD.call(X,D,.5,[[0,540],[.12,585],[.28,480]],[1150,1750,2600],.7,.55);}},
+ /* นกเขาขัน "ครู่-ครู้-ครู" (ชานชาลา บ้านนอก อบอุ่น) */
+ bd_dove:{dur:1.9,rv:.35,rt:1.4,norm:.75,fn:X=>{const c=X.c,D=inst(X,'d',.5,.4,1,(c,i)=>far(c,i,2400));[[0,.2,590,560,.7],[.3,.38,560,640,1],[.8,.34,610,520,.8]].forEach(q=>{const o=c.createOscillator(),g=c.createGain(),tg=c.createGain(),l=c.createOscillator(),lg=c.createGain(),t=q[0],d=q[1];
+  o.frequency.setValueAtTime(q[2],t);o.frequency.linearRampToValueAtTime(q[3],t+d);tg.gain.value=.72;l.frequency.value=24;lg.gain.value=.28;l.connect(lg);lg.connect(tg.gain);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6*q[4],t+.05);g.gain.setValueAtTime(.6*q[4],t+d-.08);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g);g.connect(tg);tg.connect(D);[o,l].forEach(x=>{x.start(t);x.stop(t+d+.02);});});}},
+ /* ไก่ขันไกล ๆ "เอ้ก-อี-เอ้ก-เอ้ก" */
+ bd_rooster:{dur:2.1,rv:.5,rt:1.8,norm:.65,fn:X=>{const D=inst(X,'k',-.55,.6,1,(c,i)=>far(c,i,2600));BD.call(X,D,0,[[0,620],[.18,720]],[900,1700,2800],.6,.3);BD.call(X,D,.24,[[0,760],[.16,800]],[900,1750,2800],.6,.25);
+  BD.call(X,D,.46,[[0,820],[.25,930],[.5,760]],[900,1700,2800],.8,.3);BD.call(X,D,1.0,[[0,700],[.3,560],[.42,480]],[850,1600,2700],.6,.35);}},
+ /* นกปรอดร้อง "จิบ ๆ" ในลาน (เบา ไม่กลบเด็ก) */
+ bd_bulbul:{dur:.9,rv:.3,rt:1.2,norm:.7,fn:X=>{const D=inst(X,'u',.6,.35,1,(c,i)=>far(c,i,7000));[[0,2300,3100,.09],[.13,3200,2500,.08],[.26,2600,3400,.1]].forEach(q=>BD.tw(X,D,q[0],q[1],q[2],q[3],.8));}},
+ /* ไตเติล: ฝูงนกบินผ่านจากซ้ายไปขวาพร้อมโน้ตจบ */
+ bd_pass:{dur:2.4,rv:.3,rt:1.4,norm:.75,fn:X=>{const c=X.c,D=inst(X,'p',0,.35,1,(c,i)=>{const p=c.createStereoPanner?c.createStereoPanner():null,f=far(c,i,6500);if(!p)return f;p.pan.setValueAtTime(-.8,0);p.pan.linearRampToValueAtTime(.8,1.8);f.connect(p);return p;});
+  BD.wing(X,D,0,24,13,.55,900);BD.wing(X,D,.1,18,11,.4,1400);[[.35,3600,4600,.06],[.5,4200,3500,.05],[.9,3900,5000,.06],[1.3,4600,3800,.05],[1.5,3500,4300,.07]].forEach(q=>BD.tw(X,D,q[0],q[1],q[2],q[3],.45));}},
+ v_me:{dur:.7,ch:1,rv:.12,rt:.8,comp:false,norm:.85,fn:X=>say(X,.02,LN.me,who(G.player),0,1)},
+ v_yai:{dur:2.2,ch:1,rv:.14,rt:.9,comp:false,norm:.85,fn:X=>say(X,.02,LN.yai,SPK.yai,0,1)},
+ v_kid:{dur:1.5,ch:1,rv:.12,rt:.8,comp:false,norm:.85,fn:X=>say(X,.02,LN.kid,who(G.kids&&G.kids[0]),0,1)}};
+/* ---- เรนเดอร์ (คิวทีละงาน) ---- */
+const post=(c,b,R)=>{let o=b;if(R.loop){const L=Math.round(R.loop*SR),n=b.length;o=c.createBuffer(b.numberOfChannels,L,SR);for(let ch=0;ch<b.numberOfChannels;ch++){const s=b.getChannelData(ch),d=o.getChannelData(ch);for(let i=0;i<n;i++)d[i%L]+=s[i];}}
+ if(R.norm){let m=0;const C=[];for(let ch=0;ch<o.numberOfChannels;ch++){const d=o.getChannelData(ch);C.push(d);for(let i=0;i<d.length;i++){const v=d[i]<0?-d[i]:d[i];if(v>m)m=v;}}if(m>0){const s=R.norm/m;C.forEach(d=>{for(let i=0;i<d.length;i++)d[i]*=s;});}}return o;};
+const SEC=['m_room','m_train','m_plat','m_yard','m_title'],TB=7.21,
+ NEED=[['m_room','bd_sparrow'],['amb_train','m_train','bd_flock','bd_crow'],['m_plat','v_me','v_yai','op_steam','bd_dove','bd_rooster'],['m_yard','v_kid','op_flick','op_kids','bd_bulbul'],['m_title','m_wait','bd_pass']],
+ SFXK={op_me:['v_me',.75],op_yai:['v_yai',.85],op_kid:['v_kid',.8],op_flick:['op_flick',.8],op_steam:['op_steam',.55],
+  op_bd_sparrow:['bd_sparrow',.2],op_bd_flock:['bd_flock',.32],op_bd_crow:['bd_crow',.2],op_bd_dove:['bd_dove',.3],op_bd_rooster:['bd_rooster',.17],op_bd_bulbul:['bd_bulbul',.2],op_bd_pass:['bd_pass',.34]};
+const A={buf:{},pend:{},Q:Promise.resolve(),M:null,live:[],kidsH:null,trainH:null,REC,SEC,TB,SR,SFXK,
+ can:k=>{if(!AC)return false;const s=G.S&&G.S.snd?G.S.snd():'all';return s=='all'||(s=='amb'&&k.slice(0,2)!='m_');},
+ render(k){if(A.buf[k])return Promise.resolve(A.buf[k]);if(A.pend[k])return A.pend[k];const R=REC[k];if(!R||!AC)return Promise.resolve(null);
+  const p=new Promise(res=>{let c;try{const ch=R.ch||2;c=new AC(ch,Math.ceil((R.dur+(R.tail||0))*SR),SR);R.fn(mkX(c,R,ch));}catch(e){console.warn('opening snd',k,e&&e.message);res(null);return;}
+   const fin=b=>{try{res(b?post(c,b,R):null);}catch(e){res(null);}};c.oncomplete=e=>fin(e.renderedBuffer);const pr=c.startRendering();if(pr&&pr.then)pr.then(fin,()=>fin(null));})
+   .then(b=>{if(A.pend[k]===p)delete A.pend[k];if(b&&A.gen===p.gen)A.buf[k]=b;return b;});p.gen=A.gen;A.pend[k]=p;return p;},
+ want(keys){keys.forEach(k=>{if(!A.buf[k]&&A.can(k))A.Q=A.Q.then(()=>A.render(k));});return A.Q;},
+ jit(i){A.want([].concat(NEED[i]||[],NEED[i+1]||[],NEED[i+2]||[]));for(let j=0;j<i-1;j++)NEED[j].forEach(k=>{delete A.buf[k];});},
+ reset(){A.gen=(A.gen||0)+1;A.buf={};A.pend={};A.Q=Promise.resolve();},
+ lg(){const L=window.__alog;if(L)L.push([performance.now()].concat([].slice.call(arguments)));},
+ /* ลงทะเบียนกับ G.A (P2) — ช่อง music/amb ผ่าน AMB (ตัวรับของ startLoop) · sfx ผ่าน SFX · ไม่ทับคีย์ที่ P2 ใส่ไฟล์จริง/เสียงไว้แล้ว */
+ reg(){const GA=G.A;if(!GA||!GA.AMB||A.done)return;A.done=1;
+  if(!GA.AMB.music_opening)GA.AMB.music_opening=A.hook;if(!GA.AMB.amb_train)GA.AMB.amb_train=A.amb('amb_train',.55,1);GA.AMB.op_kids=A.amb('op_kids',.5,3);
+  Object.keys(SFXK).forEach(k=>{GA.SFX[k]=A.one(SFXK[k][0],SFXK[k][1]);});},
+ /* ดนตรี: ตัวรับของ startLoop (ช่อง music) — เรียกเมื่อปลดล็อก/เปิดเสียง → เข้าร่วมท่อนปัจจุบันที่วินาทีปัจจุบัน */
+ hook(c,out){const M=A.M={c,g:c.createGain(),src:[]};M.g.connect(out);const O=OP();if(O&&O.i>=0&&!O.gate)A.join(M,O.i);
+  return ()=>{if(A.M===M)A.M=null;M.tok=null;M.g.gain.setTargetAtTime(0,c.currentTime,.12);setTimeout(()=>{M.src.forEach(s=>{try{s.stop();}catch(e){}});try{M.g.disconnect();}catch(e){}},700);};},
+ cue(i){A.lg('cue',i);A.jit(i);if(A.M)A.join(A.M,i);},
+ join(M,i){const c=M.c,t=c.currentTime;M.src.forEach(s=>{s.g.gain.setTargetAtTime(0,t,.4);setTimeout(()=>{try{s.stop();}catch(e){}},2600);});M.src=[];
+  const k=SEC[i],tok=M.tok={},go=b=>{if(b&&A.M===M&&M.tok===tok){const O=OP();A.play(M,b,O&&O.i===i?O.t:0,i,tok);}};A.buf[k]?go(A.buf[k]):A.can(k)&&A.render(k).then(go);},
+ play(M,b,off,i,tok){const c=M.c,t=c.currentTime+.02,mk=(bf,lp)=>{const s=c.createBufferSource(),g=c.createGain();s.buffer=bf;s.loop=!!lp;s.connect(g);g.connect(M.g);s.g=g;M.src.push(s);return s;};
+  if(off<b.duration-.05){const s=mk(b);if(off>.05){s.g.gain.setValueAtTime(0,t);s.g.gain.linearRampToValueAtTime(1,t+.35);}s.start(t,off);}
+  if(i===4){const bed=w=>{if(!w||A.M!==M||M.tok!==tok)return;const s=mk(w,1),d=TB-off;if(d>0)s.start(t+d);else{s.g.gain.setValueAtTime(0,t);s.g.gain.linearRampToValueAtTime(1,t+.6);s.start(t,(-d)%w.duration);}};A.buf.m_wait?bed(A.buf.m_wait):A.render('m_wait').then(bed);}},
+ /* หรี่ดนตรี/เสียงเด็กระหว่างตัวละครพูด */
+ duck(d){A.lg('duck',d);const M=A.M,h=A.kidsH;if(M){const t=M.c.currentTime;M.g.gain.setTargetAtTime(.45,t,.06);M.g.gain.setTargetAtTime(1,t+d,.35);}
+  if(h&&!h.dead){const t=h.c.currentTime;h.d.gain.setTargetAtTime(.45,t,.06);h.d.gain.setTargetAtTime(1,t+d,.35);}},
+ say(k){const b=A.buf['v_'+k];if(b)A.duck(b.duration+.15);G.A.sfx('op_'+k);},
+ one(k,v){return (c,t,d)=>{const b=A.buf[k];if(!b)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(d);s.start(t);const L={s,g};A.live.push(L);s.onended=()=>{const j=A.live.indexOf(L);if(j>=0)A.live.splice(j,1);};};},
+ /* บรรยากาศวน (ช่อง amb): เข้าร่วมที่วินาทีปัจจุบันของช็อต · คืนฟังก์ชันหยุด (startLoop ของ P2 เฟดให้) */
+ amb(k,v,shot){return (c,out)=>{const h={c,dead:false,s:null,g:c.createGain(),d:c.createGain()};h.g.gain.value=v;h.g.connect(h.d);h.d.connect(out);if(k=='amb_train')A.trainH=h;else A.kidsH=h;
+  A.render(k).then(b=>{if(h.dead||!b)return;const s=c.createBufferSource(),O=OP();s.buffer=b;s.loop=true;s.connect(h.g);s.start(c.currentTime+.01,O&&O.i===shot?O.t%b.duration:0);h.s=s;});
+  return ()=>{h.dead=true;try{if(h.s)h.s.stop();h.d.disconnect();}catch(e){}};};},
+ /* รถไฟเข้าเทียบ: เสียงล้อช้าลงและเบาลง */
+ slow(d){A.lg('slow',d);const h=A.trainH;if(h&&h.s&&!h.dead){const t=h.c.currentTime,p=h.s.playbackRate;p.setValueAtTime(1,t);p.linearRampToValueAtTime(.42,t+d);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.linearRampToValueAtTime(h.g.gain.value*.5,t+d);}},
+ /* กด "เริ่มเล่น": ดนตรีค่อยจางพร้อมกล้อง (หยุดจริงตอน exit) */
+ end(){A.lg('end');const M=A.M,h=A.kidsH;if(M)M.g.gain.setTargetAtTime(0,M.c.currentTime,.4);if(h&&!h.dead)h.g.gain.setTargetAtTime(0,h.c.currentTime,.4);},
+ kidsLv(v,d){A.lg('klv',v,d);const h=A.kidsH;if(h&&!h.dead)h.g.gain.setTargetAtTime(.5*v,h.c.currentTime,d/3);},
+ /* ออกจากฉาก/กดข้าม: เฟดทุกอย่างที่เป็นของฉากนี้ (ดนตรี/บรรยากาศหยุดผ่าน G.A.stop ซึ่งเฟดเอง) */
+ hush(){A.live.forEach(L=>{try{L.g.gain.setTargetAtTime(0,L.g.context.currentTime,.1);setTimeout(()=>{try{L.s.stop();}catch(e){}},600);}catch(e){}});A.live=[];}};
+return A;})();
+/*@@SND_END*/
+
 /* ================= ผู้กำกับ ================= */
 const HC=()=>G.SC.hub,HB=()=>window.HUB;
 /* เส้นทางกล้องแต่ละช็อต (ช็อตรถไฟ: x สัมพัทธ์กับหัวรถจักร) */
@@ -267,47 +522,53 @@ const CAM={
 const TX0=-66,TV=9.4;
 /* ชานชาลา: ยายยืนที่มุม YA° · รถไฟจอดเยื้อง TH เรเดียน (หัวรถไม่บังยาย) · tickRot = ตารางรถไฟของฮับ (hub.js tickTrain) ใช้ผสมกลับก่อนส่งต่อให้ฮับ */
 const PY=[2.0,5.2],YA=76,TH=.545,tickRot=t=>{const c=t%60;return c<20?0:-Math.PI*2*ez((c-20)/40);};
+/* P4b: เร็วขึ้น ~10% (เดิม 47.6 วิ ถึงปุ่มเริ่ม → 42.6) — W = ตารางบีบเวลา [[เวลาใหม่, เวลาเดิม], ...] เส้นตรงเป็นช่วง (เลยจุดท้าย = ความชันช่วงท้าย)
+   frame() ของทุกช็อตยังคิดด้วยเวลาเดิมของ P4 (กล้อง/ท่าทาง) · dur/ev/caps เขียนเป็นเวลาใหม่ · ชานชาลา 4.2–7.7 (หลานลงรถ เดินไปหายายที่โบกมือ) และลาน 3.05–5.45 (ดีดลูกแก้ว เด็ก ๆ หันมา) คง 1:1 ไม่ห้วน */
+const warp=W=>t=>{let i=0;while(i<W.length-2&&t>W[i+1][0])i++;const a=W[i],b=W[i+1];return a[1]+(t-a[0])*(b[1]-a[1])/(b[0]-a[0]);};
 const SH=[
- {k:'room',dur:8.6,dis:1.5,wash:.34,caps:[[1.1,7.4,'op.c1']],
+ {k:'room',dur:7.6,dis:1.35,wash:.34,W:warp([[0,0],[7.6,8.6]]),caps:[[1.0,6.5,'op.c1']],
   begin(){K.use(O.rs);K.cut.off();G.A.loop('amb','amb_night');},
-  ev:[[4.9,()=>O.kid&&K.once(O.kid,'Scratch_Head','Idle_Neutral')]],
+  ev:[[2.95,()=>G.A.sfx('op_bd_sparrow')],[4.33,()=>O.kid&&K.once(O.kid,'Scratch_Head','Idle_Neutral')]],
   frame(t){camSet(O.rs.cam,CAM.room(t,CV));}},
- {k:'train',dur:13,dis:1.4,wash:.5,caps:[[1.6,10.8,'op.c2']],
+ {k:'train',dur:11.4,dis:1.25,wash:.5,W:warp([[0,0],[11.4,13]]),caps:[[1.4,9.5,'op.c2']],
   begin(){K.use(O.st);K.cut.off();G.A.loop('amb',G.A.AMB&&G.A.AMB.amb_train?'amb_train':'amb_day');},
-  ev:[[.5,()=>G.A.sfx('sfx_whistle')],[7.6,()=>G.A.sfx('sfx_whistle')]],
+  ev:[[.44,()=>G.A.sfx('sfx_whistle')],[5.15,()=>G.A.sfx('op_bd_flock')],[6.67,()=>G.A.sfx('sfx_whistle')],[8.6,()=>G.A.sfx('op_bd_crow')]],
   frame(t){const st=O.st,X=TX0+TV*t,tr=st.train;tr.position.set(X,.5+Math.sin(t*9.2)*.012,0);
    st.tg.userData.cars.forEach((c,i)=>{c.rotation.x=Math.sin(t*5.3+i*1.7)*.012;c.position.y=Math.abs(Math.sin(t*7.4+i*2.1))*.018;});
    const p=px();st.steam.userData.U.uPx.value=p;st.steam2.userData.U.uPx.value=p;camSet(st.cam,CAM.train(t,CV),X);}},
- {k:'platform',dur:11,caps:[[5.6,10.6,'op.c3','op.yai']],
-  begin(){O.hubShot();const h=HC(),A=h.actors,H=HB(),yp=H.pol(YA,9.5),to=H.pol(YA+16,9.3);G.A.loop('amb','amb_day');
-   h.place(A.yai,yp[0],yp[1],Math.atan2(to[0]-yp[0]+.9,to[1]-yp[1]+2.2),'Wave',.34);h.placeKids();O.hidePlayer(true);},
-  ev:[[.4,()=>G.A.sfx('sfx_whistle')],[4.9,()=>G.A.sfx('sfx_bell')],[6.4,()=>{const y=HC().actors.yai;y&&K.once(y,'Beckon','Wave');}]],
+ {k:'platform',dur:10.2,W:warp([[0,0],[4.2,4.7],[7.7,8.2],[10.2,11]]),caps:[[4.35,4.95,'op.c3a','me'],[5.35,9.85,'op.c3','op.yai']],
+  begin(){O.hubShot();const h=HC(),A=h.actors,H=HB(),yp=H.pol(YA,9.5),to=H.pol(YA+16,9.3);
+   h.place(A.yai,yp[0],yp[1],Math.atan2(to[0]-yp[0]+.9,to[1]-yp[1]+2.2),'Wave',.34);h.placeKids();O.hidePlayer(true);SND.slow(4.0);},
+  ev:[[.36,()=>G.A.sfx('sfx_whistle')],[1.75,()=>G.A.sfx('op_bd_dove')],[3.3,()=>G.A.sfx('sfx_bell')],[3.75,()=>G.A.sfx('op_steam')],[4.05,()=>G.A.loop('amb','amb_day')],[4.4,()=>SND.say('me')],[5.35,()=>SND.say('yai')],
+   [5.9,()=>{const y=HC().actors.yai;y&&K.once(y,'Beckon','Wave');}],[9.0,()=>G.A.sfx('op_bd_rooster')]],
   frame(t,rd,d){const h=HC(),H=HB(),A=h.actors;h.trainHold=TH+1.25*Math.pow(1-ss(0,5.0,t),1.7);h.rainForce=O.RAIN*(1-ss(8.5,11,t)*.5);
    /* หลานลงรถไฟ เดินไปหายาย */
    const p=A.player;if(p){const a=H.pol(YA+22.5,9.15),b=H.pol(YA+7,9.35),f=ss(4.7,8.2,t);if(t>=4.7){O.hidePlayer(false);const x=mixn(a[0],b[0],f),z=mixn(a[1],b[1],f);p.position.set(x,.34,z);p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-.55*ss(7.9,9.2,t);K.setBlob(p.userData.blob,x,.34,z,p.userData.h*.55,h.st);O.pose(p,f<1?'Walk':'Idle');}}
    h.frame(d,rd);O.hubCam(CAM.platform(t,CV));}},
- {k:'yard',dur:9.4,caps:[[5.6,9.1,'op.c4','kid']],
-  begin(){O.hubShot();O.hidePlayer(false);},
-  ev:[[3.6,()=>{const a=HC().actors.kidA;if(a){K.once(a,'Squat_Flick','Squat_Aim');G.A.sfx('sfx_tok');}}],[5.4,()=>{const A=HC().actors;A.kidB&&K.play(A.kidB,'Wave',.3);A.kidA&&K.once(A.kidA,'Squat_Up','Wave');}],[7.2,()=>{const p=HC().actors.player;p&&p.position.z>0&&K.once(p,'Scratch_Head','Idle');}]],
+ {k:'yard',dur:8.35,W:warp([[0,0],[3.05,3.6],[5.45,6.0],[8.35,9.4]]),caps:[[5.1,8.1,'op.c4','kid']],
+  begin(){O.hubShot();O.hidePlayer(false);G.A.loop('amb','op_kids');},
+  ev:[[.35,()=>G.A.sfx('op_bd_bulbul')],[3.05,()=>{const a=HC().actors.kidA;if(a){K.once(a,'Squat_Flick','Squat_Aim');G.A.sfx(SND.buf.op_flick?'op_flick':'sfx_tok');}}],[4.45,()=>G.A.sfx('op_bd_bulbul')],[4.85,()=>{const A=HC().actors;A.kidB&&K.play(A.kidB,'Wave',.3);A.kidA&&K.once(A.kidA,'Squat_Up','Wave');}],
+   [5.1,()=>SND.say('kid')],[6.51,()=>{const p=HC().actors.player;p&&p.position.z>0&&K.once(p,'Scratch_Head','Idle');}]],
   frame(t,rd,d){const h=HC(),A=h.actors;h.rainForce=O.RAIN*.5*(1-ss(0,2.6,t));h.trainHold=mixn(TH,tickRot(h.st.t),ss(1.0,6.6,t));
    /* หลานมายืนขอบลาน (ย้ายตอนอยู่หลังกล้อง) · เด็ก ๆ หันมาหา */
    const p=A.player;if(p&&t>=4.2&&(p.position.z<0||O.hold)){h.place(p,PY[0],PY[1],Math.atan2(.3-PY[0],2.9-PY[1]),'Idle');}
    const tf=ss(5.0,6.0,t);[['kidA',2.2],['kidB',-1.9]].forEach(q=>{const a=A[q[0]];if(a){const to=Math.atan2(.9-a.position.x,6.6-a.position.z);let dr=((to-q[1]+Math.PI*3)%(Math.PI*2))-Math.PI;a.rotation.y=q[1]+dr*tf;}});
    h.frame(d,rd);O.hubCam(CAM.yard(t,CV));}},
- {k:'title',dur:null,caps:[],
-  begin(){O.hubShot();const h=HC();h.rainForce=0;O.hidePlayer(false);O.swv=0;},
-  ev:[[.1,()=>{O.titleUI(0);const h=HC(),p=h.actors.player;p&&h.place(p,PY[0],PY[1],.4,'Wave');}],[2.7,()=>{O.titleUI(1);G.A.sfx('sfx_wood');}],[5.6,()=>{O.titleUI(2);G.A.sfx('sfx_bell');}]],
+ {k:'title',dur:null,W:warp([[0,0],[5.0,5.6],[6,6.6]]),caps:[],
+  begin(){O.hubShot();const h=HC();h.rainForce=0;O.hidePlayer(false);O.swv=0;SND.kidsLv(.6,2.4);},
+  ev:[[.1,()=>{O.titleUI(0);const h=HC(),p=h.actors.player;p&&h.place(p,PY[0],PY[1],.4,'Wave');}],[2.41,()=>{O.titleUI(1);G.A.sfx('sfx_wood');}],[5.0,()=>{O.titleUI(2);G.A.sfx('sfx_bell');}],[6.05,()=>G.A.sfx('op_bd_pass')]],
   frame(t,rd,d){const h=HC();h.trainHold=tickRot(h.st.t);h.frame(d,rd);
    /* ถอยขึ้นจากลาน → มุมภาพรวมของฮับ (ตรงกับ hub.enter พอดี) แล้วแกว่งช้า ๆ ระหว่างรอ */
    const e=ez(cl(t/6.4,0,1));O.swv+=((O.leave?0:Math.sin(Math.max(0,t-6.4)*.16)*2.4*ss(6.4,10,t))-O.swv)*Math.min(1,rd*7);const sw=O.swv,c1=h.overCam(sw),l1=h.overLook(sw);CAM.yard(99,CV);
    P0.set(CV[0],CV[1],CV[2]).lerp(c1,e);P0.y+=Math.sin(e*Math.PI)*2.6;P0.x+=Math.sin(e*Math.PI)*2.2;L0.set(CV[3],CV[4],CV[5]).lerp(l1,ez(cl(t/5.2,0,1)));
    if(O.push){const u=ez(cl((performance.now()-O.push)/900,0,1))*.42;P0.lerp(PUSHC,u);L0.lerp(PUSHL,u);}
    h.camSet(P0,L0,mixn(CV[6],62,e));h.scaleAll(1+.3*e);}}];
-const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,
+const SPKI='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.2l4.3 3.6V5.9L7.2 9.5z"/><path d="M15.2 9.3a3.8 3.8 0 0 1 0 5.4M17.8 6.7a7.4 7.4 0 0 1 0 10.6"/></svg>';
+const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,SND,GATE:8,
  /* สร้างเวทีห้อง + เวทีรถไฟ (อยู่ในโหลดแรกของผู้เล่นใหม่ — ใช้เฉพาะชุด lo ที่ฮับโหลดอยู่แล้ว) */
  async prepare(){if(O.st&&O.st.scene&&O.rs&&O.rs.scene)return O.st;if(O._pp)return O._pp;
   O._pp=(async()=>{const P3=K.P3,[veh,nat,bld,bld2]=await Promise.all([P3.load('veh','lo'),P3.load('nat','lo'),P3.load('bld','lo'),P3.load('bld2','lo')]);
-   O.st=buildTrain({veh,nat,bld,bld2});O.rs=buildRoom(veh);
+   SND.reg();SND.jit(0);O.st=buildTrain({veh,nat,bld,bld2});O.rs=buildRoom(veh);
    const prev=K.st;K.st=O.rs;const kp=K.char(G.player||'kla',{x:-.5,z:.72,ry:Math.PI-.22,h:1.95,anim:'Idle_Neutral',t:1.2});K.st=prev;O.kid=await kp;
    O.warm();return O.st;})();
   try{return await O._pp;}finally{O._pp=null;}},
@@ -321,13 +582,25 @@ const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,
    P3.load('far',hi,2).then(P=>{if(!st.scene)return;const r=K.rng(66),L=[],Hm=[];for(let i=0;i<14;i++){const x=-180+r()*360,z=-34-r()*40;if(hill(x,z)>.1)continue;L.push([x,hf(x,z),z,r()*6.28,.8+r()*.5]);}
     [[-140,-44],[110,-50],[150,-36],[-96,-58]].forEach(q=>Hm.push([q[0],hf(q[0],q[1]),q[1],r()*6.28,1.2]));P3.inst(st.scene,P,'far_grove',L,{far:1.6});P3.inst(st.scene,P,'far_hamlet',Hm,{far:1.6});if(K.r&&K.st===st)K.r.shadowMap.needsUpdate=true;}).catch(()=>{});
    q(P3.load('prop2',hi,2));});},
- async enter(p){O.replay=!!p.replay;O.i=-1;O.t=0;O.done=false;O.leave=false;O.push=0;O.sw=0;O.hold=false;O.capK=null;O.swv=0;css();FX.clear();await O.prepare();await HC().ensure();
-  const h=G.q&&+G.q('opt');O.RAIN=G.q&&G.q('oprain')!=null?+G.q('oprain'):.35;G.A.loop('music','music_opening');O.go(0);if(h)O.seek(h);},
+ async enter(p){O.replay=!!p.replay;O.i=-1;O.t=0;O.done=false;O.leave=false;O.push=0;O.sw=0;O.hold=false;O.capK=null;O.swv=0;O.gate=false;css();FX.clear();SND.reg();SND.jit(0);await O.prepare();await HC().ensure();
+  const h=G.q&&+G.q('opt');O.RAIN=G.q&&G.q('oprain')!=null?+G.q('oprain'):.35;SND.reg();G.A.loop('music','music_opening');O.go(0);
+  /* ยังไม่เคยแตะ (มือถือยังเล่นเสียงไม่ได้) และไม่ได้ปิดเสียง → จังหวะ "แตะเพื่อเริ่ม" บนภาพแรกของห้อง */
+  if(!h&&!(G.A.info&&G.A.info().unlocked)&&G.S.snd()!='off')O.gateShow();if(h)O.seek(h);},
+ /* ---- แตะเพื่อเริ่ม (P4b): ค้างภาพแรกจนแตะ (แตะ = ปลดล็อกเสียงในจังหวะเดียวกัน ดนตรีเริ่มพร้อมภาพ) · ไม่แตะ GATE วิ = เล่นต่อแบบเงียบ + ป้ายเล็ก ---- */
+ gateShow(){O.gate=true;O.gateT=0;const el=$s();if(!el.querySelector('.op-gate'))el.insertAdjacentHTML('beforeend','<div class="op-gate"><div class="op-gin"><div class="op-gt">'+S('op.tap')+'</div><div class="op-rule2"></div><div class="op-gs">'+SPKI+S('op.tapSnd')+'</div></div></div>');
+  requestAnimationFrame(()=>{const g=el.querySelector('.op-gate');if(g&&O.gate)g.classList.add('on');});
+  if(!O._gl){O._gl=e=>{if(e.target&&e.target.closest&&e.target.closest('.op-skip'))return;O.gateGo(true);};document.addEventListener('pointerdown',O._gl,true);}},
+ gateGo(tap){if(!O.gate)return;O.gate=false;O.gateOff(true);if(tap){try{G.A.unlock();}catch(e){}}else if(!G.A.info().unlocked)O.chipOn();},
+ gateOff(fade){if(O._gl){document.removeEventListener('pointerdown',O._gl,true);O._gl=null;}const g=document.querySelector('#screen .op-gate');if(g){if(fade){g.classList.add('off');setTimeout(()=>g.remove(),600);}else g.remove();}},
+ chipOn(){const el=$s();if(el.querySelector('.op-chip'))return;el.insertAdjacentHTML('beforeend','<div class="op-chip">'+SPKI+S('op.snd')+'</div>');O.chip=1;requestAnimationFrame(()=>{const c=el.querySelector('.op-chip');c&&c.classList.add('on');});},
+ chipOff(){O.chip=0;const c=document.querySelector('#screen .op-chip');if(c){c.classList.remove('on');setTimeout(()=>c.remove(),650);}},
  /* ---- ลำดับช็อต ---- */
- go(i){O.i=i;O.t=0;O.evi=0;const sh=SH[i];O.ui();sh.begin();sh.frame(0,0,0);},
- frame(d,rd){if(O.done||O.i<0)return;rd=rd==null?d:rd;const sh=SH[O.i];if(!O.hold&&!O.sw)O.t+=rd;
+ go(i){O.i=i;O.t=0;O.evi=0;const sh=SH[i];O.ui();sh.begin();SND.cue(i);sh.frame(0,0,0);},
+ frame(d,rd){if(O.done||O.i<0)return;rd=rd==null?d:rd;const sh=SH[O.i];
+  if(O.gate){O.gateT+=rd;if(O.gateT>O.GATE)O.gateGo(false);}else if(!O.hold&&!O.sw)O.t+=rd;
+  if(O.chip&&(O.chipT=(O.chipT||0)+rd)>.5){O.chipT=0;if(G.A.info().unlocked||O.i>=4)O.chipOff();}
   while(O.evi<sh.ev.length&&sh.ev[O.evi][0]<=O.t){try{sh.ev[O.evi][1]();}catch(e){console.warn('opening ev',e);}O.evi++;}
-  sh.frame(sh.dur?Math.min(O.t,sh.dur):O.t,rd,d);O.capTick(sh);
+  sh.frame(sh.W(sh.dur?Math.min(O.t,sh.dur):O.t),rd,d);O.capTick(sh);
   if(sh.dur&&O.t>=sh.dur&&!O.sw&&!O.hold){
    if(sh.dis){O.sw=1;const i=O.i;afterRender(()=>{if(O.done||G.app.state!='opening'||O.i!==i){O.sw=0;return;}const ok=FX.snap();O.sw=0;O.go(i+1);if(ok)FX.fade(sh.dis,sh.wash);});}
    else O.go(O.i+1);}},
@@ -344,7 +617,7 @@ const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,
  capTick(sh){const el=$s().querySelector('.op-cap');if(!el)return;let k=null;for(const c of sh.caps)if(O.t>=c[0]&&O.t<c[1])k=c;
   if(k===O.capK)return;const now=performance.now();if(O.capK&&el.style.opacity!=='0'&&!O.hold){el.style.opacity=0;O.capT=now;O.capK=undefined;return;}
   if(O.capK===undefined&&now-O.capT<380&&!O.hold)return;O.capK=k;if(!k){el.style.opacity=0;return;}
-  const who=k[3]=='kid'?G.T('kid.'+((G.kids&&G.kids[0])||'keng')):k[3]?S(k[3]):'';el.innerHTML=(who?'<small>'+who+'</small>':'')+S(k[2]);el.style.opacity=1;},
+  const who=k[3]=='kid'?G.T('kid.'+((G.kids&&G.kids[0])||'keng')):k[3]=='me'?G.T('kid.'+(G.player||'kla')):k[3]?S(k[3]):'';el.innerHTML=(who?'<small>'+who+'</small>':'')+S(k[2]);el.style.opacity=1;},
  titleUI(step){const el=$s();if(!el.querySelector('.op-cap'))O.ui();
   if(step>=0)el.classList.add('op-full');
   if(step>=1&&!el.querySelector('.op-ttl')){const en=G.lang&&G.lang()=='en';el.insertAdjacentHTML('beforeend','<div class="op-shade"></div><div class="op-shadeb"></div><div class="op-ttl'+(en?' en':'')+'"><div class="op-ep">'+G.T('ep1b')+'</div><div class="op-words"><span class="title">'+S('op.t1')+'</span><span class="title b">'+S('op.t2')+'</span></div><div class="op-rule"></div><div class="sub">'+S('op.sub')+'</div></div>'+
@@ -352,7 +625,7 @@ const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,
   if(step>=2)el.classList.add('op-go');},
  /* ---- จบ ---- */
  /* กด "เริ่มเล่น": ไม่มีม่าน — ผู้เล่นเก่ากล้องอยู่ที่มุมภาพรวมของฮับแล้ว · ผู้เล่นใหม่โฉบลงสถานีแล้วละลายเข้าหน้าสร้างตัว */
- async start(){if(O.done||O.leave)return;O.leave=true;G.A.sfx('sfx_stamp');G.A.buzz(12);$s().classList.add('op-out');const done=G.S.hub().profile.done&&!(G.acct.needName&&G.acct.needName());
+ async start(){if(O.done||O.leave)return;O.leave=true;SND.end();G.A.sfx('sfx_stamp');G.A.buzz(12);$s().classList.add('op-out');const done=G.S.hub().profile.done&&!(G.acct.needName&&G.acct.needName());
   if(!done){O.push=performance.now();G.A.sfx('sfx_whistle');}
   await new Promise(r=>setTimeout(r,done?520:860));if(O.done)return;
   if(!done)await new Promise(r=>afterRender(()=>{FX.snap();r();}));
@@ -362,15 +635,17 @@ const O=G.SC.opening={st:null,rs:null,i:-1,t:0,done:false,RAIN:.35,SH,CAM,FX,
   await G.go(done?'hub':'create');},
  /* คืนฮับให้ P1: ปล่อยรถไฟ/ฝนกลับตารางของฮับ · ล้างฝนของช็อตชานชาลาทันที (กดข้ามกลางฝน → ฮับ/หน้าสร้างตัวไม่มีฝนค้าง แสงกลับค่าเวที) */
  exit(){const h=HC();if(h){O.hidePlayer(false);h.rainForce=null;h.trainHold=null;h.shotFn=null;if(h.rainF){h.rainF=0;h._lf=null;}}G.A.rain(0);G.A.stop('amb');
+  /* เสียงของฉากเปิดหยุดนุ่มนวล: ดนตรี/บรรยากาศ = เฟดของ G.A · เสียงพูด/เอฟเฟกต์ที่ค้าง = เฟด 0.1 วิ · ทิ้งบัฟเฟอร์ที่เรนเดอร์ไว้ */
+  G.A.stop('music');SND.hush();SND.reset();O.gateOff();O.chipOff();O.gate=false;
   if(O.hs){if(O.hs.parent)O.hs.parent.remove(O.hs);O.hs.geometry.dispose();O.hs.material.dispose();O.hs=null;}
   [O.st,O.rs].forEach(s=>{if(s&&s.scene)K.dispose(s);});O.st=O.rs=null;O.kid=null;O.i=-1;
   const el=$s();if(el)el.className='';},
  act(k){if(k=='skip'){O.finish();return true;}if(k=='op-start'){O.start();return true;}return false;},
  tap(){},
  /* ถ่ายภาพทดสอบ (รุ่น -dev): ไปที่วินาที T ของทั้งเรื่อง · hold = หยุดเวลาไว้ */
- seek(T0,hold){O.done=false;O.leave=false;O.push=0;O.sw=0;O.swv=0;FX.clear();let i=0,a=0;while(i<SH.length-1&&T0>=a+SH[i].dur){a+=SH[i].dur;i++;}
+ seek(T0,hold){O.done=false;O.leave=false;O.push=0;O.sw=0;O.swv=0;FX.clear();O.gate=false;O.gateOff();O.chipOff();let i=0,a=0;while(i<SH.length-1&&T0>=a+SH[i].dur){a+=SH[i].dur;i++;}
   const el=$s();el.className='';el.innerHTML='';for(let k=(i>=2?2:i);k<=i;k++){O.hold=true;O.go(k);}O.t=T0-a;O.hold=!!hold;const sh=SH[i];
-  while(O.evi<sh.ev.length&&sh.ev[O.evi][0]<=O.t){try{sh.ev[O.evi][1]();}catch(e){}O.evi++;}sh.frame(sh.dur?Math.min(O.t,sh.dur):O.t,0,0);O.capK=null;O.capTick(sh);return {i,t:O.t};}};
+  while(O.evi<sh.ev.length&&sh.ev[O.evi][0]<=O.t){try{sh.ev[O.evi][1]();}catch(e){}O.evi++;}sh.frame(sh.W(sh.dur?Math.min(O.t,sh.dur):O.t),0,0);O.capK=null;O.capTick(sh);return {i,t:O.t};}};
 /* เส้นทางกล้องในฮับ (พิกัดโลกของฮับ: สถานี z≈-10 · ลานลูกแก้ว (.3,2.9)) */
 (function(){const H=window.HUB,pl=(a,r,y)=>{const q=H.pol(a,r);return [q[0],y,q[1]];};
  CAM.platform=trk([[0,1.95,1.22,-1.2,-.5,2.1,-7.4,62],[3.6,1.95,1.26,-1.8,.9,2.3,-7.8,60],[5.6,1.7,1.3,-2.3,1.6,2.2,-8,56],[11,1.5,1.47,-3.2,1.52,1.7,-8.05,50]]);

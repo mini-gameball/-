@@ -68,6 +68,11 @@ const WAL=[X0-3.9,FZ0-2.7,1.6];                                        /* ปล
 const hf=FB.hf=(x,z)=>{let h=(K.noise(x*.3,z*.3)-.5)*.12;const f=K.ss(1.6,0,Math.max(Math.max(FX0-x,x-FX1),Math.max(FZ0-z,z-FZ1)));h*=1-f;   /* ทุ่ง/สวนเรียบ */
  const g=K.ss(1.2,0,Math.max(Math.max(-.9-x,x-5.3),Math.max(5.9-z,z-10.9)));h*=1-g;h-=K.ss(WAL[2],WAL[2]*.45,Math.hypot(x-WAL[0],z-WAL[1]))*.34;return h;};
 const pathD=(x,z)=>z>-3.2?Math.abs(x-(-1.0+Math.sin(z*.3+.4)*.7)):Math.abs(x-(-.75+(X0-2.6+.75)*K.ss(-3.2,-7.0,z)))*.9;   /* ทางเดิน: ลานบ้าน → เฉียงไปหัวคันนา */
+/* COLL (4 ธ.ค. 2026): ข้อมูลชนของทุ่ง/สวน (K.NAV · engine/collide.js · farm.js) — ของ glb ทุกชิ้น (P3.put/inst) ได้รูปทรงอัตโนมัติจาก mesh
+   ที่นี่ = เขตตาราง FB.NAVB · FB.walk = ขอบโลก + ปลักควาย + คลองส่งน้ำ · FB.NAVS = แปลงนา (หดจากขอบ .3 ม. → เดินบนคันนาได้ ไม่ลุยกลางนา) + แปลงผัก (หด .1 ม.) */
+FB.NAVB=[-12,FZ0-5.5,X0+8,15];
+FB.walk=(x,z)=>!(x<-11.5||x>X0+7.5||z<FZ0-5||z>14.5)&&Math.hypot(x-WAL[0],z-WAL[1])>WAL[2]&&!(Math.abs(x-(X0-4.05))<.45&&Math.abs(z-ZC)<5.7);
+FB.NAVS=FB.PLOTS.map(p=>({box:[p.x,p.z,p.w/2-.3,p.d/2-.3,0],tag:'paddy'})).concat(FB.BEDS.map(p=>({box:[p.x,p.z,p.w/2-.1,p.d/2-.1,0],tag:'bed'})));
 /* ---------- ต้นข้าว: InstancedMesh เดียว · ระดับการโตเป็นค่า instance (aL) → vertex shader ปั้นความสูง/การแตกกอ/รวง/สี + ลม ---------- */
 const riceGeo=(nb,np,seed)=>{const r=K.rng(seed),P=[],C=[],N=[],Gh=[],Bi=[],Po=[],I=[];let v=0;
  for(let b=0;b<nb;b++){const a=b/nb*6.283+r()*.7,ca=Math.cos(a),sa=Math.sin(a),w0=.03+r()*.014,lean=(b<3?.05:.2+r()*.26),h=(b<3?1:.72+r()*.24),rk=b<3?b*.1:(.3+.7*(b-3)/Math.max(1,nb-3));

@@ -15,6 +15,7 @@ const STR={};   /* ข้อความ h2c.* ย้ายไป ui/strings_h2.
 function regStr(){const D=G.STR&&G.STR.D;if(!D)return false;for(const k in STR)if(!D[k])D[k]=STR[k];return true;}
 let strOk=regStr();
 const T=(k,p)=>{if(!strOk)strOk=regStr();if(G.T)return G.T(k,p);const d=STR[k];return d?d[0].replace(/\{(\w+)\}/g,(m,n)=>p&&p[n]!=null?p[n]:m):k;};
+const rel2deg=a=>a*180/Math.PI;
 const U=()=>G.H2UI,FA=()=>G.farm,FS=()=>G.farm.S;
 const CICO={rice_kk6:'rice',rice_hom:'rice',kangkong:'leafy',onion:'onion',coriander:'leafy',yardlong:'bean',chili:'chili',tomato:'tomato',lemongrass:'grass',papaya:'papaya',grain:'rice'};
 const EICO={water:'can',weed:'weed',bird:'bird'};
@@ -144,21 +145,21 @@ Object.assign(G.farm=G.farm||{},CTRL);
 G.farm.vm={plot:plotVM,plant:plantVM,yai:yaiVM,market:marketVM,job:jobVM,deco:decoVM};   /* ทดสอบ/ตรวจ: view-model ปัจจุบัน */
 
 /* ================= ฉาก ================= */
-const VIEWS={field:{spawn:[6.4,-7.4,Math.PI],kind:'rice'},garden:{spawn:[-.1,10.3,Math.PI*.9],kind:'veg'}};
+const VIEWS={field:{spawn:[6.4,-7.4,Math.PI],kind:'rice'},garden:{spawn:[.3,9.25,Math.PI*.9],kind:'veg'}};   /* COLL: จุดเกิดสวนเดิม (-.1,10.3) อยู่ในบ่อปุ๋ย → ขยับมาทางว่างข้างแปลง v4 */
 const FC=G.SC.farm={st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk:null,acc:0,sig:'',vis:{},
  async enter(p){p=p||{};FC.vw=p.view=='garden'?'garden':'field';FC.A={};FC.walk=null;FC.vis={};FC.sig='';FC.pan=0;FC.acc=0;
-  await Promise.all([G.L.script('scenes/farm_build.js'),G.L.script('scenes/farm_mg.js')]);
+  await Promise.all([G.L.script('scenes/farm_build.js'),G.L.script('scenes/farm_mg.js'),G.L.script('engine/collide.js').catch(e=>console.warn('coll',e))]);   /* COLL: collide.js ต้องมาก่อน FARMB.build (ห่อ P3.put/inst) */
   const ready=FA().init().then(()=>FA().on()?FA().refresh():null).catch(()=>null);
   const st=await FARMB.build(p.t?{t:p.t}:undefined);FC.st=st;FC.F=st.farm;await ready;
   const sp=VIEWS[FC.vw].spawn,prev=K.st;K.st=st;
   const ps=[K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85}).then(c=>{FC.A.player=c;}),K.char('fit1_yai',{x:.05,z:8.45,ry:Math.PI*.5,anim:'Idle',h:2.2}).then(c=>{FC.A.yai=c;})];
-  K.st=prev;await Promise.all(ps);K.use(st);
+  K.st=prev;await Promise.all(ps);K.use(st);FC.navInit();
   FC.camSnap(FC.vw);FC.refreshVis(true);if(FS().home)FC.F.deco.set(home3d(FS().home));
   G.HUD.show('farm');FC.hud();FC.pins();
   h2save(v=>{v.lastVisit=now();});
   if(!FA().on())toast('h2c.off',null,2600,'lock');
   G.A&&G.A.loop&&(G.A.loop('music','music_isan'),G.A.loop('amb','amb_day'));},
- exit(){if(G.FMG)G.FMG.cancel();closeAll();if(FC.st){K.dispose(FC.st);FC.st=null;}FC.F=null;FC.A={};G.A&&G.A.stop&&G.A.stop('amb');h2save(v=>{v.lastVisit=now();});},
+ exit(){if(G.FMG)G.FMG.cancel();closeAll();if(FC.st){K.dispose(FC.st);FC.st=null;}FC.F=null;FC.A={};FC.nav=null;G.A&&G.A.stop&&G.A.stop('amb');h2save(v=>{v.lastVisit=now();});},
  go(view){if(!FA().on()){toast('h2c.off',null,2400,'lock');return;}const f=view=='garden';G.go('farm',{view,label:[T(f?'h2c.toGarden':'h2c.toField'),f?'sprout':'rice',T(f?'h2c.wx.garden':'h2c.wx.field')]});},
  /* ---------- กล้อง: 2 มุม + มุมใกล้แปลง (มินิเกม) · เคลื่อนต่อเนื่องด้วย lerp (rd) ---------- */
  camSnap(v){const c=FC.base(v),cam=FC.st.cam;cam.position.set(c.pos[0],c.pos[1],c.pos[2]);cam.fov=c.fov;cam.updateProjectionMatrix();FC.cam={pos:c.pos.slice(),look:c.look.slice(),fov:c.fov};FC.camT=null;FC.look=c.look.slice();cam.lookAt(c.look[0],c.look[1],c.look[2]);},
@@ -218,21 +219,69 @@ const FC=G.SC.farm={st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk
   return L;},
  yaiLine(){const S=FS(),t=now(),pre=FC.vw=='garden'?'b':'p';let ripe=false,ev=false;Object.keys(S.plots).forEach(id=>{const p=S.plots[id];if(!p||!p.c||id[0]!=pre)return;if(FA().stage(p,t)>=5)ripe=true;if(['bird','weed'].some(k=>evOpen(p,k,t)))ev=true;});
   return T(ev?'h2c.say.ev':ripe?(FC.vw=='garden'?'h2c.say.pick':'h2c.say.ripe'):S.yai?'h2c.say.done':'h2c.say.0');},
- pins(){if(!FC.st)return;if(FC.focusId&&FC.sheetOpen()){G.P.clear();FC.sig=FC.sigOf();return;}   /* แผ่นแปลงเปิด = ซ่อนหมุดในฉาก ไม่ให้บังแปลงที่เลือก */
+ pins(){if(!FC.st)return;if(FC.mgP||(G.FMG&&G.FMG.active())||(FC.focusId&&FC.sheetOpen())){G.P.clear();FC.sig=FC.sigOf();return;}   /* แผ่นแปลงเปิด = ซ่อนหมุดในฉาก ไม่ให้บังแปลงที่เลือก */
  const L=FC.pinList();FC.sig=FC.sigOf();G.P.set(L,{range:[110,150]});},
  sigOf(){const S=FS(),t=now();return FC.vw+'|'+Object.keys(S.plots).sort().map(id=>{const p=S.plots[id];if(!p||!p.c)return id+':e';return id+':'+FA().stage(p,t)+':'+['bird','weed','water'].filter(k=>evOpen(p,k,t)).join(',');}).join(';')+'|'+(S.farm?S.farm.own.bed+','+S.farm.own.paddy:'')+'|'+(S.farm&&S.farm.grain?S.farm.grain.n:'')+'|'+sk();},
  tick(){FC.refreshVis();if(FC.sigOf()!==FC.sig)FC.pins();else{const t=now();G.P.items.forEach(it=>{if(!it._t)return;const p=FA().plot(it._t);if(!p)return;const s=T('h2c.pin.left',{t:fmtH(Math.max(0,(p.r-t)/1000))});if(s!==it.sub){it.sub=s;G.P.fill(it.e,it);}});}},
  /* ---------- ผู้เล่นเดิน (ตกแต่ง — ไม่บล็อกการกระทำ) ---------- */
- walkTo(x,z){const p=FC.A.player;if(!p)return;if(FC.F&&!FC.F.ok(x,z))return;FC.walk={x,z};K.play(p,'Walk',.2);},
+ /* COLL: K.NAV เดินอ้อมของ/แปลง · ปลายทางในแปลง/สิ่งกีดขวาง = จุดใกล้สุดที่ไปถึงได้ (คันนา/ขอบแปลง) · นอกขอบโลก = ไม่เดิน */
+ navInit(){FC.nav=null;const B=window.FARMB;if(!K.NAV||!B||!B.NAVB)return;const b=B.NAVB;FC.nav=K.NAV.build(FC.st,{name:'farm',x0:b[0],z0:b[1],x1:b[2],z1:b[3],hf:B.hf,walk:B.walk,shapes:B.NAVS});
+  FC.nav.bind('player',FC.A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,FC.st);}});FC.nav.bind('yai',FC.A.yai,{r:.2,anchored:true});
+  {const p=FC.A.player.position,N=FC.nav;if(!N.free(p.x,p.z,.2)){const k=N.nearest(p.x,p.z,.23,-1,2,true);if(k>=0){p.x=N.cx(k);p.z=N.cz(k);}}}},   /* จุดเกิดทับของ (สวน: บ่อปุ๋ย) → ช่องว่างใกล้สุด */
+ walkTo(x,z){const p=FC.A.player;if(!p)return;const N=FC.nav;
+  if(N){if(!FARMB.walk(x,z))return;const g=N.go(N.bind('player',p),x,z);if(!g)return;FC.walk={x:g.x,z:g.z};K.play(p,'Walk',.2);return;}
+  if(FC.F&&!FC.F.ok(x,z))return;FC.walk={x,z};K.play(p,'Walk',.2);},
  toPlot(id){const d=defOf(id);if(!d)return;FC.walkTo(d.x+(d.kind=='rice'?0:-.2),d.z+d.d/2+(d.kind=='rice'?.75:.45));},
  /* ---------- ลำดับงาน: มินิเกม → เรียกเซิร์ฟเวอร์ (ไม่ส่งคะแนน) ---------- */
  async mg(kind,id){if(!G.FMG)return {done:true,skipped:true};const d=defOf(id);if(!d||!FC.F)return {done:true};const seen=!!(h2v().mgSeen||{})[kind];
-  await new Promise(res=>{FC.camTo(FC.F.camFor(d.id),res);setTimeout(res,1400);});
-  G.P.clear();const scr=Array.from(document.querySelectorAll('#screen>.abs')).concat([$('hud')]);scr.forEach(e=>e&&(e.style.visibility='hidden'));if(FC.A.player)K.play(FC.A.player,'Idle');
+  G.P.clear();await FC.poseStart(kind,d);G.P.clear();   /* §18: หลานยืนขอบแปลง ทำท่าจริง · กล้องผูกกับลำตัว · COLL: ช่วงเดินไปขอบแปลง (เดินจริงแล้ว) FC.tick อาจตั้งหมุดใหม่ → ล้างอีกครั้ง */
+  const scr=Array.from(document.querySelectorAll('#screen>.abs')).concat([$('hud')]);scr.forEach(e=>e&&(e.style.visibility='hidden'));
   if(kind=='bird'){const rk=d.kind=='rice'?'rice':'veg';FC.F[rk](d.i,{birds:0});FC.vis[id]=null;}   /* นกบนจอ = นกของมินิเกม (ไม่ซ้อนนก 3D) */
-  const r=await G.FMG.play(kind,{F:FC.F,target:d,skip:seen,sharp:hasTool('sickle'),weir:d.kind=='rice'?FC.F.pins.weir:null,rope:d.kind=='rice'?FC.F.pins.rope:FC.F.pins.cans,seed:d.i+1});
-  if(!seen)h2save(v=>{v.mgSeen[kind]=1;});scr.forEach(e=>e&&(e.style.visibility=''));
+  const r=await G.FMG.play(kind,{F:FC.F,target:d,skip:seen,sharp:hasTool('sickle'),weir:d.kind=='rice'?FC.F.pins.weir:null,rope:d.kind=='rice'?FC.F.pins.rope:FC.F.pins.cans,seed:d.i+1,onProg:()=>FC.poseHit()});
+  if(!seen)h2save(v=>{v.mgSeen[kind]=1;});scr.forEach(e=>e&&(e.style.visibility=''));FC.poseEnd();
   if(FC.st){FC.camTo(FC.base());FC.pins();}return r;},
+ /* ================= §18 ท่าทางผู้เล่นในมินิเกม (CONTRACT §18) =================
+    1 ทั้งตัวขยับเป็นหนึ่งเดียว: ท่าทั้งตัวจากคลิป (ไม่มีแขน/มือหมุนอิสระ) + การหันแบ่งเป็นสายเดียว ราก 50% · ท้อง 20% · อก 30% (ไหล่/แขนตามอก)
+    2 ถ่วงน้ำหนัก: ลำตัวเอียงไปทางเป้า สะโพกเลื่อนสวนอีกทาง
+    3 กล้องผูกกับตัว: อยู่หลัง-เหนือไหล่ หมุนตามลำตัว (หน่วงนุ่ม) เห็นตัวทั้งตัวเสมอ (ระยะปรับตามสัดส่วนจอให้แปลงพอดี)
+    4 เอนได้ ±45° จากทิศที่ตั้งท่า (Y0) · เป้าเกินนั้น = หันทั้งตัว+กล้องไปตั้งท่าใหม่อย่างนุ่มนวล (P.turning) จนเหลือ < 10°
+    เป้า = G.FMG.aim() (จุดที่แตะ/เป้าถัดไปของมินิเกม) */
+ POSE:{plant:{clip:'Plant',hit:null},water:{clip:'Interact',hit:null},weed:{clip:'Squat_Aim',hit:'Squat_Flick'},bird:{clip:'Wave',hit:'Throw'},harvest:{clip:'Squat_Flick',hit:null},LEAN:Math.PI/4},
+ async poseStart(kind,d){const p=FC.A.player,F=FC.F;if(!p||!F)return;const rice=d.kind=='rice';
+  const spot=[d.x,d.z+d.d/2+(rice?.55:.42)];FC.walkTo(spot[0],spot[1]);const t0=performance.now();
+  await new Promise(res=>{const w=()=>{if(!FC.walk||performance.now()-t0>1600||!FC.st)return res();setTimeout(w,60);};w();});
+  if(!FC.st)return;FC.walk=null;p.position.x=spot[0];p.position.z=spot[1];if(p.userData.blob!=null)K.setBlob(p.userData.blob,spot[0],0,spot[1],p.userData.h*.55,FC.st);
+  const B={};p.traverse(o=>{if(o.isBone&&/^(Hips|Abdomen|Chest)$/.test(o.name))B[o.name]=o;});
+  const Y0=Math.PI;p.rotation.y=Y0;K.play(p,(FC.POSE[kind]||{}).clip||'Idle',.25);
+  FC.mgP={kind,d,rice,Y0,yaw:Y0,ls:0,camYaw:Y0,turning:false,turns:0,B,spot,base:spot.slice(),log:[]};FC.camT=null;FC.pan=0;
+  await new Promise(res=>setTimeout(res,700));},
+ poseHit(){const P=FC.mgP,p=FC.A.player;if(!P||!p)return;const h=(FC.POSE[P.kind]||{}).hit;if(h)K.once(p,h,(FC.POSE[P.kind]||{}).clip);},
+ poseEnd(){const P=FC.mgP,p=FC.A.player;FC.mgP=null;if(!p||!FC.st)return;if(P&&P.q)['Abdomen','Chest'].forEach(n=>{const Q=P.q[n],b=P.B[n];if(Q&&b&&Q.post&&b.quaternion.equals(Q.post))b.quaternion.copy(Q.pre);});FC.lastPose=P;p.rotation.y=P?P.yaw:p.rotation.y;p.position.x=P?P.base[0]:p.position.x;p.position.z=P?P.base[1]:p.position.z;K.play(p,'Idle',.3);
+  const cam=FC.st.cam,lk=new THREE.Vector3();cam.getWorldDirection(lk);FC.cam={pos:[cam.position.x,cam.position.y,cam.position.z],look:[cam.position.x+lk.x*6,cam.position.y+lk.y*6,cam.position.z+lk.z*6],fov:cam.fov};},
+ poseFrame(rd){const P=FC.mgP,p=FC.A.player;if(!P||!p)return;const TT=THREE,wrap=a=>((a+Math.PI*3)%(Math.PI*2))-Math.PI,L=FC.POSE.LEAN;
+  const aim=G.FMG&&G.FMG.active()?G.FMG.aim():null;
+  if(aim){const D=Math.atan2(aim[0]-P.base[0],aim[2]-P.base[1]),rel=wrap(D-P.Y0);
+   if(!P.turning&&Math.abs(rel)>L){P.turning=true;P.turns++;}                                       /* §18.4 เกิน 45° → หันทั้งตัว */
+   if(P.turning){P.Y0+=wrap(D-P.Y0)*Math.min(1,rd*3);if(Math.abs(wrap(D-P.Y0))<.17)P.turning=false;}
+   const r2=wrap(D-P.Y0),lean=Math.max(-L,Math.min(L,r2));P.ls+=(lean-P.ls)*Math.min(1,rd*8);P.rel=rel;}
+  else P.ls+=(0-P.ls)*Math.min(1,rd*6);
+  const ls=P.ls,k=ls/L;P.yaw=P.Y0+ls*.5;p.rotation.y=P.yaw;
+  const fwd=new TT.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw)),right=new TT.Vector3(-fwd.z,0,fwd.x),up=new TT.Vector3(0,1,0);
+  /* §18.2 ถ่วงน้ำหนัก: สะโพก (ราก) เลื่อนสวนทางเป้า ≤ 7 ซม. · ลำตัวเอียงไปทางเป้า */
+  p.position.x=P.base[0]-right.x*k*.07;p.position.z=P.base[1]-right.z*k*.07;
+  const rot=(b,axis,ang)=>{if(!b||!b.parent)return;const pq=b.parent.getWorldQuaternion(new TT.Quaternion()).invert(),ax=axis.clone().applyQuaternion(pq).normalize();b.quaternion.premultiply(new TT.Quaternion().setFromAxisAngle(ax,ang));};
+  /* กระดูกที่คลิปไม่ได้ขยับ = ค่าเฟรมก่อนยังค้าง → คืนค่าก่อนแก้ (กันมุมสะสม) */
+  P.q=P.q||{};['Abdomen','Chest'].forEach(n=>{const b=P.B[n];if(!b)return;const Q=P.q[n];if(Q&&b.quaternion.equals(Q.post))b.quaternion.copy(Q.pre);P.q[n]={pre:b.quaternion.clone(),post:null};});
+  p.updateMatrixWorld(true);rot(P.B.Abdomen,up,ls*.2);rot(P.B.Chest,up,ls*.3);rot(P.B.Abdomen,fwd,-k*.16);rot(P.B.Chest,fwd,-k*.08);['Abdomen','Chest'].forEach(n=>{if(P.q[n])P.q[n].post=P.B[n].quaternion.clone();});
+  /* §18.3 กล้องผูกกับลำตัว: หลัง-เหนือไหล่ หมุนตามทิศอก (ราก+บิด) หน่วงนุ่ม · ระยะพอให้แปลงทั้งแปลงอยู่ในจอแคบ */
+  const ty=P.Y0+ls;P.camYaw+=wrap(ty-P.camYaw)*Math.min(1,rd*4.5);
+  const cf=new TT.Vector3(Math.sin(P.camYaw),0,Math.cos(P.camYaw)),cr=new TT.Vector3(-cf.z,0,cf.x),fov=50,asp=K.W/K.H,hf=Math.atan(Math.tan(fov*Math.PI/360)*asp);
+  /* เหนือไหล่ขวา (side) ให้ตัวหลานอยู่ซ้ายล่างของจอ ไม่บังเป้ากลางแปลง · แปลงผักเล็ก = กล้องสูงชันกว่าเพื่อเห็นแปลงข้างหน้าตัว */
+  const back=P.rice?2.3:1.9,hi=P.rice?3.7:3.3,ahead=P.rice?2.7:1.2,side=P.rice?.75:.28,half=(P.rice?1.55:.75)*1.12,Dl=Math.hypot(back+ahead,hi),sc=Math.max(1,half/(Dl*Math.tan(hf)));
+  const bx=P.base[0],bz=P.base[1],c=FC.cam;
+  const tp=[bx-cf.x*back*sc+cr.x*side,hi*sc,bz-cf.z*back*sc+cr.z*side],tl=[bx+cf.x*ahead+cr.x*side*.6,.3,bz+cf.z*ahead+cr.z*side*.6],kk=Math.min(1,rd*5);
+  for(let i=0;i<3;i++){c.pos[i]+=(tp[i]-c.pos[i])*kk;c.look[i]+=(tl[i]-c.look[i])*kk;}c.fov+=(fov-c.fov)*kk;
+  if(P.log.length<4000)P.log.push([+(rel2deg(P.rel||0)).toFixed(1),+rel2deg(ls).toFixed(1),+rel2deg(wrap(P.camYaw-P.yaw)).toFixed(1),P.turning?1:0]);},
  async careFlow(id,k){if(busy)return;busy=true;try{const p=FA().plot(id),s=slotOf(id);
    if(!(s.kind=='veg'&&k=='water'))await FC.mg(k,id);
    const r=await FA().care(id,k);toast('h2c.cared',null,1800,EICO[k]);FC.afterXp(r);}
@@ -263,21 +312,23 @@ const FC=G.SC.farm={st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk
  afterXp(r){const x=r&&r.xp;if(x&&x.skn)toast('h2c.lv',{n:FS().me&&FS().me.sk?FS().me.sk.lv:''},2600,'rice');FC.chips();},
  tryDeco(id){const F=FC.F;if(!F||!F.deco)return;const sl=slotFor(id);if(!sl)return;closeAll();F.deco.ghost(id,sl);FC.camTo(F.camFor(sl)||F.cams.home);clearTimeout(FC._gt);FC._gt=setTimeout(()=>{if(FC.F){FC.F.deco.ghost(null);FC.camTo(FC.base());}},4500);},
  /* ---------- เฟรม/อินพุต ---------- */
- frame(d,rd){rd=rd||d;if(!FC.st||!FC.cam)return;const c=FC.cam,tg=FC.camT,cam=FC.st.cam;
+ frame(d,rd){rd=rd||d;if(!FC.st||!FC.cam)return;if(FC.mgP){FC.camT=null;FC.pan=0;FC.poseFrame(rd);}const c=FC.cam,tg=FC.camT,cam=FC.st.cam;
   if(tg){const k=Math.min(1,rd*3.2);for(let i=0;i<3;i++){c.pos[i]+=(tg.pos[i]-c.pos[i])*k;c.look[i]+=(tg.look[i]-c.look[i])*k;}c.fov+=(tg.fov-c.fov)*k;
    if(Math.abs(tg.pos[0]-c.pos[0])+Math.abs(tg.pos[1]-c.pos[1])+Math.abs(tg.pos[2]-c.pos[2])<.03){const cb=tg.cb;FC.camT=null;cb&&cb();}}
   const px=FC.pan;cam.position.set(c.pos[0]+px,c.pos[1],c.pos[2]);if(Math.abs(cam.fov-c.fov)>.01){cam.fov=c.fov;cam.updateProjectionMatrix();}cam.lookAt(c.look[0]+px,c.look[1],c.look[2]);
-  const p=FC.A.player,w=FC.walk;if(p&&w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
+  const p=FC.A.player,w=FC.walk;
+  if(p&&FC.nav){const pa=FC.nav.bind('player',p);pa.anchored=!!FC.mgP;if(!w&&pa.path)FC.nav.stop(pa);if(!FC.mgP){const ev=FC.nav.update(pa,rd);if(w&&ev){FC.walk=null;K.play(p,'Idle');}}}   /* COLL: มินิเกม = ท่าทางคุมตำแหน่งเอง (ไม่ชน) */
+  else if(p&&w&&!FC.mgP){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
    if(dd<.08){FC.walk=null;K.play(p,'Idle');}else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
     if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,FC.st);}}
-  FC.acc+=rd;if(FC.acc>=1){FC.acc=0;if(!G.FMG||!G.FMG.active())FC.tick();}
+  FC.acc+=rd;if(FC.acc>=1){FC.acc=0;if(!FC.mgP&&(!G.FMG||!G.FMG.active()))FC.tick();}
   if(G.FMG)G.FMG.frame(rd);},
  drag(dx,dy,ph){if(G.FMG&&G.FMG.active())return;if(ph=='move'){FC.pan=Math.max(-3.2,Math.min(3.2,FC.pan-dx*.012));}},
  tap(x,y){if(!FC.st||(G.FMG&&G.FMG.active()))return;const TT=THREE,ray=new TT.Raycaster();ray.setFromCamera(new TT.Vector2(x/K.W*2-1,-(y/K.H)*2+1),FC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
   for(const yy of [.12,0]){const pt=o.clone().addScaledVector(dir,(yy-o.y)/dir.y),hit=FC.F.pick(pt.x,pt.z);if(hit){const id=sid(hit.kind,hit.i);const p=FA().plot(id);
     if(!p){const S=FS(),nk=hit.kind=='rice'?'paddy':'bed';if(S.farm&&S.farm.own[nk]===hit.i)FC.unlockFlow(nk);else if(S.farm&&S.farm.next&&S.farm.next[nk])G.toast(T('h2c.pin.lock',{n:S.farm.next[nk].lv}),1600,'lock');return;}
     FC.act('fplot',id);return;}}
-  const pt=o.clone().addScaledVector(dir,-o.y/dir.y);if(FC.F.ok(pt.x,pt.z))FC.walkTo(pt.x,pt.z);},
+  const pt=o.clone().addScaledVector(dir,-o.y/dir.y);if(FC.nav||FC.F.ok(pt.x,pt.z))FC.walkTo(pt.x,pt.z);},
  act(k,arg){
   if(k=='fplot'){const p=FA().plot(arg);if(!p)return true;FC.toPlot(arg);const t=now();if(p.c&&FA().stage(p,t)>=5){if(slotOf(arg).kind=='veg'){FC.harvestFlow(arg);return true;}}CTRL.openPlot(arg);return true;}
   if(k=='fev'){const i=arg.lastIndexOf(':');FC.toPlot(arg.slice(0,i));FC.careFlow(arg.slice(0,i),arg.slice(i+1));return true;}

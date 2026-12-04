@@ -3,6 +3,7 @@
    ชนิด: plant ดำนา (แตะตามจังหวะบนเชือก) · water เปิดฝาย (ลากไม้กั้นขึ้น แล้วแตะปิดเมื่อน้ำถึงขีด) · weed ถอนหญ้าแดง (ปัด) · bird ไล่นก (แตะนก/ดึงเชือกกระป๋อง) · harvest เกี่ยวข้าว (ปาดเคียวเป็นแถว)
    ทุกชนิด ≤ 10–15 วิ (หมดเวลา = จบแบบทำแล้ว ไม่มีแพ้) · ปุ่ม "ข้าม" เมื่อเคยเล่นแล้ว (farm.js ส่ง o.skip)
    งบ CPU ≤ 2 ms/เฟรม: วาดบนผืน canvas 2D แผ่นเดียว (≤ 16 ชิ้น) · ตำแหน่งบนจอคำนวณครั้งเดียวตอนเริ่ม/จอเปลี่ยนขนาด · วัดเวลาต่อเฟรมจริงใน G.FMG.stats
+   §18 (ท่าทางผู้เล่น): ไม่วาดมือ/แขน/เครื่องมือลอย · ตัวหลานในฉากทำท่าจริง (scenes/farm.js FC.pose) หันตามจุด G.FMG.aim() · กล้องผูกกับลำตัว
    ใช้: G.FMG.play(kind, {F, target, skip, sharp, title}) → Promise<{done, great, skipped, score, of}> · farm.js เรียก G.FMG.frame(rd) ทุกเฟรม · ข้อความทั้งหมดผ่าน G.T('h2c.mg.*') */
 (function(){
 'use strict';
@@ -57,9 +58,8 @@ const K5={
    g.strokeStyle='#e8d8a8';g.lineWidth=1.5;g.setLineDash([6,5]);g.beginPath();g.moveTo(L[0]-14,L[1]);g.lineTo(R[0]+14,R[1]);g.stroke();g.setLineDash([]);
    a.items.forEach(it=>{if(it.on){sprout(g,it.x,it.y,a.sz,Math.min(1,(a.t-it.t)*5));}else{g.fillStyle='rgba(255,231,168,.85)';g.beginPath();g.arc(it.x,it.y,a.sz*.16,0,6.283);g.fill();ring(g,it.x,it.y,a.sz*.32,'rgba(255,231,168,.6)',2);}});
    const c=a.at(clamp(a.cur,0,1),.52),hit=a.items.some(it=>!it.on&&Math.abs(it.u-a.cur)<.055);
-   g.save();g.translate(c[0],c[1]-a.sz*.9);g.fillStyle=hit?'#ffe7a8':'#f0dcb0';g.strokeStyle='#3a2414';g.lineWidth=2.5;pill(g,-a.sz*.28,-a.sz*.5,a.sz*.56,a.sz*.7,a.sz*.2);g.fill();g.stroke();
-   sprout(g,0,-a.sz*.38,a.sz*.9,1);g.restore();
-   if(hit)ring(g,c[0],c[1],a.sz*.5,'#ffe7a8',3);if(a.miss&&a.t-a.miss<.25)ring(g,c[0],c[1],a.sz*.55,'rgba(200,82,58,.8)',3);}},
+   /* §18: ไม่วาดมือ/กำกล้าลอย — ตัวหลานในฉากเป็นคนปัก (farm.js) · บนจอมีแค่วงเป้าบนเชือก */
+   ring(g,c[0],c[1],a.sz*(hit?.5:.36),hit?'#ffe7a8':'rgba(255,231,168,.75)',hit?3.5:2.5);g.strokeStyle='rgba(255,231,168,.75)';g.lineWidth=2;g.beginPath();g.moveTo(c[0],c[1]-a.sz*.9);g.lineTo(c[0],c[1]-a.sz*.45);g.stroke();if(a.miss&&a.t-a.miss<.25)ring(g,c[0],c[1],a.sz*.55,'rgba(200,82,58,.8)',3);}},
  water:{of:1,
   setup(a){a.lv=0;a.open=0;a.drag=null;a.band=[.68,.86];a.closed=0;},
   step(a,dt){if(a.open&&!a.closed){a.lv=Math.min(1,a.lv+dt/3.2);if(a.lv>=1){a.closed=1;a.score=1;a.prog();a.end(.6);}}},
@@ -124,8 +124,9 @@ function mount(a){const sc=$('screen');const v=G.H2UI&&G.H2UI.V&&G.H2UI.V.mg?G.H
  w.insertBefore(cv,w.firstChild);sc.appendChild(w);a.el=w;a.cv=cv;a.g=cv.getContext('2d');a.bar=w.querySelector('.h2mgbar i');a.lab=w.querySelector('.h2mg>.t');a.bub=w.querySelector('.h2bubble');
  const dpr=Math.min(2,window.devicePixelRatio||1);a.dpr=dpr;size(a);
  const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
- cv.addEventListener('pointerdown',e=>{if(a.over)return;try{cv.setPointerCapture(e.pointerId);}catch(x){}const p=pt(e);a.k.down&&a.k.down(a,p[0],p[1]);a.trail.push([p[0],p[1],a.t]);e.preventDefault();});
- cv.addEventListener('pointermove',e=>{if(a.over)return;const p=pt(e);a.k.move&&a.k.move(a,p[0],p[1]);});
+ const track=p=>{const uv=toUV(a,p[0],p[1]);if(uv){a.aimUV=[clamp(uv[0],-.6,1.6),clamp(uv[1],-.6,1.6)];a.aimT=a.t;}};
+ cv.addEventListener('pointerdown',e=>{if(a.over)return;try{cv.setPointerCapture(e.pointerId);}catch(x){}const p=pt(e);track(p);a.k.down&&a.k.down(a,p[0],p[1]);a.trail.push([p[0],p[1],a.t]);e.preventDefault();});
+ cv.addEventListener('pointermove',e=>{if(a.over)return;const p=pt(e);if(e.buttons||e.pressure)track(p);a.k.move&&a.k.move(a,p[0],p[1]);});
  const up=e=>{if(a.over)return;const p=pt(e);a.k.up&&a.k.up(a,p[0],p[1]);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  if(G.P&&G.P.obstacles)G.P.obstacles();}
 function size(a){const W=K.W,H=K.H;a.cv.width=Math.round(W*a.dpr);a.cv.height=Math.round(H*a.dpr);a.g.setTransform(a.dpr,0,0,a.dpr,0,0);geom(a);}
@@ -135,7 +136,7 @@ function hud(a){const left=Math.max(0,a.dur-a.t),pc=Math.round(left/a.dur*100);i
 function play(kind,o){if(A)finish(A,true);o=o||{};const k=K5[kind];if(!k)return Promise.resolve({done:true,skipped:true});
  const t=o.target;const a={kind,k,o,F:o.F,tg:{id:t.id,kind:t.kind,x:t.x,z:t.z,w:t.w,d:t.d,y:(t.c&&t.c[1])||0,weir:o.weir,rope:o.rope},sharp:!!o.sharp,title:o.title,
   t:0,dur:(o.dur||DUR[kind]),score:0,of:k.of,great:false,items:[],trail:[],seed:(o.seed||7)+kind.length*31,over:false,sayTx:null};
- a.at=(u,v,h)=>at(a,u,v,h);a.prog=()=>{};a.end=(delay)=>{if(a.over)return;a.over=true;a.endAt=a.t+(delay||.5);if(a.great||a.score>=a.of){a.sayTx=T(a.great?'h2c.mg.great':'h2c.mg.good');if(a.bub)a.bub.innerHTML='<small>'+T('h2c.yai')+'</small>'+a.sayTx;if(a.great&&a.F&&a.F.fx&&a.F.fx.praise)a.F.fx.praise(a.tg.x,a.tg.y+1,a.tg.z);}};
+ a.at=(u,v,h)=>at(a,u,v,h);a.prog=()=>{if(o.onProg)try{o.onProg(a.score,a.kind);}catch(e){}};a.end=(delay)=>{if(a.over)return;a.over=true;a.endAt=a.t+(delay||.5);if(a.great||a.score>=a.of){a.sayTx=T(a.great?'h2c.mg.great':'h2c.mg.good');if(a.bub)a.bub.innerHTML='<small>'+T('h2c.yai')+'</small>'+a.sayTx;if(a.great&&a.F&&a.F.fx&&a.F.fx.praise)a.F.fx.praise(a.tg.x,a.tg.y+1,a.tg.z);}};
  k.setup(a);mount(a);geom(a);a.p=new Promise(res=>{a.res=res;});A=a;ST.kinds[kind]=(ST.kinds[kind]||0)+1;
  return a.p;}
 function finish(a,skipped){if(!a||a.done)return;a.done=true;if(A===a)A=null;
@@ -146,7 +147,7 @@ function finish(a,skipped){if(!a||a.done)return;a.done=true;if(A===a)A=null;
  a.res({done:true,great:!!a.great&&!skipped,skipped:!!skipped,score:a.score,of:a.of,kind:a.kind,secs:+a.t.toFixed(2)});}
 /* ---------- เฟรม (farm.js เรียก) — วัดเวลา CPU ต่อเฟรมของมินิเกมเอง (อัปเดต + วาด) ---------- */
 function frame(rd){const a=A;if(!a)return;const t0=performance.now();
- if(a.W!==K.W||a.H!==K.H)size(a);
+ if(a.W!==K.W||a.H!==K.H)size(a);else geom(a);   /* กล้องผูกกับตัวผู้เล่น (§18) → ตำแหน่งบนจอเปลี่ยนทุกเฟรม (≤ 16 จุด) */
  a.t+=Math.min(rd||0,.1);if(!a.over){a.k.step(a,Math.min(rd||0,.1));if(a.t>=a.dur&&!a.over){a.great=false;a.end(.4);}}
  const g=a.g;g.clearRect(0,0,a.W,a.H);a.k.draw(a,g);hud(a);
  if(a.over&&a.t>=a.endAt)finish(a,false);
@@ -154,9 +155,16 @@ function frame(rd){const a=A;if(!a)return;const t0=performance.now();
 /* วัดต้นทุน CPU ต่อเฟรมแบบแยกจากโหลดเครื่อง: วนอัปเดต+วาด+HUD ของมินิเกมที่กำลังเล่น n รอบ (เวลาเกม +1/60 ต่อรอบ) → ms/เฟรม (มัธยฐานของ 5 ชุด) */
 function bench(n){const a=A;if(!a)return null;n=n||60;const r=[];for(let k=0;k<5;k++){const t0=performance.now();for(let i=0;i<n;i++){a.t+=1/60;if(!a.over)a.k.step(a,1/60);a.g.clearRect(0,0,a.W,a.H);a.k.draw(a,a.g);hud(a);}r.push((performance.now()-t0)/n);}
  r.sort((x,y)=>x-y);return +r[2].toFixed(4);}
+/* จุดที่ตัวหลานหันไปทำงาน (พิกัดโลก) — farm.js ใช้หันทั้งตัว+กล้อง (§18) · แตะล่าสุด < 0.7 วิ > เป้าของมินิเกมนั้น */
+function aim(){const a=A;if(!a)return null;if(a.aimForce)return a.aimForce.slice();const t=a.tg,W=(u,v,h)=>[t.x-t.w/2+u*t.w,t.y+(h||0),t.z-t.d/2+v*t.d];
+ if(a.aimUV&&a.t-a.aimT<.7)return W(a.aimUV[0],a.aimUV[1]);
+ if(a.kind=='water'&&!a.open&&a.tg.weir)return [a.tg.weir[0],t.y,a.tg.weir[2]];
+ if(a.kind=='plant')return W(clamp(a.cur,0,1),.52);
+ if(a.kind=='harvest'){const r=a.items.find(i=>!i.on);return r?W(.5,(r.v0+r.v1)/2):W(.5,.5);}
+ const it=a.items.find(i=>!i.on&&i.u!=null);return it?W(it.u,it.v,it.h):W(.5,.5);}
 function stats(){const l=ST.list.slice().sort((x,y)=>x-y),p=q=>l.length?l[Math.min(l.length-1,Math.floor(l.length*q))]:0;
  return {frames:ST.frames,avg:ST.frames?+(ST.sum/ST.frames).toFixed(3):0,p50:+p(.5).toFixed(3),p95:+p(.95).toFixed(3),p99:+p(.99).toFixed(3),max:+ST.max.toFixed(3),kinds:Object.assign({},ST.kinds)};}
-G.FMG={play,frame,stats,bench,active:()=>!!A,kind:()=>A&&A.kind,skip:()=>{if(A&&A.o.skip)finish(A,true);},cancel:()=>{if(A)finish(A,true);},_cur:()=>A,_K:K5,
+G.FMG={play,frame,stats,bench,aim,active:()=>!!A,kind:()=>A&&A.kind,skip:()=>{if(A&&A.o.skip)finish(A,true);},cancel:()=>{if(A)finish(A,true);},_cur:()=>A,_K:K5,
  resetStats(){ST.frames=0;ST.sum=0;ST.max=0;ST.list=[];}};
 G.UIACT=G.UIACT||{};G.UIACT['mg-skip']=()=>G.FMG.skip();
 })();

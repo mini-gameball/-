@@ -1,5 +1,6 @@
 /* หมู่บ้านยาย (อีสาน หลังฝน แดดเย็น) — H1: 3 จุด บ้านยาย · ลานดิน (= ประตูเข้าเกมดีดลูกแก้ว) · ตลาดนัด + ป้ายรถ (ออก)
    แตะพื้นเพื่อเดิน · แตะหมุด = เดินไปถึงแล้วเปิดแผ่นของจุดนั้น · ด้ายแดงประชี้ภารกิจถัดไป · ตราเช็คอินแบบตรายาง (สมุดแสตมป์ 20 จังหวัด)
+   COLL (4 ธ.ค.): เดินด้วย K.NAV (engine/collide.js) — ชนเรือน/ต้นไม้/รั้ว/ของ + เดินอ้อม (A*) + ปลายทางในสิ่งกีดขวาง = จุดใกล้สุด · ยาย/เด็ก/แม่/พ่อ = วงชนยืนนิ่ง · ขอบโลก/หนอง = VC.ok
    ตัวสร้างฉาก (VB.build) = P3 ยกระดับได้ · พฤติกรรม (VC) = P1 */
 (function(){
 const T=THREE,GG=window.G;const VB=window.VB;
@@ -7,13 +8,13 @@ document.addEventListener('h2-avail',()=>{if(GG.app&&GG.app.state=='village'&&!G
 const PT={yai:{to:[-1.25,.75],face:[-1.9,-.2]},marble:{to:[2.0,3.2],face:[2.2,1.6]},market:{to:[4.7,3.5],face:[5.6,4.6]},bus:{to:[-4.8,12.0],face:[-5.6,12.5]}};
 const SPAWN=[-.8,11.0],OFF=new T.Vector3(2.6,13.2,15.2),LOFF=new T.Vector3(0,0,-4.2);
 const VC=GG.SC.village={st:null,A:{},
- async enter(p){VC.look=null;const st=await VB.build();VC.st=st;VC.A={};VC.walk=null;VC.goal=null;
+ async enter(p){VC.look=null;await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));const st=await VB.build();VC.st=st;VC.A={};VC.walk=null;VC.goal=null;
   const prev=K.st;K.st=st;const kids=GG.kids&&GG.kids.length?GG.kids:['keng','fang'];
   const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85}],['yai','fit1_yai',{x:-1.9,z:-.2,ry:.6,anim:'Beckon',h:2.2}],
    ['kidA',kids[0],{x:1.5,z:2.6,ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:3.4,z:1.9,ry:-1.7,anim:'Cheer',h:1.8}]];
   if(GG.L.has('pho'))ld.push(['pho','pho',{x:2.6,z:-10.4,ry:.4,anim:'Hoe',h:2.2}]);
   const ps=ld.map(l=>K.char(l[1],l[2]).then(c=>{VC.A[l[0]]=c;}));K.st=prev;await Promise.all(ps);K.use(st);
-  GG.L.want('mae',1);VC.lazyMae();
+  VC.navInit();GG.L.want('mae',1);VC.lazyMae();
   VC.mark=new T.Mesh(new T.RingGeometry(.3,.44,28),new T.MeshBasicMaterial({color:K.col(0xffe6a8,0),transparent:true,opacity:.9,depthWrite:false}));VC.mark.rotation.x=-Math.PI/2;VC.mark.visible=false;st.scene.add(VC.mark);
   const pl=VC.A.player;VC.camSnap();
   GG.HUD.show('village');GG.HUD.weather('<div class="wx">'+ic('sun',17)+'บ้านหนองบัว<span class="rg">'+ic('dust',13)+'แดดเย็น หลังฝน</span></div>');
@@ -26,8 +27,12 @@ const VC=GG.SC.village={st:null,A:{},
   setTimeout(()=>{const e=sc.querySelector('.stampc');if(e)e.classList.add('gone');GG.P.obstacles();},first?4200:2200);
   if(p.back)setTimeout(()=>GG.toast('<b>กลับมาจากลานดินแล้ว</b><br>ยายต้มข้าวโพดไว้ให้ที่บ้าน',3000,'home'),400);
   GG.A.loop('music','music_isan');GG.A.loop('amb','amb_day');},
- async lazyMae(){try{await GG.L.glb('mae');}catch(e){return;}if(!VC.st||VC.A.mae)return;const prev=K.st;K.st=VC.st;const pr=K.char('mae',{x:5.1,z:5.6,ry:2.5,anim:'Interact',h:2.1});K.st=prev;VC.A.mae=await pr;},
- exit(){if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};GG.A.stop('amb');},
+ async lazyMae(){try{await GG.L.glb('mae');}catch(e){return;}if(!VC.st||VC.A.mae)return;const prev=K.st;K.st=VC.st;const pr=K.char('mae',{x:5.1,z:5.6,ry:2.5,anim:'Interact',h:2.1});K.st=prev;VC.A.mae=await pr;VC.bindAll();},
+ /* COLL: ตารางชน/เดินหลบของหมู่บ้าน (สร้างครั้งเดียวตอนเข้าฉาก · ชุดโมเดลสตรีมเข้ามา = K.NAV สร้างใหม่เอง) */
+ navInit(){VC.nav=null;if(!K.NAV)return;VC.nav=K.NAV.build(VC.st,{name:'village',x0:-12,z0:-14.5,x1:12,z1:15,hf:VB.hf,walk:VC.ok,shapes:VB.NAV||[]});VC.bindAll();},
+ bindAll(){const N=VC.nav,A=VC.A;if(!N||!A.player)return;N.bind('player',A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}});
+  ['yai','kidA','kidB','pho','mae'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));},
+ exit(){if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};VC.nav=null;GG.A.stop('amb');},
  pins(){const sel=VC.questGoal();GG.P.set([{id:'yai',xyz:[-3.4,5.4,-2.9],icon:'home',text:'บ้านยาย',cls:sel=='yai'?'sel':'',act:'go:yai'},
   {id:'marble',xyz:[2.2,1.2,1.6],icon:'marble',text:'ลานดิน',sub:'ดีดลูกแก้ว',cls:sel=='marble'?'sel':'',act:'go:marble'},
   {id:'market',xyz:[5.6,2.4,4.6],icon:'stall',text:'ตลาดนัด',act:'go:market'},
@@ -38,10 +43,14 @@ const VC=GG.SC.village={st:null,A:{},
  questGoal(){const q=GG.HUD.quests();const y=q.find(x=>x.k=='yai'),m=q.find(x=>x.k=='marble');return !y.done?'yai':!m.done?'marble':null;},
  yaiLine(){return VC.questGoal()=='yai'?'หลานมาแล้ว! มาหายายก่อน':VC.questGoal()=='marble'?'ไปเล่นลูกแก้วกับเพื่อนสิ':'กินข้าวโพดก่อนไหม';},
  camSnap(){const p=VC.A.player.position,c=VC.st.cam;c.position.copy(p).add(OFF);VC.look=p.clone().add(LOFF);c.lookAt(VC.look);},
- walkTo(x,z,goal){const p=VC.A.player;if(!p)return;VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
- ok(x,z){if(Math.abs(x)>11.5||z<-14||z>14.5)return false;if(Math.hypot((x+3.6)*.8,z-8.6)<2.5)return false;if(Math.abs(x+3.4)<2.3&&Math.abs(z+2.9)<1.9)return false;return true;},
+ walkTo(x,z,goal){const p=VC.A.player;if(!p)return;const N=VC.nav;
+  if(N){const g=N.go(N.bind('player',p),x,z);if(!g){if(goal)VC.arrive(goal);else GG.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}x=g.x;z=g.z;}   /* COLL: ปลายทางในสิ่งกีดขวาง → จุดใกล้สุดที่ไปถึงได้ */
+  VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
+ /* ขอบโลก + หนอง (เรือน/ของทุกชิ้น = collider ของ K.NAV) */
+ ok(x,z){if(Math.abs(x)>11.5||z<-14||z>14.5)return false;if(Math.hypot((x+3.6)*.8,z-8.6)<2.5)return false;return true;},
  frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;const p=VC.A.player;if(!p)return;const w=VC.walk;
-  if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
+  if(VC.nav){const pa=VC.nav.bind('player',p);if(!w&&pa.path)VC.nav.stop(pa);const ev=VC.nav.update(pa,rd);if(w&&ev){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}}   /* COLL: เดินตามเส้นทาง + ชน (ยืนอยู่ก็ถูกสัตว์/ตัวละครดันเบาๆ) */
+  else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
    if(dd<.08){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}
    else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
     if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}}

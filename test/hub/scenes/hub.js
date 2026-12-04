@@ -2,7 +2,8 @@
    ภาพรวม: ปัดเพื่อหมุนชุมทาง หยุดแบบสปริงที่แฉก (ทุก 90°) · แตะธงย่าน → กล้องเครนลงมาอยู่หลังตัวละคร → แตะพื้นเพื่อเดิน
    อากาศ: แยกภาค (ใต้ฝน · เหนือหมอก · อีสานฝุ่นแดง · กลางใบไม้ปลิว) + "ฝนทั้งเมือง" วันละ 1–2 ช่วงตามเวลาจริงของเครื่อง
    กลางวัน/กลางคืน: ตามนาฬิกาเครื่อง (06:00–17:59 = กลางวัน) · ทดสอบ: ?t=day|night · ?rain=1
-   งบ: ≤120 draw call (วัดจริงใน tests/run_h1.py) · ตัวละครเต็ม ≤6 · เงาเรนเดอร์ครั้งเดียว (ของที่ขยับใช้เงาวงกลม) */
+   งบ: ≤120 draw call (วัดจริงใน tests/run_h1.py) · ตัวละครเต็ม ≤6 · เงาเรนเดอร์ครั้งเดียว (ของที่ขยับใช้เงาวงกลม)
+   COLL (4 ธ.ค.): เดินด้วย K.NAV (engine/collide.js) — ชนอาคาร/ต้นไม้/รั้ว/ของ + เดินอ้อม + ปลายทางในสิ่งกีดขวาง = จุดใกล้สุด · ตัวละครอื่น = วงชนยืนนิ่ง · ขอบ r≤18.5 + น้ำ (H.h<-.22) */
 (function(){
 const T=THREE,G=window.G,H=window.HUB;
 const ZN={north:'ย่านเหนือ',isan:'ย่านอีสาน',central:'ย่านกลาง',south:'ย่านใต้'},ZS={north:'ร้านผ้า แต่งตัว',isan:'ทางไปบ้านยาย',central:'ตลาดริมคลอง',south:'จอหนัง มินิเกม'};
@@ -38,6 +39,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  cityRain(){if(G.q('rain')=='1')return {on:true,left:12};if(G.q('rain')=='0')return {on:false};const m=nowMin();for(const w of rainWindows(new Date()))if(m>=w[0]&&m<w[1])return {on:true,left:Math.ceil(w[1]-m)};return {on:false};},
  /* สร้างครั้งเดียว (เก็บไว้ตลอด) · เปลี่ยนช่วงเวลา = สร้างใหม่ */
  async ensure(){const mode=HC.timeMode();if(HC.st&&HC.mode==mode&&HC.st.scene)return HC.st;
+  await G.L.script('engine/collide.js').catch(e=>console.warn('coll',e));   /* COLL: ต้องมาก่อน H.build (ห่อ K.P3.put/inst เพื่อจดของที่วาง) */
   HC.ready=false;if(HC.st){K.dispose(HC.st);HC.st=null;HC.actors={};}
   HC.mode=mode;const L=LIGHT[mode];const cp=HC.overCam(0),lk=HC.overLook(0);
   const st=K.stage(Object.assign({name:'hub',night:mode=='night',wet:false,shC:[0,0,0],shS:20,t0:7,cam:cp.toArray(),look:[lk.x,lk.y,lk.z],fov:OVR.fov},L));HC.st=st;
@@ -64,7 +66,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   HC.mark=new T.Mesh(new T.RingGeometry(.35,.5,28),new T.MeshBasicMaterial({color:K.col(0xffe6a8,0),transparent:true,opacity:.9,depthWrite:false}));HC.mark.rotation.x=-Math.PI/2;HC.mark.visible=false;s.add(HC.mark);
   st.ticks.push(HC.tickTrain);
   /* ตัวละคร (≤6 เต็ม): ผู้เล่น ยาย เด็ก 2 · ผู้ใหญ่ 2 ตัวสตรีมเข้าทีหลัง */
-  await HC.cast();HC.cutScan(true);
+  await HC.cast();HC.cutScan(true);HC.navInit();
   K.r.shadowMap.needsUpdate=true;HC.ready=true;return st;},
  /* ผูก K.cut กับวัสดุของกลุ่มที่บังได้ · เรียกซ้ำทุก ~0.5 วิ (ชุดโมเดล hi ของ P3 สตรีมเข้ามา/สลับ LOD = วัสดุใหม่) — ทำก่อนเรนเดอร์ครั้งแรกจึงไม่คอมไพล์ซ้ำ */
  cutScan(now){const t=performance.now();if(!now&&t-(HC._cs||0)<500)return;HC._cs=t;if(HC.st&&HC.st.scene)K.cut.scan(HC.st.scene,CUTG);},
@@ -83,6 +85,15 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   for(const [key,name] of kn){try{await G.L.glb(name);}catch(e){continue;}if(HC.st!==st||!st.scene||A[key]&&A[key].userData.name==name)continue;
    if(A[key]){A[key].parent.remove(A[key]);A[key]=null;}const prev=K.st;K.st=st;const pr=K.char(name,{x:0,z:0,h:1.9});K.st=prev;const ch=await pr;if(!ch||HC.st!==st)continue;
    ch.userData.s0=ch.scale.x;A[key]=ch;HC.placeKids();HC.scaleAll(HC.view=='over'?1.3:1);}},
+ /* COLL: ตารางชน/เดินหลบของชุมทาง (สร้างครั้งเดียวต่อเวที · ชุดโมเดลสตรีม/สลับ LOD → K.NAV สร้างใหม่เอง) */
+ navInit(){HC.nav=null;if(!K.NAV||!HC.st)return;HC.nav=K.NAV.build(HC.st,{name:'hub',x0:-19,z0:-19,x1:19,z1:19,hf:H.h,yMin:0,walk:HC.walkable,shapes:HC.NAVS||[]});HC.bindAll();},
+ walkable(x,z){return Math.hypot(x,z)<=18.5&&H.h(x,z)>=-.22;},
+ bindAll(){const N=HC.nav,A=HC.actors;if(!N||!HC.st||N.st!==HC.st)return null;const pa=A.player?N.bind('player',A.player,{r:.2,mass:1,speed:2.4,yf:(x,z)=>Math.max(0,H.h(x,z)),
+   onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);}}):null;
+  ['yai','kidA','kidB','pho','lung'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));HC.trainSync(N);if(pa){pa.anchored=HC.view!='walk';if(!HC.walk&&pa.path)N.stop(pa);}return pa;},
+ /* COLL: รถไฟ = วงชนยืนนิ่ง 14 วงตามแนวขบวน (มุม 54°–119° ของราง หมุนตาม H.train) → จอดหรือวิ่งผ่าน ผู้เล่นก็ไม่เดินทะลุ (ถูกดันออกเบาๆ) */
+ trainSync(N){if(!H.train)return;if(HC.trN!==N){HC.trN=N;HC.trP=[];for(let a=54;a<=122;a+=5){const o={position:{x:0,y:0,z:0},rotation:{y:0},parent:1,userData:{}};HC.trP.push([H.pol(a,H.RT),o]);N.bind('train'+a,o,{r:.7,anchored:true});}}
+  const ry=H.train.rotation.y,c=Math.cos(ry),sn=Math.sin(ry);HC.trP.forEach(([q,o])=>{o.position.x=q[0]*c+q[1]*sn;o.position.z=-q[0]*sn+q[1]*c;});},
  /* ตำแหน่งเด็กตามมุมมอง: ช็อตลานของฉากเปิด / ลานลูกแก้ว */
  placeKids(){const A=HC.actors;if(HC.view=='shot'&&HC.shotName=='yard'){const at=(x,z)=>Math.atan2(.3-x,2.9-z);HC.place(A.kidA,1.25,3.75,at(1.25,3.75),'Squat_Flick');HC.place(A.kidB,-.5,1.2,.35,'Cheer');}
   else{HC.place(A.kidA,-.9,3.7,2.2,'Squat_Aim');HC.place(A.kidB,1.7,2.0,-1.9,'Cheer');}},
@@ -149,14 +160,15 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   HC.view='tween';G.HUD.hint('');G.A.buzz(10);},
  craneUp(){HC.walk=null;HC.mark.visible=false;const yaw=HC.yaw;HC.zone=null;
   HC.tw={t:0,dur:1.3,cut:['walk','over'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:HC.overCam(yaw),l1:HC.overLook(yaw),f0:HC.st.cam.fov,f1:OVR.fov,s0:1,s1:1.3,done:()=>{HC.view='over';HC.placeOver();G.HUD.show('hub');HC.pins();HC.weather(true);G.HUD.hint('ปัดหมุนชุมทาง · แตะธงย่านเพื่อลงไปเดิน');}};HC.view='tween';G.HUD.ctx(null);},
- frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.weather();HC.rainTick(rd);HC.cutScan();
+ frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
   if(HC.view=='shot'){K.cut.off();HC.shotFn&&HC.shotFn(rd);return;}
   {const w=HC.tw;if(w&&w.cut)K.cut.set(HC.cutMix(HC.cutOf(w.cut[0]),HC.cutOf(w.cut[1]),ease(Math.min(1,w.t/w.dur))));else if(w)K.cut.off();else K.cut.set(HC.cutMix(HC.cutOf(HC.view),HC.cutOf(HC.view),0));}
   if(HC.tw){const w=HC.tw;w.t+=rd;const f=Math.min(1,w.t/w.dur),e=ease(f);const c=w.c0.clone().lerp(w.c1,e);c.y+=Math.sin(f*Math.PI)*(w.c1.y<w.c0.y?2.5:1.2);
    HC.camSet(c,w.l0.clone().lerp(w.l1,e),w.f0+(w.f1-w.f0)*e);HC.scaleAll(w.s0+(w.s1-w.s0)*e);if(f>=1){HC.tw=null;w.done();}return;}
   if(HC.view=='over'){if(!HC.dragging){let left=rd;while(left>1e-4){const h=Math.min(left,1/60);left-=h;const a=(HC.yawT-HC.yaw)*38-HC.yawV*11;HC.yawV+=a*h;HC.yaw+=HC.yawV*h;}}HC.camSet(HC.overCam(HC.yaw),HC.overLook(HC.yaw));return;}
   if(HC.view=='walk'){const p=HC.actors.player;if(!p)return;const w=HC.walk;
-   if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
+   if(pa){const ev=HC.nav.update(pa,rd);if(w){if(ev){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}else HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}}   /* COLL */
+   else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
     if(dd<.08){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}
     else{const sp=Math.min(dd,2.4*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;p.position.y=Math.max(0,H.h(p.position.x,p.position.z));
      const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);
@@ -175,7 +187,10 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   if(HC.view=='walk'&&ph=='move'){HC.off.applyAxisAngle(new T.Vector3(0,1,0),-dx*.006);HC.lookOff.applyAxisAngle(new T.Vector3(0,1,0),-dx*.006);}},
  tap(x,y){if(HC.view!='walk')return;const p=HC.ground(x,y);if(!p)return;const r=Math.hypot(p.x,p.z);
   if(r>18.5||H.h(p.x,p.z)<-.22){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}
-  HC.walk={x:p.x,z:p.z};HC.walkT=performance.now();HC.mark.position.set(p.x,Math.max(0,H.h(p.x,p.z))+.05,p.z);HC.mark.visible=true;K.play(HC.actors.player,'Walk',.2);},
+  HC.goTo(p.x,p.z);},
+ /* COLL: เดินไป (x,z) — อ้อมสิ่งกีดขวาง · ปลายทางในสิ่งกีดขวาง = จุดใกล้สุดที่ไปถึงได้ */
+ goTo(x,z){const pl=HC.actors.player;if(!pl)return false;const pa=HC.bindAll();if(pa){const g=HC.nav.go(pa,x,z);if(!g){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return false;}x=g.x;z=g.z;}
+  HC.walk={x,z};HC.walkT=performance.now();HC.mark.position.set(x,Math.max(0,H.h(x,z))+.05,z);HC.mark.visible=true;K.play(pl,'Walk',.2);return true;},
  ground(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),HC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return null;
   let h=0,p=null;for(let i=0;i<3;i++){const t=(h-o.y)/dir.y;p=o.clone().addScaledVector(dir,t);h=Math.max(0,H.h(p.x,p.z));}return p;},
  act(k,arg){if(k=='zone'){if(HC.view=='tween')return true;HC.craneTo(arg);return true;}

@@ -12,6 +12,13 @@ var D={
  'skip':['ข้าม','Skip'],
  'ep1':['ตอนที่ 1 · ปิดเทอม','Episode 1 · School break'],
  'ep1b':['ตอนที่ 1','Episode 1'],
+ /* ฉากเปิด (P4 + P4b · ใช้ใน scenes/opening.js — ตอนนี้มีค่าสำรองตาราง FB ในไฟล์นั้น · เพิ่มแล้วลบ FB ได้) */
+ 'op.c1':['“ปิดเทอมนี้ แม่ส่งไปอยู่บ้านยาย”','“This school break, Mum is sending me to Grandma’s.”'],
+ 'op.c2':['รถไฟสายสี่ภาค ข้ามทุ่ง ข้ามดอย<br>ไกลกว่าที่เคยไป','The four-region line, across fields and hills —<br>farther than I have ever been.'],
+ 'op.c3a':['“ยาย!”','“Grandma!”'],'op.c3':['“มาแล้วบ่ หลานยาย”','“There you are, my grandchild!”'],'op.c4':['“มาเล่นนำกันบ่”','“Wanna come play with us?”'],
+ 'op.yai':['ยาย','Grandma'],'op.t1':['ปิดเทอม','School Break'],'op.t2':['ที่บ้านยาย','at Grandma’s'],'op.sub':['ชุมทางสี่ภาค','The Four-Region Junction'],
+ 'op.start':['เริ่มเล่น','Start'],'op.startNo':['ตอนที่ 1 · เที่ยวแรก','Episode 1 · first trip'],
+ 'op.tap':['แตะเพื่อเริ่ม','Tap to begin'],'op.tapSnd':['เปิดเสียงเพื่อฟังเพลงประกอบ','Turn your sound on for the music'],'op.snd':['แตะเพื่อเปิดเสียง','Tap for sound'],
  /* สร้างตัวละคร */
  'cr.title':['ใครจะลงรถไฟขบวนนี้','Who is getting off this train?'],
  'cr.s1':['เลือกตัว','Pick'],'cr.s2':['หน้าตา','Look'],'cr.s3':['ชื่อ','Name'],'cr.s4':['ช่วงอายุ','Age'],

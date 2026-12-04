@@ -256,3 +256,7 @@ span.sd1{display:none}
 @media (orientation:landscape) and (max-height:520px){
  body:has(#sheets .sheet[data-sheet^="h2-"]) #hud .hint,body:has(#sheets .sheet[data-sheet^="h2-"]) #hud .cr-hint{opacity:0;pointer-events:none}
 }
+
+/* F2: scrollIntoView/โฟกัสการ์ดสุดท้ายต้องไม่จมใต้ตั๋วที่ติดล่าง — เผื่อความสูงแถวตั๋ว + ระยะ */
+.sheet .sbody,.h2sh .sbody{scroll-padding-bottom:104px}
+.sheet .sbody:has(.h2foot),.h2sh .sbody:has(.h2foot){padding-bottom:calc(20px + env(safe-area-inset-bottom))}
