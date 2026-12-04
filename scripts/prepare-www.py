@@ -7,6 +7,7 @@ shutil.copy(os.path.join(site, page), os.path.join(www, 'index.html'))
 for f in ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'LICENSE', 'LICENSE-hand-model.txt']:
     if os.path.exists(os.path.join(site, f)): shutil.copy(os.path.join(site, f), www)
 shutil.copytree(os.path.join(site, 'flags'), os.path.join(www, 'flags'))
+if os.path.isdir(os.path.join(site, 'chars')): shutil.copytree(os.path.join(site, 'chars'), os.path.join(www, 'chars'))   # v5.26: หน้าตัวละครโหลด chars/ (ต้องฝังในแอป ไม่งั้นขึ้น 'โหลดไม่สำเร็จ')
 shutil.copy('app-web/app-shell.js', www)
 p = os.path.join(www, 'index.html'); s = io.open(p, encoding='utf-8').read()
 i = s.find('<head>'); assert i >= 0, 'no <head>'
