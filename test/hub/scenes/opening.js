@@ -538,17 +538,17 @@ const SH=[
    const p=px();st.steam.userData.U.uPx.value=p;st.steam2.userData.U.uPx.value=p;camSet(st.cam,CAM.train(t,CV),X);}},
  {k:'platform',dur:10.2,W:warp([[0,0],[4.2,4.7],[7.7,8.2],[10.2,11]]),caps:[[4.35,4.95,'op.c3a','me'],[5.35,9.85,'op.c3','op.yai']],
   begin(){O.hubShot();const h=HC(),A=h.actors,H=HB(),yp=H.pol(YA,9.5),to=H.pol(YA+16,9.3);
-   h.place(A.yai,yp[0],yp[1],Math.atan2(to[0]-yp[0]+.9,to[1]-yp[1]+2.2),'Wave',.34);h.placeKids();O.hidePlayer(true);SND.slow(4.0);},
+   h.place(A.yai,yp[0],yp[1],Math.atan2(to[0]-yp[0]+.9,to[1]-yp[1]+2.2),'Idle',.34);A.yai&&K.once(A.yai,'Wave','Idle');   /* HATBUG r2 (§19 ข้อ 8): โบกครั้งเดียวตอนรถไฟเข้า (เดิมวนทั้งช็อต) */h.placeKids();O.hidePlayer(true);SND.slow(4.0);},
   ev:[[.36,()=>G.A.sfx('sfx_whistle')],[1.75,()=>G.A.sfx('op_bd_dove')],[3.3,()=>G.A.sfx('sfx_bell')],[3.75,()=>G.A.sfx('op_steam')],[4.05,()=>G.A.loop('amb','amb_day')],[4.4,()=>SND.say('me')],[5.35,()=>SND.say('yai')],
-   [5.9,()=>{const y=HC().actors.yai;y&&K.once(y,'Beckon','Wave');}],[9.0,()=>G.A.sfx('op_bd_rooster')]],
+   [5.9,()=>{const y=HC().actors.yai;y&&K.once(y,'Beckon','Idle');}],[9.0,()=>G.A.sfx('op_bd_rooster')]],
   frame(t,rd,d){const h=HC(),H=HB(),A=h.actors;h.trainHold=TH+1.25*Math.pow(1-ss(0,5.0,t),1.7);h.rainForce=O.RAIN*(1-ss(8.5,11,t)*.5);
    /* หลานลงรถไฟ เดินไปหายาย */
    const p=A.player;if(p){const a=H.pol(YA+22.5,9.15),b=H.pol(YA+7,9.35),f=ss(4.7,8.2,t);if(t>=4.7){O.hidePlayer(false);const x=mixn(a[0],b[0],f),z=mixn(a[1],b[1],f);p.position.set(x,.34,z);p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-.55*ss(7.9,9.2,t);K.setBlob(p.userData.blob,x,.34,z,p.userData.h*.55,h.st);O.pose(p,f<1?'Walk':'Idle');}}
    h.frame(d,rd);O.hubCam(CAM.platform(t,CV));}},
  {k:'yard',dur:8.35,W:warp([[0,0],[3.05,3.6],[5.45,6.0],[8.35,9.4]]),caps:[[5.1,8.1,'op.c4','kid']],
   begin(){O.hubShot();O.hidePlayer(false);G.A.loop('amb','op_kids');},
-  ev:[[.35,()=>G.A.sfx('op_bd_bulbul')],[3.05,()=>{const a=HC().actors.kidA;if(a){K.once(a,'Squat_Flick','Squat_Aim');G.A.sfx(SND.buf.op_flick?'op_flick':'sfx_tok');}}],[4.45,()=>G.A.sfx('op_bd_bulbul')],[4.85,()=>{const A=HC().actors;A.kidB&&K.play(A.kidB,'Wave',.3);A.kidA&&K.once(A.kidA,'Squat_Up','Wave');}],
-   [5.1,()=>SND.say('kid')],[6.51,()=>{const p=HC().actors.player;p&&p.position.z>0&&K.once(p,'Scratch_Head','Idle');}]],
+  ev:[[.35,()=>G.A.sfx('op_bd_bulbul')],[3.05,()=>{const a=HC().actors.kidA;if(a){K.once(a,'Squat_Flick','Squat_Aim');G.A.sfx(SND.buf.op_flick?'op_flick':'sfx_tok');}}],[4.45,()=>G.A.sfx('op_bd_bulbul')],[4.85,()=>{const A=HC().actors;A.kidB&&K.once(A.kidB,'Wave','Idle');A.kidA&&K.once(A.kidA,'Squat_Up','Idle');}],
+   [5.1,()=>SND.say('kid')],[5.35,()=>{const a=HC().actors.kidA;a&&K.once(a,'Wave','Idle');}],   /* HATBUG r2: เด็กโบกครั้งเดียวแล้วยืน (เดิม Wave วนถึงจบฉากเปิด) */[6.51,()=>{const p=HC().actors.player;p&&p.position.z>0&&K.once(p,'Scratch_Head','Idle');}]],
   frame(t,rd,d){const h=HC(),A=h.actors;h.rainForce=O.RAIN*.5*(1-ss(0,2.6,t));h.trainHold=mixn(TH,tickRot(h.st.t),ss(1.0,6.6,t));
    /* หลานมายืนขอบลาน (ย้ายตอนอยู่หลังกล้อง) · เด็ก ๆ หันมาหา */
    const p=A.player;if(p&&t>=4.2&&(p.position.z<0||O.hold)){h.place(p,PY[0],PY[1],Math.atan2(.3-PY[0],2.9-PY[1]),'Idle');}
@@ -556,7 +556,7 @@ const SH=[
    h.frame(d,rd);O.hubCam(CAM.yard(t,CV));}},
  {k:'title',dur:null,W:warp([[0,0],[5.0,5.6],[6,6.6]]),caps:[],
   begin(){O.hubShot();const h=HC();h.rainForce=0;O.hidePlayer(false);O.swv=0;SND.kidsLv(.6,2.4);},
-  ev:[[.1,()=>{O.titleUI(0);const h=HC(),p=h.actors.player;p&&h.place(p,PY[0],PY[1],.4,'Wave');}],[2.41,()=>{O.titleUI(1);G.A.sfx('sfx_wood');}],[5.0,()=>{O.titleUI(2);G.A.sfx('sfx_bell');}],[6.05,()=>G.A.sfx('op_bd_pass')]],
+  ev:[[.1,()=>{O.titleUI(0);const h=HC(),p=h.actors.player;p&&h.place(p,PY[0],PY[1],.4,'Idle');p&&K.once(p,'Wave','Idle');}],[2.41,()=>{O.titleUI(1);G.A.sfx('sfx_wood');}],[5.0,()=>{O.titleUI(2);G.A.sfx('sfx_bell');}],[6.05,()=>G.A.sfx('op_bd_pass')]],
   frame(t,rd,d){const h=HC();h.trainHold=tickRot(h.st.t);h.frame(d,rd);
    /* ถอยขึ้นจากลาน → มุมภาพรวมของฮับ (ตรงกับ hub.enter พอดี) แล้วแกว่งช้า ๆ ระหว่างรอ */
    const e=ez(cl(t/6.4,0,1));O.swv+=((O.leave?0:Math.sin(Math.max(0,t-6.4)*.16)*2.4*ss(6.4,10,t))-O.swv)*Math.min(1,rd*7);const sw=O.swv,c1=h.overCam(sw),l1=h.overLook(sw);CAM.yard(99,CV);

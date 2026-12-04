@@ -216,6 +216,56 @@ K.play=(s,name,fade)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name
 K.once=(s,name,back)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name==name);if(!cl)return;const prev=back||u.actName||'Idle';const a=u.mx.clipAction(cl);
  a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();if(u.act&&u.act!==a)a.crossFadeFrom(u.act,.2,false);u.act=a;u.actName=name;
  const fin=e=>{if(e.action!==a)return;u.mx.removeEventListener('finished',fin);if(u.act===a)K.play(s,prev,.3);};u.mx.addEventListener('finished',fin);};
+/* HATBUG (4 ธ.ค. 2026 · CONTRACT §19 ข้อ 7): ทิ้งตัวละครออกจากฉาก + ซ่อนเงาวงกลมของมัน (ตัวซ้ำ/ตัวเก่า) — ห้ามมีตัวเดียวกันสองตัวในฉาก */
+K.dropChar=(s,st)=>{if(!s)return;st=st||K.st;if(s.parent)s.parent.remove(s);if(s.userData.blob!=null&&st&&st.blobs){K.setBlob(s.userData.blob,0,-60,0,.01,st);s.userData.blob=null;}
+ const mx=s.userData.mx;if(mx&&st&&st.mixers){mx.stopAllAction();const i=st.mixers.indexOf(mx);if(i>=0)st.mixers.splice(i,1);}};
+/* HATBUG (CONTRACT §18 · §19 ข้อ 8): วงจรท่าเด็กลานลูกแก้ว — คนหนึ่งนั่งยองเล็ง→ดีด อีกคนยืนดู · ดีด "โดน" (สุ่ม) = คนดูเชียร์ 1 ครั้งสั้นๆ ·
+   ไม่โดน = เกาหัว/เฉย · ดีดครบ 2–3 ครั้ง = ผลัดตา (ลุกยืน / นั่งลง) · หันทั้งตัว (root) เข้าหาวงตอนนั่ง กลับมุมเดิมตอนยืน · ไม่มีท่าวนไม่หยุด
+   o.get()=>[เด็ก0,เด็ก1] (ตัวอาจถูกแทนทีหลัง) · o.c=[x,z] กลางวง · o.ry=[มุมยืนเดิม] · o.seed · Y.reset() เมื่อวางตัวใหม่
+   Y.tick(rd,full): full=false (ช็อตฉากเปิด) = ทำเฉพาะ "ปฏิกิริยาต่อการดีด" ไม่ผลัดตา/ไม่หมุนตัว · Y.log = เหตุการณ์ล่าสุด (เทสต์อ่าน) */
+K.yard=o=>{const R=K.rng(o.seed||11),Y={sh:0,n:0,wait:0,q:[],cd:[0,0],log:[]};
+ const nm=a=>a&&a.userData&&a.userData.actName||'',stand=a=>/^(Idle|Idle_Neutral|Wave)$/.test(nm(a)),ev=(s)=>{Y.log.push(s);if(Y.log.length>40)Y.log.shift();};
+ Y.reset=()=>{Y.sh=0;Y.n=0;Y.wait=2+R()*2.5;Y.q=[];Y.cd=[0,0];};Y.reset();
+ Y.tick=(rd,full)=>{const ks=o.get();
+  for(let i=Y.q.length-1;i>=0;i--){const e=Y.q[i];e.t-=rd;if(e.t<=0){Y.q.splice(i,1);e.f();}}
+  ks.forEach((a,i)=>{Y.cd[i]=Math.max(0,Y.cd[i]-rd);if(!a||!a.userData.act)return;const u=a.userData,ac=u.act,t=ac.time;
+   /* จังหวะดีด (เวลาคลิป 0.55 วิ) — ใครสั่งก็ได้ (วงจรนี้/ฉากเปิด) → อีกคนตอบสนอง (มีพัก 5 วิ ไม่เชียร์ถี่) */
+   if(u.actName=='Squat_Flick'&&u._ya===ac&&u._yt<.55&&t>=.55){const j=1-i,b=ks[j];
+    if(b&&stand(b)&&Y.cd[j]<=0){Y.cd[j]=5;const hit=!full||R()<.5;ev((hit?'hit':'miss')+i);
+     Y.q.push({t:.3,f:()=>{if(!stand(b))return;if(hit)K.once(b,'Cheer',nm(b));else if(R()<.4)K.once(b,'Scratch_Head',nm(b));}});}}
+   u._ya=ac;u._yt=t;});
+  if(!full)return;
+  /* หมุนทั้งตัว: นั่ง (Squat_*) = หันเข้ากลางวง · ยืน = มุมเดิม */
+  ks.forEach((a,i)=>{if(!a)return;const sq=/^Squat/.test(nm(a)),to=sq?Math.atan2(o.c[0]-a.position.x,o.c[1]-a.position.z):o.ry[i];let dr=((to-a.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;a.rotation.y+=dr*Math.min(1,rd*2.5);});
+  const s=ks[Y.sh],w=ks[1-Y.sh];if(!s||!w)return;Y.wait-=rd;if(Y.wait>0)return;
+  if(Y.n<2+(Y.sh?1:0)){if(nm(s)!='Squat_Aim'){K.play(s,'Squat_Aim',.3);Y.wait=1;return;}K.once(s,'Squat_Flick','Squat_Aim');Y.n++;ev('flick'+Y.sh);Y.wait=1.25+2.5+R()*3;return;}
+  if(!stand(w)){Y.wait=.5;return;}   /* คนดูยังเชียร์/เกาหัวอยู่ → รอ */
+  K.once(s,'Squat_Up','Idle');const W=w;Y.q.push({t:.9,f:()=>{if(stand(W))K.once(W,'Squat_Down','Squat_Aim');}});ev('swap'+Y.sh);Y.sh=1-Y.sh;Y.n=0;Y.wait=2.4+R()*2;};
+ return Y;};
+/* HATBUG r2 (§19 ข้อ 8): ท่าประจำตัวแบบวงจรธรรมชาติ — Idle เป็นหลัก · ท่าทัก (Wave/Beckon) ครั้งเดียวเป็นครั้งคราว (สุ่มห่าง every[0]–every[1] วิ)
+   หรือเมื่อมีเหตุ: Y.poke(key) (เปิดฉาก/แตะ) · ผู้เล่นเดินเข้าใกล้ (o.near = {r, who:()=>Object3D|null}) ทักครั้งเดียวต่อการเข้ามา · ไม่ทักซ้อนท่าอื่น (ต้องอยู่ใน idle)
+   Y.add(key,get,{idle,gest:[...],every:[8,15],near,on:()=>bool}) · Y.tick(d) ใช้เวลาแอนิเมชัน · Y.log เหตุการณ์ล่าสุด */
+K.ambient=seed=>{const R=K.rng(seed||17),Y={E:{},log:[]};
+ const nx=e=>e.every[0]+R()*(e.every[1]-e.every[0]);
+ Y.add=(key,get,c)=>{const e=Object.assign({get,idle:'Idle',gest:['Wave'],every:[8,15],near:null,on:null,inN:false},c||{});e.t=nx(e)*.7;Y.E[key]=e;return Y;};
+ Y.poke=(key,g)=>{const e=Y.E[key],a=e&&e.get();if(!a||!a.userData.act||a.userData.actName!==e.idle||(e.on&&!e.on()))return false;
+  K.once(a,g||e.gest[Math.floor(R()*e.gest.length)%e.gest.length],e.idle);e.t=nx(e);Y.log.push(key);if(Y.log.length>30)Y.log.shift();return true;};
+ Y.tick=d=>{for(const k in Y.E){const e=Y.E[k],a=e.get();if(!a)continue;
+  if(e.near){const w=e.near.who&&e.near.who(),inn=!!w&&Math.hypot(w.position.x-a.position.x,w.position.z-a.position.z)<e.near.r;if(inn&&!e.inN)Y.poke(k,e.near.gest);e.inN=inn;}
+  e.t-=d;if(e.t<=0){if(!Y.poke(k))e.t=1.5;}}};
+ return Y;};
+/* HATBUG r3 (§19 ข้อ 8 ท่ากิจกรรม): ทำเป็นชุดแล้วพัก — คลิปงานวน n ครั้ง (reps) → พัก rest วิ (Idle · บางครั้งยืดตัว stretch ครั้งเดียว) → ชุดใหม่
+   B.add(key,get,{clip,reps:[4,8],rest:[3,6],idle:'Idle',stretch}) · clip:null = ยืนเฉยจนมีเหตุ · B.burst(key,clip,n) = ทำสั้นๆ n ครั้งตามเหตุ (เช่นตีระฆังตอนรถไฟเข้า) แล้วพัก
+   B.tick(d) ใช้เวลาแอนิเมชัน · B.log เหตุการณ์ล่าสุด (เทสต์/ดีบัก) */
+K.bout=seed=>{const R=K.rng(seed||41),B={E:{},log:[]};
+ const rr=a=>a[0]+R()*(a[1]-a[0]),dur=(a,c)=>{const x=a.userData.clips.find(q=>q.name==c);return x?x.duration:1;},lg=s=>{B.log.push(s);if(B.log.length>40)B.log.shift();};
+ const work=(e,a,c,n)=>{K.play(a,c,.3);e.st='work';e.t=n*dur(a,c);lg(e.key+':'+c+'x'+n);};
+ B.add=(key,get,c)=>{B.E[key]=Object.assign({key,get,clip:null,reps:[4,8],rest:[3,6],idle:'Idle',stretch:null,st:'rest',t:.5+R()*2},c||{});return B;};
+ B.burst=(key,c,n)=>{const e=B.E[key],a=e&&e.get();if(!a||!a.userData.act)return false;work(e,a,c,n);return true;};
+ B.tick=d=>{for(const k in B.E){const e=B.E[k],a=e.get();if(!a||!a.userData.act)continue;e.t-=d;if(e.t>0)continue;
+  if(e.st=='work'){e.st='rest';K.play(a,e.idle,.35);if(e.stretch&&R()<.6)K.once(a,e.stretch,e.idle);e.t=rr(e.rest);lg(k+':rest');}
+  else if(e.clip)work(e,a,e.clip,Math.round(rr(e.reps)));else e.t=1e9;}};
+ return B;};
 /* ===================== ฉบับรวม: ส่วนเพิ่ม ===================== */
 const cm={};
 K.clothMat=k=>cm[k]||(cm[k]=new T.MeshStandardMaterial({map:K.cloth[k](),roughness:.95,side:T.DoubleSide,emissive:K.lin(0x221a12),emissiveIntensity:.5}));

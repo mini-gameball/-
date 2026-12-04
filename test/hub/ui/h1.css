@@ -22,8 +22,8 @@
 .age.sel{background:linear-gradient(rgba(47,74,102,.86),rgba(31,49,72,.92)),var(--mudmee);background-size:auto,18px;border-color:#ffe7a8;box-shadow:0 4px 0 #14202e,0 0 0 3px rgba(236,210,138,.45)}
 .age.sel:after{content:"";position:absolute;left:10px;right:10px;bottom:-9px;height:6px;background:var(--teenjok);background-size:8px;border:1px solid #3a2414;border-top:0}
 /* HUD (ผัง C + ชิ้นส่วน A) */
-.pplate{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:30px}
-.pface{width:44px;height:44px;border-radius:50%;border:2px solid var(--brass);background:center/cover}
+.pplate{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:24px;box-shadow:0 2px 0 #24140b,0 4px 8px rgba(0,0,0,.35)}
+.pface{width:36px;height:36px;border-radius:50%;border:2px solid var(--brass);background:center/cover}
 .xp{width:84px;height:6px;border-radius:3px;background:#2a180c;margin-top:3px;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}.xp i{display:block;height:100%;width:58%;border-radius:3px;background:repeating-linear-gradient(90deg,#ecd28a 0 6px,#c9a24a 6px 8px)}
 .wx{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 7px;border-radius:15px;font-size:12px;font-weight:600;background:rgba(46,28,16,.82);border:1.5px solid rgba(201,162,74,.85)}
 .wx .ic{color:var(--brassL)}.wx .rg{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:#e8d8b8;padding-left:5px;border-left:1px solid rgba(201,162,74,.45)}
@@ -73,10 +73,10 @@
 .pin,.say{left:0;top:0;will-change:transform}
 .pin.tap:active{filter:brightness(1.15)}
 .abs{position:absolute}
-.hint{left:0;right:0;bottom:calc(132px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;font-weight:600}
-.ctx{left:50%;transform:translateX(-50%);width:200px;bottom:calc(132px + env(safe-area-inset-bottom))}
-.dock{height:calc(118px + env(safe-area-inset-bottom))}
-.dockrow{bottom:calc(20px + env(safe-area-inset-bottom))}
+.hint{left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.ctx{left:50%;transform:translateX(-50%);width:150px;bottom:calc(92px + env(safe-area-inset-bottom))}
+.dock{height:calc(88px + env(safe-area-inset-bottom))}
+.dockrow{bottom:calc(10px + env(safe-area-inset-bottom))}
 #dockWrap{transition:transform .35s ease,opacity .35s}#dockWrap.tuck{transform:translateY(90px);opacity:.0}
 .cpanel{left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));padding:13px 14px 15px}
 .postcard{padding:5px 9px;font-size:10.5px;font-weight:600;transform:rotate(3deg);line-height:1.25;transition:opacity .4s}.postcard b{font-size:13px}
@@ -121,12 +121,11 @@
 /* ===================== P2: ตำแหน่ง HUD (แยกเป็นคลาสเพื่อสลับผังแนวนอน/แท็บเล็ต) + แผ่นใหม่ ===================== */
 .hplayer{left:calc(10px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top))}
 .hcoins{right:calc(10px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));gap:6px;align-items:flex-end}
-.hwx{left:50%;transform:translateX(-50%);top:calc(82px + env(safe-area-inset-top))}
-.hq{left:calc(12px + env(safe-area-inset-left));top:calc(124px + env(safe-area-inset-top))}
-.rail{top:calc(150px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
-.hback{left:calc(12px + env(safe-area-inset-left));bottom:calc(130px + env(safe-area-inset-bottom))}
+.hrow2{left:calc(10px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center}
+.wxp{left:calc(10px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top))}
+.hback{left:calc(10px + env(safe-area-inset-left));bottom:calc(86px + env(safe-area-inset-bottom))}
 #hud.hasctx .hint{opacity:0;pointer-events:none}
-.hint{padding:0 78px;text-align:center}.hint .hx{min-width:0}.hint .nw{white-space:nowrap}.hcoins .pill.dim{opacity:.6}   /* คำใบ้ตัดที่ · เท่านั้น · เหรียญยังไม่รู้ = จาง */.hback,.ctx{z-index:2}   /* ปุ่มตามบริบทกับคำใบ้อยู่ตำแหน่งเดียวกัน → โชว์ทีละอย่าง */
+.hint{padding:0 64px;text-align:center}.hint .hx{min-width:0}.hint .nw{white-space:nowrap}.hcoins .pill.dim{opacity:.6}   /* คำใบ้ตัดที่ · เท่านั้น · เหรียญยังไม่รู้ = จาง */.hback,.ctx{z-index:2}   /* ปุ่มตามบริบทกับคำใบ้อยู่ตำแหน่งเดียวกัน → โชว์ทีละอย่าง */
 /* แผ่น: เนื้อหาเลื่อนได้ · หัวแผ่นไม่ถูกตัด */
 .shead .h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbody{margin-top:2px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.sheet>.grab,.sheet>.shead{flex:none}
@@ -168,7 +167,7 @@
 /* ---------- จอกว้าง/แท็บเล็ตแนวตั้ง (≥600px): แผ่น แผงล่าง แถบล่างไม่ยืดสุดจอ ---------- */
 @media (min-width:600px){
  .sheet{margin-left:auto;margin-right:auto;width:min(600px,100%)}
- .dockrow{left:50%;right:auto;width:min(520px,100%);transform:translateX(-50%)}
+ .dockrow{left:50%;right:auto;width:min(360px,100%);transform:translateX(-50%)}
  .cpanel{margin-left:auto;margin-right:auto;max-width:540px}
  .spgrid{grid-template-columns:repeat(5,1fr)}
  .bggrid{grid-template-columns:repeat(4,1fr)}
@@ -176,21 +175,16 @@
 /* ---------- แนวนอน (จอเตี้ย ≤520px สูง): HUD เรียงใหม่ ไม่ล้น · แผ่นกว้างกลางจอเลื่อนได้ · แผงสร้างตัวละคร/แผนที่ย้ายไปขวา ---------- */
 @media (orientation:landscape) and (max-height:520px){
  .hcoins{flex-direction:row}
- .hwx{top:calc(10px + env(safe-area-inset-top))}
- .hq{top:calc(66px + env(safe-area-inset-top))}
- .rail{top:calc(52px + env(safe-area-inset-top));gap:8px}
- .rail .rbw{width:54px;gap:4px}.rail .rb{width:44px;height:44px}.rail .rb .ic{width:23px;height:23px}
- .rail .rl{font-size:10.5px}
- #hud .shade-b{height:96px!important}#hud .shade-t{height:84px!important}
- .dock{height:calc(86px + env(safe-area-inset-bottom))}
- .dockrow{left:50%;right:auto;width:min(440px,56vw);transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom))}
- .dockrow .rbw{gap:3px;width:54px}.dockrow .rb{width:44px;height:44px}.dockrow .rb .ic{width:23px;height:23px}.dockrow .rl{font-size:10.5px}
- .big{width:68px}.big .rb{width:56px;height:56px}.big .rl{font-size:11px}
+ .hrow2{top:calc(62px + env(safe-area-inset-top))}
+ .wxp{top:calc(94px + env(safe-area-inset-top))}
+ #hud .shade-b{height:70px!important}#hud .shade-t{height:64px!important}
+ .dock{height:calc(70px + env(safe-area-inset-bottom))}
+ .dockrow{left:50%;right:auto;width:min(360px,50vw);transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom))}
  #dockWrap.tuck{transform:translateY(80px)}
- .hint{bottom:calc(94px + env(safe-area-inset-bottom));font-size:12px}
- .ctx{left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;width:176px;bottom:calc(16px + env(safe-area-inset-bottom))}
+ .hint{bottom:calc(74px + env(safe-area-inset-bottom));font-size:12px}
+ .ctx{left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;width:150px;bottom:calc(14px + env(safe-area-inset-bottom))}
  #hud.hasctx .hint{opacity:1}
- .hback{bottom:calc(14px + env(safe-area-inset-bottom))}
+ .hback{bottom:calc(10px + env(safe-area-inset-bottom))}
  .sheet{max-height:94%;margin-left:auto;margin-right:auto;width:min(600px,92vw);padding-top:12px}
  .set .grab{margin:-4px auto 6px}
  #toasts{flex-direction:column;justify-content:flex-start;padding:calc(54px + env(safe-area-inset-top)) 0 0}
@@ -208,3 +202,57 @@
 .pill,.hplayer,#hudWx{font-variant-numeric:tabular-nums}
 
 .opts.q4{gap:6px}.opts.q4 .chip{font-size:13.5px;padding:0 3px;height:54px}.opts.q4 .chip small{font-size:9.5px}
+
+/* ===================== CALM (หน้าจอเรียบ · CONTRACT §19) — ปุ่ม/ป้ายใน HUD เล็กกระชับ เป้าแตะ ≥44px ===================== */
+#hud .rbw{gap:3px;width:50px}
+#hud .rb{width:44px;height:44px;border-width:2px;box-shadow:0 3px 0 #2a170c,0 5px 6px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,236,190,.45),inset 0 -3px 4px rgba(0,0,0,.35)}
+#hud .rb:before{inset:2px}
+#hud .rb .ic{width:22px;height:22px}
+#hud .rl{font-size:10px;font-weight:500;letter-spacing:0}
+#hud .rbw.press .rb{transform:translateY(3px)}
+#hud .rbw.sel .rb{box-shadow:0 3px 0 #14202e,0 0 0 2px rgba(236,210,138,.5),0 0 10px rgba(255,214,130,.6)}
+#hud .big{width:60px;margin-bottom:0}
+#hud .big .rbw{width:60px}
+#hud .big .rb{width:54px;height:54px;border-width:3px;box-shadow:0 4px 0 #2a170c,0 6px 8px rgba(0,0,0,.42),0 0 0 2px rgba(236,210,138,.3),inset 0 1px 1px rgba(255,236,190,.45),inset 0 -3px 4px rgba(0,0,0,.35)}
+#hud .big .rb .ic{width:26px;height:26px}
+#hud .big .rl{font-size:10.5px}
+#hud .pad{width:18px;height:18px;right:-5px;bottom:-4px;border-radius:6px}#hud .pad .ic{width:11px;height:11px}
+#hud .gem{width:16px;height:16px}
+/* ป้ายซ้ายบน: ชื่อ + ยายฝาก (แตะ = ภารกิจ) */
+#hud .pplate .h2{font-size:13px}
+#hud .hqst{display:flex;align-items:center;gap:4px;font-size:10.5px;line-height:1.2;color:#ecd28a}#hud .hqst b{color:#ffe7a8}
+#hud .pill{height:28px;font-size:12.5px;padding:0 10px 0 5px;box-shadow:0 2px 0 rgba(20,10,5,.7);position:relative}
+#hud .pill:after{content:"";position:absolute;inset:-8px -3px}
+/* ชิปอากาศ */
+#hud .wxc{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 6px;border-radius:13px;font-size:11.5px;font-weight:600;white-space:nowrap;background:rgba(46,28,16,.82);border:1.5px solid rgba(201,162,74,.85);font-variant-numeric:tabular-nums;max-width:calc(100vw - 20px)}
+#hud .wxc .ic{width:15px;height:15px;color:var(--brassL)}
+#hud .wxc.static{pointer-events:none}
+#hud .wxp{display:none;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:6px 11px;border-radius:12px;font-size:11px;font-weight:600;max-width:calc(100vw - 20px);background:rgba(46,28,16,.9);border:1.5px solid rgba(201,162,74,.85);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#hud .wxp.on{display:flex}
+#hud .wxp .rg{display:inline-flex;align-items:center;gap:3px;color:#e8d8b8}#hud .wxp .rg .ic{width:14px;height:14px;color:var(--brassL)}
+.tapx{position:relative}
+.tapx:after{content:"";position:absolute;inset:-9px -2px}
+/* แถวเพิ่มเติม (สมุดสะสม เพื่อน ทักทาย) เหนือแถบล่าง */
+#hud .hmi{display:none;right:50%;transform:translateX(50%);bottom:calc(88px + env(safe-area-inset-bottom));gap:10px;padding:6px 12px 5px;border-radius:14px;background:rgba(46,28,16,.9);border:1.5px solid rgba(201,162,74,.85);box-shadow:0 3px 8px rgba(0,0,0,.4);pointer-events:auto}
+#hud .hmi.on{display:flex}
+#hud.moreon .hint,#hud.moreon .ctx{opacity:0;pointer-events:none}
+@media (orientation:landscape) and (max-height:520px){#hud .hmi{bottom:calc(74px + env(safe-area-inset-bottom))}}
+/* ปุ่มบริบท "ชวนดีดลูกแก้ว" */
+#hudCtx .tkw{filter:drop-shadow(0 3px 0 #6b4c1a) drop-shadow(0 5px 5px rgba(0,0,0,.35))}
+#hudCtx .tkw.sm .tk{height:44px;font-size:13px}#hudCtx .tkw.sm .stub{flex-basis:36px}#hudCtx .tk .stub .ic{width:18px;height:18px}
+#hudCtx .tk:before{inset:4px 8px}
+/* หมุดจุด (§19.2): เหรียญไม้จิ๋ว 24px ไม่มีข้อความ · ชื่อเต็มเฉพาะตัวที่โฟกัส · ไม่มีคำรอง ไม่มีเส้นโยง */
+.pin.dot{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0;gap:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--cream);transform:none}   /* กล่องแตะ 44px · ตัวเหรียญ 24px อยู่กลาง */
+.pin.dot:after{display:none}
+.pin.dot .pc{position:relative;z-index:1;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 26%,#c79a68,#8a5a36 48%,#5a361e);border:1.5px solid var(--brass);box-shadow:0 2px 0 #24140b,0 3px 5px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,236,190,.45)}
+.pin.dot .pc .ic{width:13px;height:13px}
+.pin.dot .nm{display:none}
+.pin.dot.foc{gap:6px;padding:0 15px 0 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pin.dot.foc:after{display:block;content:"";position:absolute;left:8px;right:6px;top:8px;bottom:8px;border-radius:14px;background:linear-gradient(#6a4428,#472b18);border:1.5px solid var(--brass);box-shadow:0 2px 0 #24140b,0 4px 8px rgba(0,0,0,.4);z-index:0}
+.pin.dot.foc .nm{display:inline;position:relative;z-index:1;animation:fadein .25s ease-out}
+.pin.dot.foc .pc{width:22px;height:22px;box-shadow:none}
+.pin.dot.foc.flip{flex-direction:row-reverse;padding:0 10px 0 15px}
+.pin.dot.foc.flip:after{left:6px;right:8px}
+.pin.dot.sel .pc{background:radial-gradient(circle at 34% 26%,#fff3c8,#e8c46a 55%,#b88a30);border-color:#fff3c8;color:var(--ink);box-shadow:0 2px 0 #6b4c1a,0 0 10px rgba(255,214,130,.9)}
+.pin.dot.lock .pc{filter:saturate(.25) brightness(.85)}
+.pin.dot.sel.foc{color:var(--ink)}.pin.dot.sel.foc:after{background:linear-gradient(#f6dc94,#d9b25a);border-color:#fff3c8}

@@ -12,23 +12,35 @@ G.UIACT=G.UIACT||{};
  Object.defineProperty(G,'act',{configurable:true,enumerable:true,get(){return wrap;},set(f){base=f;}});})();
 /* ---------- หมุด: ป้ายไม้แขวน/ฟองคำพูด เกาะจุดในโลก · หลบกันเองและหลบ HUD ทุกเฟรม (≤12 หมุด) · เลื่อนเกิน 7px = มีเส้นประโยงกลับจุดจริง ---------- */
 const P=G.P={items:[],obs:[],range:[110,0],
- fill(e,it){const tx=G.tr(it.text),sb=G.tr(it.sub),wh=G.tr(it.who);e.innerHTML=it.say?'<small>'+wh+'</small>'+tx:(it.icon?ic(it.icon,16):'')+tx+(sb?'<span class="sub">'+sb+'</span>':'');},
- set(list,o){P.clear();o=o||{};P.range=o.range||[110,0];const L=$('pins');
-  P.items=list.map(it=>{const e=document.createElement('div');e.className=(it.say?'say ':'pin ')+(it.cls||'');P.fill(e,it);
-   e.style.left='0px';e.style.top='0px';if(it.act){e.dataset.act=it.act;e.classList.add('tap');}if(it.id)e.dataset.pin=it.id;L.appendChild(e);
-   const r=e.getBoundingClientRect();return Object.assign({e,w:r.width,h:r.height,x:0,y:0,dx:0,dy:0,vis:true},it);});},
+ fill(e,it){const tx=G.tr(it.text),sb=G.tr(it.sub),wh=G.tr(it.who);
+  if(P.dots&&!it.say){e.innerHTML='<span class="pc">'+ic(it.icon||'flag',13)+'</span><span class="nm">'+tx+'</span>';return;}
+  e.innerHTML=it.say?'<small>'+wh+'</small>'+tx:(it.icon?ic(it.icon,16):'')+tx+(sb?'<span class="sub">'+sb+'</span>':'');},
+ /* วัดขนาดจุด (wd/hd) และป้ายชื่อเต็ม (wl/hl) */
+ measure(p){const e=p.e,r=e.getBoundingClientRect();if(p.dot){e.classList.remove('foc');const a=e.getBoundingClientRect();p.wd=a.width||24;p.hd=a.height||24;e.classList.add('foc');const c=e.getBoundingClientRect();p.wl=c.width||p.wd;p.hl=c.height||p.hd;if(!p.foc)e.classList.remove('foc');}else if(r.width){p.w=r.width;p.h=r.height;}},
+ set(list,o){P.clear();o=o||{};P.range=o.range||[110,0];P.dots=!!o.dots;P.focus=null;const L=$('pins');
+  P.items=list.map(it=>{const e=document.createElement('div');const dot=P.dots&&!it.say;e.className=(it.say?'say ':'pin ')+(dot?'dot ':'')+(it.cls||'');P.fill(e,it);
+   e.style.left='0px';e.style.top='0px';if(it.act){e.dataset.act=dot?'pin-tap:'+it.id:it.act;e.classList.add('tap');}if(it.id)e.dataset.pin=it.id;L.appendChild(e);
+   const r=e.getBoundingClientRect();const p=Object.assign({e,w:r.width,h:r.height,x:0,y:0,dx:0,dy:0,vis:true,dot,foc:false,flip:false},it);P.measure(p);return p;});},
  /* เปลี่ยนภาษากลางฉาก: เขียนป้ายหมุดใหม่ทั้งหมด */
- relang(){P.items.forEach(p=>{P.fill(p.e,p);const r=p.e.getBoundingClientRect();if(r.width){p.w=r.width;p.h=r.height;}});},
+ relang(){P.items.forEach(p=>{P.fill(p.e,p);P.measure(p);});},
  clear(){P.items.forEach(p=>p.e.remove());P.items=[];const s=$('leaders');if(s)s.innerHTML='';},
  obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);},
+ pickFocus(vis,W,cy){const d=o=>Math.hypot(o.a[0]-W/2,o.a[1]-cy),now=performance.now();let f=null;
+  if(P.tapId&&now<P.tapUntil)f=vis.find(o=>o.id==P.tapId);
+  if(!f){let best=null;vis.forEach(o=>{if(!best||d(o)<d(best))best=o;});const cur=vis.find(o=>o.id===P.focus);f=cur&&best&&d(cur)<=d(best)+36?cur:best;}
+  P.focus=f?f.id:null;
+  P.items.forEach(o=>{if(!o.dot)return;const on=o.id===P.focus;if(on!==o._f){o._f=on;o.e.classList.toggle('foc',on);}
+   if(on){o.flip=!!o.a&&o.a[0]+o.wl-22>W-8;o.e.classList.toggle('flip',o.flip);o.w=o.wl;o.h=o.hl;o.ax=o.flip?o.w-22:22;}else{o.w=o.wd;o.h=o.hd;o.ax=o.w/2;}o.up=o.dn=o.tp=o.h/2;});},
  get(id){return P.items.find(p=>p.id==id);},
  frame(){if(!P.items.length||!K.cam)return;const W=K.W,H=K.H;if(P._ow!==W||P._oh!==H){P._ow=W;P._oh=H;P.obstacles();}   /* จอเปลี่ยนขนาด/หมุน → วัดตำแหน่ง HUD/แผ่นใหม่ (เดิมวัดตอนเปิดฉากครั้งเดียว → แนวนอนหลบของเก่า) */
   const yMin=P.range[0],yMax=H-(W>H?Math.min(P.range[1]||150,64):(P.range[1]||150));const vis=[];
+  P.items.forEach(o=>{if(!o.dot){o.ax=o.w/2;o.up=o.h+8;o.dn=0;o.tp=o.h;}else if(o.ax==null){o.w=o.wd;o.h=o.hd;o.ax=o.w/2;o.up=o.dn=o.tp=o.h/2;}});
   P.items.forEach(o=>{const a=K.proj(o.xyz[0],o.xyz[1],o.xyz[2]);o.a=a;o.vis=a[2]<1&&a[0]>-W*.6&&a[0]<W*1.6&&a[1]>-H*.5&&a[1]<H*1.2&&!o.hide;
    if(o.vis){o.x=a[0]+o.dx*.85;o.y=a[1]+o.dy*.85;vis.push(o);}});
-  const box=o=>({l:o.x-o.w/2,r:o.x+o.w/2,t:o.y-o.h-8,b:o.y});
+  if(P.dots)P.pickFocus(vis,W,(yMin+yMax)/2);
+  const box=o=>({l:o.x-o.ax,r:o.x-o.ax+o.w,t:o.y-o.up,b:o.y+o.dn});
   for(let it=0;it<14;it++){let mv=false;
-   vis.forEach(o=>{o.x=Math.min(W-6-o.w/2,Math.max(6+o.w/2,o.x));o.y=Math.min(yMax,Math.max(yMin+o.h+8,o.y));
+   vis.forEach(o=>{o.x=Math.min(W-6-(o.w-o.ax),Math.max(6+o.ax,o.x));o.y=Math.min(yMax-o.dn,Math.max(yMin+o.up,o.y));
     P.obs.forEach(b=>{const A=box(o),ox=Math.min(A.r,b.r)-Math.max(A.l,b.l)+4,oy=Math.min(A.b,b.b)-Math.max(A.t,b.t)+4;if(ox>0&&oy>0){mv=true;if(b.l>W*.5)o.x-=ox+.5;else if(b.r<W*.5)o.x+=ox+.5;else o.y+=oy+.5;}});});
    for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const A=box(vis[i]),B=box(vis[j]),ox=Math.min(A.r,B.r)-Math.max(A.l,B.l)+6,oy=Math.min(A.b,B.b)-Math.max(A.t,B.t)+6;
     if(ox>0&&oy>0){mv=true;const up=vis[i].y<vis[j].y?vis[i]:vis[j],dn=up===vis[i]?vis[j]:vis[i];if(oy<ox*1.4){up.y-=oy/2+.5;dn.y+=oy/2+.5;}else{const lf=vis[i].x<vis[j].x?vis[i]:vis[j],rt=lf===vis[i]?vis[j]:vis[i];lf.x-=ox/2+.5;rt.x+=ox/2+.5;}}}
@@ -37,17 +49,22 @@ const P=G.P={items:[],obs:[],range:[110,0],
   const hit=(A,B,m)=>Math.min(A.r,B.r)-Math.max(A.l,B.l)+m>0&&Math.min(A.b,B.b)-Math.max(A.t,B.t)+m>0;
   let bad=false;for(let i=0;i<vis.length&&!bad;i++){const A=box(vis[i]);if(P.obs.some(b=>hit(A,b,4)))bad=true;for(let j=i+1;j<vis.length&&!bad;j++)if(hit(A,box(vis[j]),6))bad=true;}
   if(bad){const ord=vis.slice().sort((a,b)=>a.a[1]-b.a[1]||String(a.id).localeCompare(String(b.id))),done=[];
-   ord.forEach(o=>{const ax=o.a[0]+0,ay=o.a[1],px=o.px,py=o.py,xl=6+o.w/2,xh=W-6-o.w/2,yl=yMin+o.h+8,yh=yMax;let best=null,bc=1e9;
-    const tryAt=(x,y,bonus)=>{x=Math.min(xh,Math.max(xl,x));y=Math.min(yh,Math.max(yl,y));const A={l:x-o.w/2,r:x+o.w/2,t:y-o.h-8,b:y};
+   ord.forEach(o=>{const ax=o.a[0]+0,ay=o.a[1],px=o.px,py=o.py,xl=6+o.ax,xh=W-6-(o.w-o.ax),yl=yMin+o.up,yh=yMax-o.dn;let best=null,bc=1e9;
+    const tryAt=(x,y,bonus)=>{x=Math.min(xh,Math.max(xl,x));y=Math.min(yh,Math.max(yl,y));const A={l:x-o.ax,r:x-o.ax+o.w,t:y-o.up,b:y+o.dn};
      if(P.obs.some(b=>hit(A,b,4))||done.some(d=>hit(A,box(d),6)))return;const c=Math.hypot(x-ax,y-ay)-bonus;if(c<bc){bc=c;best=[x,y];}};
     if(px!=null)tryAt(px,py,16);tryAt(ax,ay,0);
     for(let r=8;r<=Math.max(W,H);r+=8){const n=Math.max(12,Math.round(r/5));for(let k=0;k<n;k++){const t=k/n*6.2832;tryAt(ax+Math.cos(t)*r*1.5,ay+Math.sin(t)*r,0);}if(best&&r>Math.hypot(best[0]-ax,best[1]-ay)/1.5+8)break;}
     if(best){o.x=best[0];o.y=best[1];}done.push(o);});}
   vis.forEach(o=>{o.px=o.x;o.py=o.y;});
   let svg='';P.items.forEach(o=>{o.e.style.display=o.vis?'':'none';if(!o.vis)return;o.dx=o.x-o.a[0];o.dy=o.y-o.a[1];
-   o.e.style.transform='translate('+(o.x).toFixed(1)+'px,'+(o.y).toFixed(1)+'px) translate(-50%,-100%)';const far=Math.hypot(o.dx,o.dy)>7;o.e.classList.toggle('moved',far);
-   if(far)svg+='<path d="M'+o.x.toFixed(1)+' '+(o.y-2).toFixed(1)+' L'+o.a[0].toFixed(1)+' '+o.a[1].toFixed(1)+'" stroke="#ecd28a" stroke-width="1.6" stroke-dasharray="3 2.5" fill="none" opacity=".95"/><circle cx="'+o.a[0].toFixed(1)+'" cy="'+o.a[1].toFixed(1)+'" r="3.2" fill="#ecd28a" stroke="#3a2414" stroke-width="1.2"/>';});
+   o.e.style.transform='translate('+(o.x-o.ax).toFixed(1)+'px,'+(o.y-o.tp).toFixed(1)+'px)';const far=Math.hypot(o.dx,o.dy)>7;o.e.classList.toggle('moved',far);
+   if(far&&!P.dots)svg+='<path d="M'+o.x.toFixed(1)+' '+(o.y-2).toFixed(1)+' L'+o.a[0].toFixed(1)+' '+o.a[1].toFixed(1)+'" stroke="#ecd28a" stroke-width="1.6" stroke-dasharray="3 2.5" fill="none" opacity=".95"/><circle cx="'+o.a[0].toFixed(1)+'" cy="'+o.a[1].toFixed(1)+'" r="3.2" fill="#ecd28a" stroke="#3a2414" stroke-width="1.2"/>';});
   const s=$('leaders');if(s){s.setAttribute('viewBox','0 0 '+W+' '+H);if(s._last!==svg){s.innerHTML=svg;s._last=svg;}}}};
+/* แตะหมุดจุด: โฟกัสชื่อเต็ม · มีคำรอง = เปิดแผ่นข้อมูล (คำรอง + ปุ่มไป) · ไม่มี = ทำการกระทำเลย */
+G.UIACT['pin-tap']=id=>{const it=P.get(id);if(!it)return;P.tapId=id;P.tapUntil=performance.now()+4500;
+ if(!it.sub){G.act(it.act);return;}
+ const T=G.T;G.sheet.open('pin','<div class="row" style="gap:12px;margin-top:6px"><div class="swatch">'+ic(it.icon||'flag',30)+'</div><div class="t" style="flex:1;font-size:14px;line-height:1.45">'+G.tr(it.sub)+'</div></div><div style="margin-top:16px">'+tk(T('pin.go'),'train','',null,'pin-go:'+it.act)+'</div>',{title:it.text,icon:it.icon});};
+G.UIACT['pin-go']=arg=>{G.sheet.close();G.act(arg);};
 /* ---------- toast ---------- ถ้ามีแผ่นเปิดอยู่ ไม่ขึ้นทับหัวแผ่น: เก็บคิวไว้แล้วค่อยขึ้นหลังปิดแผ่น ---------- */
 const TQ=[];
 const showToast=(html,ms,icon)=>{const t=$('toasts'),e=document.createElement('div');e.className='toast h1t';e._d=[html,ms,icon];e.innerHTML=(icon?ic(icon,20):'')+'<div>'+html+'</div>';t.appendChild(e);

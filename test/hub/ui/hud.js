@@ -8,24 +8,38 @@
 const G=window.G;const $=id=>document.getElementById(id);
 const IMG=b=>'img/face_'+b+'.png';
 const H=G.HUD={mode:'none',wx:'',hintRaw:'',
- show(mode){H.mode=mode;const el=$('hud');if(mode=='none'){el.innerHTML='';el.classList.remove('hasctx');H.hintRaw='';G.P.obstacles();return;}
+ show(mode){H.mode=mode;const keepM=H._mOn&&mode!='none',keepW=H._wOn&&mode!='none';if(mode=='none'){H.more(false);H.wxOpen(false);}const el=$('hud');if(mode=='none'){el.innerHTML='';el.classList.remove('hasctx');H.hintRaw='';G.P.obstacles();return;}
   const T=G.T,p=G.S.hub().profile,b=p.b||'kla',name=G.acct.existing().name||p.name||T('hud.newPlayer');
   const coins=G.acct.coins==null?'–':G.acct.coins.toLocaleString('th-TH');
   const child=G.acct.safety().child,q=H.quests(),qd=q.filter(x=>x.done).length;
-  el.innerHTML='<div class="shade-t" style="height:150px"></div><div class="shade-b" style="height:170px"></div>'+
-   '<div class="abs row obs hplayer"><div class="plate pplate"><div class="pface" style="background-image:url('+IMG(b)+')"></div><div><div class="h2" style="line-height:1.1" id="hudName"></div><div class="t" style="font-size:10.5px;line-height:1.2">'+T('hud.rank')+'</div><div class="xp"><i style="width:12%"></i></div></div></div></div>'+
+  el.innerHTML='<div class="shade-t" style="height:96px"></div><div class="shade-b" style="height:96px"></div>'+
+   '<div class="abs row obs hplayer"><div class="plate pplate tapx" data-act="quests"><div class="pface" style="background-image:url('+IMG(b)+')"></div><div><div class="h2" style="line-height:1.1" id="hudName"></div><div class="t hqst">'+ic('slate',12)+T('hud.yai')+' <b>'+qd+'/'+q.length+'</b></div></div></div></div>'+
    '<div class="abs col obs hcoins">'+(G.H2UI?G.H2UI.hudCoins():'<div class="pill'+(G.acct.coins==null?' dim':'')+'" id="hudCoinP" title="'+T('hud.coinTip')+'">'+ic('coin',18)+'<span id="hudCoin">'+coins+'</span></div>')+'</div>'+   /* H2-U: สองสกุล (เหรียญหลัก + เหรียญลูกแก้ว) แตะ = หน้าต่างแลก · สวิตช์ money ปิด = ป้ายเดียวเหมือนเดิม */   /* ตรวจ H1 ข7: ช่องลูกแก้ว "–" ถาวรออก (ยังไม่มีข้อมูลใน H1) · เหรียญยังไม่รู้ = จาง */
-   '<div class="abs obs hwx" id="hudWx">'+G.tr(H.wx)+'</div>'+
-   '<div class="abs obs hq"><div class="fold tapx" data-act="quests">'+ic('slate',17)+T('hud.yai')+' <b>'+qd+'/'+q.length+'</b></div></div>'+
-   '<div class="rail obs">'+rb('slate',T('hud.quests'),'',q.length-qd>0?"<i class='badge'>"+(q.length-qd)+'</i>':'','','quests')+rb('book',T('hud.stamps'),'','','','stamps')+rb('kids',T('hud.friends'),'',child?'<i class="pad">'+ic('lock',13)+'</i>':'','','friends')+'</div>'+
+   '<div class="abs hrow2 hq"><div class="wxc tapx obs" id="hudWx" data-act="wx-toggle"></div></div>'+
+   '<div class="abs obs wxp" id="hudWxP"></div>'+
    (mode=='walk'||mode=='village'?'<div class="abs obs hback">'+rb('back',mode=='village'?T('hud.bus'):T('hud.up'),'','','',mode=='village'?'village-exit':'hub-up')+'</div>':'')+
    '<div class="abs hint ol" id="hudHint"></div>'+
    '<div class="abs ctx" id="hudCtx"></div>'+
-   '<div id="dockWrap"><div class="dock"></div><div class="dockrow obs">'+rb('wave',T('hud.wave'),'','','','wave')+rb('basket',T('hud.bag'),'','','','bag')+'<div class="big">'+rb('ticket',T('hud.map'),'','','','map')+'</div>'+rb('shirt',T('hud.dress'),'','','','dress')+rb('bell',T('hud.settings'),'','','','settings')+'</div></div>';
-  $('hudName').textContent=name;H.hint(H.hintRaw);requestAnimationFrame(()=>G.P.obstacles());},
+   '<div class="abs obs hmi" id="hudMore">'+rb('book',T('hud.stamps'),'','','','stamps')+rb('kids',T('hud.friends'),'',child?'<i class="pad">'+ic('lock',13)+'</i>':'','','friends')+rb('wave',T('hud.wave'),'','','','wave')+'</div>'+
+   '<div id="dockWrap"><div class="dock"></div><div class="dockrow obs">'+rb('basket',T('hud.bag'),'','','','bag')+rb('shirt',T('hud.dress'),'','','','dress')+'<div class="big">'+rb('ticket',T('hud.map'),'','','','map')+'</div>'+rb('bell',T('hud.settings'),'','','','settings')+rb('more',T('hud.more'),'','','','hmore')+'</div></div>';
+  $('hudName').textContent=name;H.hint(H.hintRaw);H.wxBuild();if(keepM){H._mOn=false;clearTimeout(H._mT);H.more(true);}if(keepW){H._wOn=false;clearTimeout(H._wxT);H.wxOpen(true);}requestAnimationFrame(()=>G.P.obstacles());},
  /* คำใบ้: ตัดบรรทัดเฉพาะที่ " · " (แต่ละช่วงไม่ตัดกลางคำ เช่น "เดิน" ไม่ตกบรรทัดเดียว — ตรวจ H1 ข7) */
  hint(t){H.hintRaw=t||'';const e=$('hudHint');if(e)e.innerHTML=t?ic('hand',20)+'<span class="hx">'+((p=>p.length>1?p.map(x=>'<span class="nw">'+x+'</span>').join(' · '):p[0])(G.tr(t).split(' · ')))+'</span>':'';},
- weather(html){H.wx=html;const e=$('hudWx');if(e)e.innerHTML=G.tr(html);},
+ weather(html){H.wx=html;H.wxBuild();},
+ /* ชิปอากาศชิปเดียว (§19.3): เวลา/ชื่อที่ + ไอคอนอากาศของภาคที่อยู่ · แตะ = ขยายดูครบ ปิดเอง 4 วิ */
+ wxBuild(){const e=$('hudWx'),pn=$('hudWxP');if(!e)return;const d=document.createElement('div');d.innerHTML=G.tr(H.wx||'');const w=d.querySelector('.wx');
+  if(!w){e.innerHTML='';e.style.display='none';if(pn)pn.innerHTML='';return;}e.style.display='';
+  const svgs=[...w.children].filter(x=>x.tagName=='svg'),rgs=[...w.querySelectorAll(':scope > .rg')];
+  const txt=[...w.childNodes].filter(n=>n.nodeType==3).map(n=>n.textContent).join('').trim(),parts=txt.split(' · '),head=(parts[0]||'').trim(),extra=parts.slice(1).join(' · ').trim();
+  const z=G.SC&&G.SC.hub&&G.SC.hub.zone,zi=z&&rgs.find(r=>r.dataset.z==z),ico=zi?zi.querySelector('svg'):null;
+  e.innerHTML=(svgs[0]?svgs[0].outerHTML:'')+(head?'<span>'+head+'</span>':'')+(ico?ico.outerHTML:'');
+  e.classList.toggle('static',!rgs.length&&!extra);e.dataset.act=(rgs.length||extra)?'wx-toggle':'';
+  pn.innerHTML=(extra?'<span class="rg ex">'+extra+'</span>':'')+rgs.map(r=>r.outerHTML).join('');},
+ wxOpen(on){const pn=$('hudWxP');clearTimeout(H._wxT);if(!pn)return;H._wOn=on==null?!pn.classList.contains('on'):on;pn.classList.toggle('on',H._wOn);
+  if(pn.classList.contains('on')){H._wxT=setTimeout(()=>H.wxOpen(false),H.wxMs||4000);}requestAnimationFrame(()=>G.P.obstacles());},
+ /* ปุ่ม "เพิ่มเติม" กางแถวสมุดสะสม/เพื่อน/ทักทาย เหนือแถบล่าง · ปิดเอง 5 วิ */
+ more(on){const m=$('hudMore'),h=document.getElementById('hud');clearTimeout(H._mT);if(!m)return;const o=on==null?!m.classList.contains('on'):on;H._mOn=o;m.classList.toggle('on',o);if(h)h.classList.toggle('moreon',o);
+  const b=document.querySelector('#hud [data-act=hmore]');if(b)b.classList.toggle('sel',o);if(o)H._mT=setTimeout(()=>H.more(false),H.moreMs||5000);requestAnimationFrame(()=>G.P.obstacles());},
  coins(){if(G.H2UI&&G.money&&G.money.bal){G.H2UI.hudCoinsUpdate();return;}const e=$('hudCoin');if(e)e.textContent=G.acct.coins==null?'–':G.acct.coins.toLocaleString('th-TH');const p=$('hudCoinP');if(p)p.classList.toggle('dim',G.acct.coins==null);},
  ctx(b){const e=$('hudCtx');if(!e)return;const k=b?b.act:'';if(e.dataset.k===k&&e.dataset.l===G.lang())return;e.dataset.k=k;e.dataset.l=G.lang();$('hud').classList.toggle('hasctx',!!b);e.innerHTML=b?tk(G.tr(b.text),b.icon,'sm',G.tr(b.no||''),b.act):'';requestAnimationFrame(()=>G.P.obstacles());},
  dock(show){const e=$('dockWrap');if(e)e.classList.toggle('tuck',!show);},
@@ -33,5 +47,8 @@ const H=G.HUD={mode:'none',wx:'',hintRaw:'',
  quests(){const d=G.S.hub().quests;return [{k:'ticket'},{k:'yai'},{k:'marble'}].map(x=>Object.assign(x,{t:G.T('q.'+x.k),h:G.T('q.'+x.k+'H'),done:!!d[x.k]}));},
  questDone(k){let n=false;G.S.patchHub(h=>{if(!h.quests[k]){h.quests[k]=Date.now();n=true;}});if(n){const q=H.quests().find(x=>x.k==k);G.toast(G.T('hud.qdone',{t:q.t}),2600,'check');G.A.sfx('sfx_bell');if(H.mode!='none')H.show(H.mode);}}};
 /* เปลี่ยนภาษากลางฉาก: HUD · หมุด · ป้ายปุ่มตามบริบท เขียนใหม่ (หน้าจอเต็มของฉาก เช่น แผนที่/สร้างตัวละคร จะเปลี่ยนตอนเข้าครั้งหน้า) */
+G.UIACT=G.UIACT||{};G.UIACT['wx-toggle']=()=>H.wxOpen();G.UIACT['hmore']=()=>H.more();
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hudMore,[data-act=hmore]'))H.more(false);if(!e.target.closest('#hudWx,#hudWxP'))H.wxOpen(false);});
+document.addEventListener('pointerup',e=>{if(e.target.closest('#hudMore [data-act]'))setTimeout(()=>H.more(false),220);});
 document.addEventListener('h1-lang',()=>{if(H.mode!='none')H.show(H.mode);G.P.relang();});
 })();

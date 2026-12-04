@@ -62,6 +62,7 @@ Object.assign(I,{
  gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2-4-6-3-5-1 0 1 2 1 5 1zM12 9c2-4 6-3 5-1 0 1-2 1-5 1z"/>',
  chest:'<path d="M4 11a8 6 0 0 1 16 0z"/><rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M4 15h16"/><rect x="10.5" y="13.5" width="3" height="3.4" rx=".6"/>',
  swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
  up:'<path d="M12 19V5M6 11l6-6 6 6"/>'});
 window.ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||26)+'" height="'+(s||26)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+I[n]+'</svg>';
 window.ICONS=I;
