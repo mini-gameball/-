@@ -1,5 +1,5 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const VERSION = '5.27.0';
+const VERSION = '5.27.1';
 // ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
 //   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
 const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
@@ -36,7 +36,11 @@ self.addEventListener('install', e => {
     // ร31-ข1: './' (start_url / เปิดจากโฮม) ใช้หน้าเดียวกับ index.html ที่ตรวจรุ่นแล้ว — ไม่ดึง './' แยก (กัน CDN ส่งหน้าเก่ามา)
     await c.put('./', page.clone());
     await c.put('./index.html', page);
-    await Promise.allSettled(ASSETS.filter(u => u !== './index.html' && u !== './').map(u => c.add(new Request(u, { cache: 'reload' }))));
+    // v5.27.1 (FIX527): ไฟล์ที่มีเลขรุ่นใน URL (three@0.128.0 บน CDN · ไม่เปลี่ยนตลอดไป) คัดจากแคชรุ่นก่อน ไม่ดาวน์โหลดซ้ำ ~650KB → ติดตั้งเสร็จเร็วขึ้น = เห็นหน้าเก่าสั้นลง
+    await Promise.allSettled(ASSETS.filter(u => u !== './index.html' && u !== './').map(async u => {
+      if (/@\d+\.\d+\.\d+\//.test(u)) { const old = await caches.match(u); if (old && old.ok) return c.put(u, old); }
+      return c.add(new Request(u, { cache: 'reload' }));
+    }));
     if (upgrading) await c.put(UPG, new Response('1')); else await c.delete(UPG);
     await self.skipWaiting();
   })());
@@ -56,8 +60,16 @@ self.addEventListener('activate', e => {
     await self.clients.claim();
     if (!upgrade) return;
     const list = await self.clients.matchAll({ type: 'window' });
+    // v5.27.1 (FIX527): ถามหน้าก่อน — หน้า 5.27.1+ (มีประตูอัปเดต upd_gate) ตอบ "จัดการเอง" ภายใน 700 มส. → หน้ารีโหลดเองตอนว่าง (ไม่ใช่กลางแมตช์ · มีแผ่นโหลดแทนหน้าเก่า)
+    //   หน้าที่ไม่ตอบ (รุ่นก่อน 5.27.1 / กำลังโหลดหนัก) = รีโหลดให้แบบเดิม (U1) · รอสั้นๆ ได้: หน้าที่รีโหลดเองรอ activate จบก่อนเท่านั้น ไม่ค้าง
+    const ask = c => new Promise(res => {
+      let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+      try { const ch = new MessageChannel(); ch.port1.onmessage = ev => fin(!!(ev.data && ev.data.handled)); c.postMessage({ type: 'mgb-upgrade', ver: VERSION }, [ch.port2]); } catch (err) { fin(false); }
+      setTimeout(() => fin(false), 700);
+    });
+    const handled = await Promise.all(list.map(ask));
     // ห้าม await การ navigate ใน waitUntil: คำขอโหลดหน้าใหม่ต้องผ่าน fetch ของ SW ตัวนี้ ซึ่งรอให้ activate จบก่อน = ค้างตาย (deadlock)
-    list.forEach(c => { try { c.navigate(c.url).catch(() => { }); } catch (err) { } });
+    list.forEach((c, i) => { if (handled[i]) return; try { c.navigate(c.url).catch(() => { }); } catch (err) { } });
   })());
 });
 self.addEventListener('message', e => {
