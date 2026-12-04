@@ -256,3 +256,21 @@
 .pin.dot.sel .pc{background:radial-gradient(circle at 34% 26%,#fff3c8,#e8c46a 55%,#b88a30);border-color:#fff3c8;color:var(--ink);box-shadow:0 2px 0 #6b4c1a,0 0 10px rgba(255,214,130,.9)}
 .pin.dot.lock .pc{filter:saturate(.25) brightness(.85)}
 .pin.dot.sel.foc{color:var(--ink)}.pin.dot.sel.foc:after{background:linear-gradient(#f6dc94,#d9b25a);border-color:#fff3c8}
+/* ===================== เจ้าของ 5 ธ.ค. 04:04 — มือถือ: ปุ่มแถบล่างเล็กลง 20% · เมนู "เพิ่มเติม" = ไอคอนล้วน เรียงแนวตั้งชิดขอบขวา (ไม่มีกรอบ/พื้น/ป้าย) ===================== */
+@media (max-width:599px),(orientation:landscape) and (max-height:520px){
+ #hud .dockrow .rbw{width:40px;gap:2px}
+ #hud .dockrow .rbw:after{content:"";position:absolute;inset:-4px -3px}          /* เป้าแตะยัง ≥44px */
+ #hud .dockrow .rb{width:35px;height:35px}
+ #hud .dockrow .rb .ic{width:18px;height:18px}
+ #hud .dockrow .big,#hud .dockrow .big .rbw{width:48px}
+ #hud .dockrow .big .rb{width:43px;height:43px}
+ #hud .dockrow .big .rb .ic{width:21px;height:21px}
+ #hud .dockrow .rl{font-size:9px}
+ #hud .dockrow .big .rl{font-size:9.5px}
+ .dock{height:calc(74px + env(safe-area-inset-bottom))}
+}
+#hud .hmi{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;bottom:calc(78px + env(safe-area-inset-bottom));flex-direction:column;align-items:center;gap:8px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#hud .hmi .rbw{width:44px;gap:0;padding:2px 0}
+#hud .hmi .rl{display:none}
+@media (max-width:599px),(orientation:landscape) and (max-height:520px){#hud .hmi .rb{width:35px;height:35px}#hud .hmi .rb .ic{width:18px;height:18px}}
+@media (orientation:landscape) and (max-height:520px){#hud .hmi{bottom:calc(62px + env(safe-area-inset-bottom))}}
