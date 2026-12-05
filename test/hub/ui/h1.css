@@ -274,3 +274,13 @@
 #hud .hmi .rl{display:none}
 @media (max-width:599px),(orientation:landscape) and (max-height:520px){#hud .hmi .rb{width:35px;height:35px}#hud .hmi .rb .ic{width:18px;height:18px}}
 @media (orientation:landscape) and (max-height:520px){#hud .hmi{bottom:calc(62px + env(safe-area-inset-bottom))}}
+
+/* ===================== CAM3 (เจ้าของ 5 ธ.ค. 09:07) — ปุ่มสลับมุมกล้อง (เหนือปุ่มกลับ ซ้ายล่าง) + จุดบอกคันบังคับตอนลากเดิน ===================== */
+.hcam{left:calc(10px + env(safe-area-inset-left));bottom:calc(152px + env(safe-area-inset-bottom));z-index:2}
+#hud .hcam .rbw{width:44px;gap:2px}
+#hud .hcam .rl{font-size:10px;white-space:nowrap}
+@media (max-width:599px),(orientation:landscape) and (max-height:520px){#hud .hcam .rb{width:35px;height:35px}#hud .hcam .rb .ic{width:18px;height:18px}#hud .hcam .rbw:after{content:"";position:absolute;inset:-5px -1px}#hud .hcam .rl{font-size:9px}}
+.hcam.m-farm{bottom:calc(172px + env(safe-area-inset-bottom))}   /* ทุ่ง/สวน: ปุ่มกลับของฉาก (#screen) ใหญ่กว่าปุ่มกลับของ HUD */
+@media (orientation:landscape) and (max-height:520px){.hcam{bottom:calc(72px + env(safe-area-inset-bottom))}.hcam.m-farm{bottom:calc(96px + env(safe-area-inset-bottom))}}
+#c3stick{position:absolute;left:0;top:0;display:none;border-radius:50%;border:1.5px solid rgba(255,236,190,.42);background:rgba(46,28,16,.14);pointer-events:none;z-index:1}
+#c3stick i{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(236,210,138,.5);border:1.5px solid rgba(58,36,20,.55)}

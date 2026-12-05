@@ -18,11 +18,12 @@ const H=G.HUD={mode:'none',wx:'',hintRaw:'',
    '<div class="abs hrow2 hq"><div class="wxc tapx obs" id="hudWx" data-act="wx-toggle"></div></div>'+
    '<div class="abs obs wxp" id="hudWxP"></div>'+
    (mode=='walk'||mode=='village'?'<div class="abs obs hback">'+rb('back',mode=='village'?T('hud.bus'):T('hud.up'),'','','',mode=='village'?'village-exit':'hub-up')+'</div>':'')+
+   (window.K&&K.CAM3&&(mode=='walk'||mode=='village'||mode=='farm')?'<div class="abs obs hcam m-'+mode+'" id="hudCam">'+rb('cam',T('cam3.'+K.CAM3.mode),'','','','cam3')+'</div>':'')+   /* CAM3: ปุ่มสลับมุมกล้อง มุมสูง → หลังไหล่ → สายตา (เฉพาะฉากที่เดิน) */
    '<div class="abs hint ol" id="hudHint"></div>'+
    '<div class="abs ctx" id="hudCtx"></div>'+
    '<div class="abs obs hmi" id="hudMore">'+rb('book',T('hud.stamps'),'','','','stamps')+rb('kids',T('hud.friends'),'',child?'<i class="pad">'+ic('lock',13)+'</i>':'','','friends')+rb('wave',T('hud.wave'),'','','','wave')+'</div>'+
    '<div id="dockWrap"><div class="dock"></div><div class="dockrow obs">'+rb('basket',T('hud.bag'),'','','','bag')+rb('shirt',T('hud.dress'),'','','','dress')+'<div class="big">'+rb('ticket',T('hud.map'),'','','','map')+'</div>'+rb('bell',T('hud.settings'),'','','','settings')+rb('more',T('hud.more'),'','','','hmore')+'</div></div>';
-  $('hudName').textContent=name;H.hint(H.hintRaw);H.wxBuild();if(keepM){H._mOn=false;clearTimeout(H._mT);H.more(true);}if(keepW){H._wOn=false;clearTimeout(H._wxT);H.wxOpen(true);}requestAnimationFrame(()=>G.P.obstacles());},
+  $('hudName').textContent=name;H.cam();H.hint(H.hintRaw);H.wxBuild();if(keepM){H._mOn=false;clearTimeout(H._mT);H.more(true);}if(keepW){H._wOn=false;clearTimeout(H._wxT);H.wxOpen(true);}requestAnimationFrame(()=>G.P.obstacles());},
  /* คำใบ้: ตัดบรรทัดเฉพาะที่ " · " (แต่ละช่วงไม่ตัดกลางคำ เช่น "เดิน" ไม่ตกบรรทัดเดียว — ตรวจ H1 ข7) */
  hint(t){H.hintRaw=t||'';const e=$('hudHint');if(e)e.innerHTML=t?ic('hand',20)+'<span class="hx">'+((p=>p.length>1?p.map(x=>'<span class="nw">'+x+'</span>').join(' · '):p[0])(G.tr(t).split(' · ')))+'</span>':'';},
  weather(html){H.wx=html;H.wxBuild();},
@@ -42,6 +43,8 @@ const H=G.HUD={mode:'none',wx:'',hintRaw:'',
   const b=document.querySelector('#hud [data-act=hmore]');if(b)b.classList.toggle('sel',o);if(o)H._mT=setTimeout(()=>H.more(false),H.moreMs||5000);requestAnimationFrame(()=>G.P.obstacles());},
  coins(){if(G.H2UI&&G.money&&G.money.bal){G.H2UI.hudCoinsUpdate();return;}const e=$('hudCoin');if(e)e.textContent=G.acct.coins==null?'–':G.acct.coins.toLocaleString('th-TH');const p=$('hudCoinP');if(p)p.classList.toggle('dim',G.acct.coins==null);},
  ctx(b){const e=$('hudCtx');if(!e)return;const k=b?b.act:'';if(e.dataset.k===k&&e.dataset.l===G.lang())return;e.dataset.k=k;e.dataset.l=G.lang();$('hud').classList.toggle('hasctx',!!b);e.innerHTML=b?tk(G.tr(b.text),b.icon,'sm',G.tr(b.no||''),b.act):'';requestAnimationFrame(()=>G.P.obstacles());},
+ /* CAM3: ป้ายใต้ปุ่มสลับมุม = ชื่อมุมปัจจุบัน */
+ cam(){const e=$('hudCam');if(!e||!window.K||!K.CAM3)return;const l=e.querySelector('.rl'),b=e.querySelector('.rb');if(l)l.textContent=G.T('cam3.'+K.CAM3.mode);if(b)b.setAttribute('aria-label',G.T('cam3.aria'));},
  dock(show){const e=$('dockWrap');if(e)e.classList.toggle('tuck',!show);},
  /* ภารกิจ "ยายฝากไว้วันนี้" — H1 เป็นภารกิจนำทางในเครื่อง (ไม่มีรางวัล) · รางวัลจริงต้องออกจากเซิร์ฟเวอร์ (H2) */
  quests(){const d=G.S.hub().quests;return [{k:'ticket'},{k:'yai'},{k:'marble'}].map(x=>Object.assign(x,{t:G.T('q.'+x.k),h:G.T('q.'+x.k+'H'),done:!!d[x.k]}));},

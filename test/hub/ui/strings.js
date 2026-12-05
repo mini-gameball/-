@@ -50,6 +50,8 @@ var D={
  'hud.yai':['ยายฝาก','Grandma’s errands'],
  'hud.quests':['ภารกิจ','Errands'],'hud.stamps':['สมุดสะสม','Stamps'],'hud.friends':['เพื่อน','Friends'],
  'hud.more':['เพิ่มเติม','More'],'pin.go':['ไปที่นี่','Go there'],
+ 'cam3.top':['มุมสูง','Top view'],'cam3.tps':['หลังไหล่','Shoulder'],'cam3.fps':['สายตา','Eye view'],'cam3.aria':['สลับมุมกล้อง','Switch camera view'],
+ 'cam3.hint':['ลากเพื่อเดิน · ลากซ้ายขวาเพื่อเลี้ยว','Drag to walk · drag left or right to turn'],
  'hud.up':['ภาพรวม','Overview'],'hud.bus':['ป้ายรถ','Bus stop'],
  'hud.wave':['ทักทาย','Wave'],'hud.bag':['กระติบ','Basket'],'hud.map':['แผนที่','Map'],'hud.dress':['แต่งตัว','Dress up'],'hud.settings':['ตั้งค่า','Settings'],
  'hud.qdone':['<b>ยายฝาก</b> · {t} เสร็จแล้ว','<b>Errand done</b> · {t}'],

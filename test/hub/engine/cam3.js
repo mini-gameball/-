@@ -1,0 +1,137 @@
+/* มุมกล้อง 3 แบบตอนเดิน + ลากนิ้วเดียวเดิน (ทีม CAM3 · 5 ธ.ค. 2026 · เจ้าของสั่ง 09:07 "อยากเข้าไปวิ่งเล่นอยู่ในแผนที่") — K.CAM3
+   โหลด: ฉากที่ผู้เล่นเดิน (hub.js village.js farm.js) เรียก G.L.script('engine/cam3.js') คู่กับ collide.js · ไม่อยู่ในโหลดแรก · ฉากเปิด/สร้างตัวละครไม่ใช้
+   มุม (จำใน localStorage คีย์ hub.cam): top = มุมสูงเดิมของฉาก (ไฟล์นี้ไม่แตะกล้องเลย) · tps = หลังตัวละครระดับไหล่ · fps = สายตาตัวละคร (ซ่อนตัวผู้เล่น)
+   ฉากเรียกทุกเฟรม "หลัง" ตั้งกล้องมุมสูงของตัวเอง:  K.CAM3.frame({st,p,nav,agent,rd,active,stopWalk,onStop,cut,fov}) → true = ไฟล์นี้คุมกล้องเฟรมนี้
+   ลาก (tps/fps):  K.CAM3.drag(dx,dy,phase,e) → true = รับไว้แล้ว (ฉากไม่ต้องหมุน/เลื่อนกล้องเดิม)
+     ลากขึ้น = เดินหน้า (ลากไกล = วิ่ง) · ซ้าย/ขวา = เลี้ยว (ทั้งตัว §18) · ปล่อย = หยุด · ลากลง = ถอยหลังช้าๆ (กล้องไม่เหวี่ยงกลับ 180° = ไม่เวียนหัว)
+     เดินผ่าน N.move ของ K.NAV = ชนสิ่งกีดขวาง/ขอบโลก/น้ำ เหมือนการเดินด้วยการแตะ · แตะพื้น/แตะป้าย = ระบบเดิม (A*) กล้องหมุนตามตัวเอง
+   กล้องไม่ทะลุ: เส้นจากไหล่ → กล้อง ตรวจกับรูปทรงชน 2D ของ K.NAV (ข้ามของเล็กกว่า .35 ม. เช่น เสา) → ดึงกล้องเข้าหาตัวทันที ถอยออกช้าๆ · ชิดมาก = ซ่อนตัวผู้เล่น
+     fps: กล้องอยู่กลางวงชนของตัวละคร (รัศมี .2) + near .1 → ไม่มองทะลุผนัง
+   นุ่ม: ความเร็ว/อัตราเลี้ยวหน่วง · กล้องตามแบบ lerp (rd) · สลับมุม/เข้า-ออก = ผสมท่ากล้อง .5 วิ · fps ส่ายหัวขึ้นลง ≤ 1.2 ซม. ไม่เอียง (prefers-reduced-motion = ไม่ส่าย)
+   ข้อความ: ui/strings.js คีย์ cam3.* · ปุ่ม: ui/hud.js (.hcam · data-act="cam3") */
+(function(){
+'use strict';
+if(!window.K||K.CAM3)return;
+const T=THREE,G=window.G,KEY='hub.cam',MODES=['top','tps','fps'];
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
+/* ค่าจูน: back/side/up = ตำแหน่งกล้องจากจุดไหล่ · look = จุดมอง (หน้า, สูงจากไหล่) · ค่าคู่ = [จอแนวตั้ง, จอแนวนอน] (แนวนอนถอย/ก้มมากกว่า ให้เท้าพ้นแถบปุ่มล่าง) */
+const CFG={tps:{back:[3.9,4.6],side:.5,up:[.7,.85],ahead:5,lookUp:[-.45,-1.28],fov:[64,52],kYaw:[6.5,3.2],kPos:9},
+ fps:{eye:.875,ahead:4,lookUp:-.3,fov:[70,54],kYaw:[14,5],bob:.012},
+ walk:2.3,run:3.9,back:1.1,turn:2.3,dead:.13,blend:.5,near:.1,rc:.16};
+const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
+ load(){let m=null;try{m=G.S.raw(KEY);}catch(e){}C.mode=MODES.indexOf(m)>=0?m:'top';return C.mode;},
+ on(){return C.mode!=='top';},
+ live(){return !!(C.R&&!C.R.out);},
+ set(m){if(MODES.indexOf(m)<0)return C.mode;C.mode=m;try{G.S.raw(KEY,m);}catch(e){}C.J.on=false;if(G.HUD&&G.HUD.cam)G.HUD.cam();if(C.topHint!=null)C.hint(C.topHint);return m;},
+ cycle(){return C.set(MODES[(MODES.indexOf(C.mode)+1)%MODES.length]);},
+ /* คำแนะนำล่างตามมุม: ฉากส่งข้อความของมุมสูงมา · tps/fps ใช้ cam3.hint */
+ hint(top){C.topHint=top;G.HUD.hint(C.on()?G.T('cam3.hint'):top);},
+ /* ---------- ลาก = คันบังคับเสมือน (จุดเริ่ม = จุดที่วางนิ้ว) ---------- */
+ drag(dx,dy,ph,e){const J=C.J;if(!C.live()){J.on=false;stick(false);return false;}
+  if(ph==='start'){J.on=true;J.x=0;J.y=0;}else if(ph==='move'&&J.on){J.x+=dx;J.y+=dy;if(e&&e.clientX!=null)stick(true,e.clientX-J.x,e.clientY-J.y,J.x,J.y);}else if(ph==='end'){J.on=false;stick(false);}
+  return true;},
+ /* ปล่อยกล้องทันที (ฉากจะเคลื่อนกล้องเอง/ออกจากฉาก) → คืน near/การมองเห็นตัวผู้เล่น · คืนจุดที่กล้องกำลังมอง (ให้ฉากเริ่ม tween ต่อเนื่อง) */
+ drop(){const R=C.R;C.R=null;C.J.on=false;stick(false);if(!R)return null;restore(R);const cam=R.st&&R.st.cam;if(!cam)return null;const d=new T.Vector3();cam.getWorldDirection(d);return cam.position.clone().addScaledVector(d,8);},
+ /* ---------- ต่อเฟรม ---------- */
+ frame(o){let R=C.R;const st=o.st,p=o.p,want=C.mode!=='top'&&o.active!==false&&!!p&&!!st&&!!st.scene;
+  if(R&&R.st!==st){C.drop();R=null;}
+  if(!want){if(!R)return false;if(!R.out)outStart(R,o);return outStep(R,o);}
+  if(G.app&&G.app.busy)C.J.on=false;
+  if(!R||R.out||R.mode!==C.mode)R=attach(R,o);
+  drive(R,o);pose(R,o);return true;}};
+/* ---------- จุดบอกคันบังคับ (DOM เล็ก ไม่รับการแตะ · เห็นเฉพาะตอนลาก) ---------- */
+let SE=null;
+function stick(on,ox,oy,jx,jy){if(!on){if(SE)SE.style.display='none';return;}
+ if(!SE){const u=document.getElementById('ui');if(!u)return;SE=document.createElement('div');SE.id='c3stick';SE.innerHTML='<i></i>';u.appendChild(SE);}
+ const r=jr(),L=Math.hypot(jx,jy)||1,k=Math.min(1,r/L);SE.style.display='block';SE.style.transform='translate('+(ox-r).toFixed(0)+'px,'+(oy-r).toFixed(0)+'px)';SE.style.width=SE.style.height=(r*2).toFixed(0)+'px';
+ SE.firstChild.style.transform='translate('+(jx*k).toFixed(0)+'px,'+(jy*k).toFixed(0)+'px)';}
+const jr=()=>clamp(Math.min(K.W,K.H)*.2,60,104);
+/* มุมต่ำ = หมุดมากองกลางจอตรงที่นิ้วลาก → เริ่มลากบนหมุดก็เดินได้ (ลากเกิน 8px = ลากเดิน ไม่นับเป็นแตะหมุด · แตะเฉยๆ = หมุดทำงานเหมือนเดิม) */
+function pinDrag(){const L=document.getElementById('pins');if(!L||L._c3)return;L._c3=1;let d=null,no=0;
+ L.addEventListener('pointerdown',e=>{if(!C.live()||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false};});
+ window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;C.drag(0,0,'start',e);}
+  if(d.drag){C.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
+ const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.drag){C.drag(0,0,'end',e);no=performance.now();}d=null;};
+ window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ L.addEventListener('click',e=>{if(performance.now()-no<400){e.stopPropagation();e.preventDefault();}},true);}
+/* ---------- เข้า/ออก ---------- */
+const TQ=new T.Quaternion();
+function restore(R){const st=R.st,cam=st&&st.cam;if(R.p){R.p.visible=true;tsReset(R.p);}if(cam&&R.near0!=null&&cam.near!==R.near0){cam.near=R.near0;cam.updateProjectionMatrix();}}
+function attach(old,o){const cam=o.st.cam,p=o.p;if(old&&old.p&&old.p!==p)old.p.visible=true;
+ const R={st:o.st,p,mode:C.mode,out:null,near0:old?old.near0:cam.near,fov0:old?old.fov0:cam.fov,sp:cam.position.clone(),sq:cam.quaternion.clone(),sf:cam.fov,bt:0,
+  yaw:old&&!old.out?old.yaw:p.rotation.y,dist:old&&!old.out?old.dist:1,pos:null,v:0,w:0,driving:false,run:false,ph:0,tp:new T.Vector3(),tq:new T.Quaternion(),tf:cam.fov,lp:cam.position.clone(),lq:cam.quaternion.clone()};
+ if(cam.near!==CFG.near){cam.near=CFG.near;cam.updateProjectionMatrix();}pinDrag();C.R=R;return R;}
+function outStart(R,o){const cam=R.st.cam;endDrive(R,o,true);R.out={t:0,sp:R.lp.clone(),sq:R.lq.clone(),sf:cam.fov};restore(R);C.J.on=false;stick(false);}
+/* ออก: ผสมจากท่าล่าสุดของ cam3 ไปหาท่าที่ฉากตั้งไว้ในเฟรมนี้ (.5 วิ) */
+function outStep(R,o){const cam=R.st.cam,O=R.out;O.t+=o.rd;const e=ease(Math.min(1,O.t/CFG.blend)),f1=o.fov||R.fov0;
+ cam.position.lerpVectors(O.sp,cam.position,e);TQ.copy(cam.quaternion);cam.quaternion.slerpQuaternions(O.sq,TQ,e);const f=mix(O.sf,f1,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
+ if(e>=1){C.R=null;}return true;}
+/* ---------- ท่าเดิน/วิ่งตามความเร็ว (คลิปเดิม Walk · Run) ---------- */
+function anim(p,name,ts){if(p.userData.actName!==name)K.play(p,name,.18);const a=p.userData.act;if(a&&a.timeScale!==ts)a.timeScale=ts;}
+function tsReset(p){const u=p.userData;if(!u||!u.mx||!u.clips)return;['Walk','Run'].forEach(n=>{const c=u.clips.find(a=>a.name===n);if(c)u.mx.clipAction(c).timeScale=1;});}
+function endDrive(R,o,quiet){if(!R.driving)return;R.driving=false;R.v=0;R.w=0;R.run=false;const p=R.p;tsReset(p);if(p.userData.actName==='Walk'||p.userData.actName==='Run')K.play(p,'Idle',.2);if(!quiet&&o.onStop)o.onStop();}
+/* ---------- ลากเดิน ---------- */
+function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;
+ if(J.on){const r=jr(),dz=CFG.dead,ax=v=>{const a=Math.abs(v);return a<dz?0:Math.sign(v)*Math.min(1,(a-dz)/(1-dz));},f=ax(-J.y/r),t=ax(J.x/r);
+  vT=f>0?(f<=.6?mix(.9,CFG.walk,f/.6):mix(CFG.walk,CFG.run,(f-.6)/.4)):f<0?-CFG.back*Math.min(1,-f/.6):0;
+  wT=Math.sign(t)*(.35*Math.abs(t)+.65*t*t)*CFG.turn*(R.mode==='fps'?.85:1);}
+ R.v+=(vT-R.v)*Math.min(1,rd*(J.on?7:14));R.w+=(wT-R.w)*Math.min(1,rd*(J.on?9:16));
+ const mv=Math.abs(R.v)>.06||Math.abs(R.w)>.03;
+ if(J.on&&(mv||R.driving)){if(!R.driving){R.driving=true;if(o.stopWalk)o.stopWalk();if(o.agent&&o.agent.path&&o.nav)o.nav.stop(o.agent);}}
+ if(!R.driving)return;
+ if(!J.on&&!mv){endDrive(R,o);return;}
+ p.rotation.y=wrap(p.rotation.y-R.w*rd);
+ const s=R.v*rd,dx=Math.sin(p.rotation.y)*s,dzz=Math.cos(p.rotation.y)*s;let moved=0;
+ if(Math.abs(s)>1e-5){if(o.nav&&o.agent&&o.nav.ready&&!o.agent.anchored)moved=o.nav.move(o.agent,dx,dzz);
+  else if(!o.nav){const x=p.position.x+dx,z=p.position.z+dzz;if(!o.ok||o.ok(x,z)){p.position.x=x;p.position.z=z;moved=Math.abs(s);if(o.onMove)o.onMove();}}}
+ R.moved=moved;const av=Math.abs(R.v);
+ if(R.v<-.06)anim(p,'Walk',-clamp(av/CFG.back,.5,1)*.8);
+ else if(av>.06){if(!R.run&&av>3.1)R.run=true;else if(R.run&&av<2.7)R.run=false;if(R.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}
+ else anim(p,'Idle',1);
+ R.ph+=rd*Math.PI*2*1.9*(av/CFG.walk);}
+/* ---------- กล้องไม่ทะลุ: ระยะถึงรูปทรงชน (ข้ามของเล็ก) + เดินตามเส้นไหล่ → กล้อง ---------- */
+function sdBig(N,x,z,R){const hx=N.hx,i0=Math.max(0,Math.floor(x-R-N.x0)),i1=Math.min(hx-1,Math.floor(x+R-N.x0)),j0=Math.max(0,Math.floor(z-R-N.z0)),j1=Math.min(N.hz-1,Math.floor(z+R-N.z0)),S=N.shapes,sd=K.NAV.sd;let best=R;
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=N.hash[j*hx+i];if(!L)continue;for(let m=0;m<L.length;m++){const s=S[L[m]];if(!s)continue;
+   if(Math.max(s.x1-s.x0,s.z1-s.z0)<.35)continue;if(x<s.x0-best||x>s.x1+best||z<s.z0-best||z>s.z1+best)continue;const d=sd(s,x,z,null);if(d<best)best=d;}}
+ return best;}
+function freeFrac(N,ax,az,bx,bz,r){if(!N||!N.ready||!N.hash)return 1;const L=Math.hypot(bx-ax,bz-az);if(L<1e-4)return 1;
+ /* ตัวละครถูกวาง/ดันมาชิดของจนช่องว่าง < r (เช่น วาร์ปลงจุด) → ใช้ช่องว่างที่มีอยู่ ไม่งั้นได้ 0 ทุกทิศ กล้องจมตัว */
+ const d0=sdBig(N,ax,az,r+.7);if(d0<r)r=Math.max(.03,d0-.01);const ux=(bx-ax)/L,uz=(bz-az)/L;let t=0,safe=0;
+ for(let g=0;g<80;g++){const d=sdBig(N,ax+ux*t,az+uz*t,r+.7);if(d<r)break;safe=t;if(t>=L)break;t=Math.min(L,t+Math.max(.04,d-r));}
+ return safe/L;}
+C.freeFrac=freeFrac;C.sdBig=sdBig;
+/* ---------- ท่ากล้อง ---------- */
+const CO=[0,.35,-.35,.7,-.7,1.05,-1.05],V=()=>new T.Vector3(),tP=V(),tL=V(),UP=new T.Vector3(0,1,0),M4=new T.Matrix4();
+const RM=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+function pose(R,o){const cam=R.st.cam,p=R.p,rd=o.rd,m=R.mode,c=CFG[m],asp=K.W/K.H,la=clamp((asp-.8)/.5,0,1),h=p.userData.h||1.85,pp=p.position;
+ R.yaw+=wrap(p.rotation.y-R.yaw)*Math.min(1,rd*c.kYaw[R.driving?0:1]);
+ /* tps ชิดของ: หมุนกล้องอ้อมไปฝั่งที่โล่ง (R.co ≤ 60°) แทนการดึงชิดตัวจนต้องซ่อนผู้เล่น · โล่งแล้วกลับหลังตัวช้าๆ */
+ let back=0;if(m==='tps'){back=mix(c.back[0],c.back[1],la);R.co=R.co||0;const ff=a=>{const fx=Math.sin(a),fz=Math.cos(a);return freeFrac(o.nav,pp.x,pp.z,pp.x-fx*back-fz*c.side,pp.z-fz*back+fx*c.side,CFG.rc);};
+  let goal=0;if(ff(R.yaw)<.999){let bs=-9;for(const q of CO){const sc=ff(R.yaw+q)-Math.abs(q)*.22-Math.abs(q-R.co)*.12;if(sc>bs){bs=sc;goal=q;}}}
+  const fc=goal||R.co?ff(R.yaw+R.co):1;R.co+=(goal-R.co)*Math.min(1,rd*(goal?3+9*(1-fc):1.4));if(Math.abs(R.co)<1e-3)R.co=0;}
+ const cy=R.yaw+(R.co&&m==='tps'?R.co:0),fx=Math.sin(cy),fz=Math.cos(cy),rx=-fz,rz=fx;   /* หน้า · ขวา (ขวามือของตัวละคร = -X เมื่อหัน +Z) */
+ let hide=false;
+ if(m==='tps'){const sy=pp.y+h*.78,tx=pp.x-fx*back+rx*c.side,tz=pp.z-fz*back+rz*c.side;
+  const f=freeFrac(o.nav,pp.x,pp.z,tx,tz,CFG.rc);R.dist=f<R.dist?f:R.dist+(f-R.dist)*Math.min(1,rd*3);const k=R.dist;
+  tP.set(pp.x+(tx-pp.x)*k,sy+mix(c.up[0],c.up[1],la)+(1-k)*.35,pp.z+(tz-pp.z)*k);
+  if(R.pos)R.pos.lerp(tP,Math.min(1,rd*c.kPos));else R.pos=tP.clone();
+  /* หน่วงตำแหน่งแล้วต้องไม่หลุดเข้าไปในของ/หลังของ: เส้นไหล่ → จุดที่หน่วง ต้องโล่ง ไม่งั้นใช้จุดบนเส้นที่ตรวจแล้ว */
+  if(freeFrac(o.nav,pp.x,pp.z,R.pos.x,R.pos.z,CFG.rc-.02)<1)R.pos.copy(tP);
+  tP.copy(R.pos);tL.set(pp.x+fx*c.ahead+rx*c.side*.5,sy+mix(c.lookUp[0],c.lookUp[1],la),pp.z+fz*c.ahead+rz*c.side*.5);hide=k*back<.95;
+  if(o.cut)K.cut.set({c:[pp.x,sy,pp.z],r:.5,near:.8,end:.94,on:1,veg:0,y:.32,min:0});}
+ else{const ey=pp.y+h*c.eye,bob=RM&&RM.matches?0:Math.sin(R.ph)*c.bob*Math.min(1,Math.abs(R.v)/CFG.walk);
+  tP.set(pp.x,ey+bob,pp.z);tL.set(pp.x+fx*c.ahead,ey+c.lookUp,pp.z+fz*c.ahead);R.pos=tP.clone();R.dist=1;if(o.cut)K.cut.off();}
+ /* พื้น: กล้องไม่จมดิน */
+ if(o.hf){const gy=o.hf(tP.x,tP.z)+.3;if(tP.y<gy)tP.y=gy;}
+ M4.lookAt(tP,tL,UP);R.tq.setFromRotationMatrix(M4);R.tp.copy(tP);R.tf=mix(c.fov[0],c.fov[1],la);
+ R.bt+=rd;const e=ease(Math.min(1,R.bt/CFG.blend));
+ if(e<1){cam.position.lerpVectors(R.sp,R.tp,e);cam.quaternion.slerpQuaternions(R.sq,R.tq,e);}else{cam.position.copy(R.tp);cam.quaternion.copy(R.tq);}
+ const f=mix(R.sf,R.tf,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
+ R.lp.copy(cam.position);R.lq.copy(cam.quaternion);
+ const vis=!(m==='fps'?e>.55:hide);if(p.visible!==vis)p.visible=vis;}
+C.load();
+G.UIACT=G.UIACT||{};G.UIACT.cam3=()=>{C.cycle();if(G.A&&G.A.buzz)G.A.buzz(8);};
+window.addEventListener('blur',()=>{C.J.on=false;stick(false);});
+/* เปลี่ยนภาษากลางฉาก: HUD เขียนคำแนะนำเดิมซ้ำ (ภาษาเก่า) → เขียนคำแนะนำของมุมลากเดินใหม่ตามภาษา */
+document.addEventListener('h1-lang',()=>{if(C.R&&C.on()&&C.topHint!=null)G.HUD.hint(G.T('cam3.hint'));});
+})();

@@ -53,6 +53,8 @@ const CR=G.SC.create={st:null,
    if(!r.ok){s.err=r.reason=='taken'?'ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น':r.reason=='bad'?'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่น':r.reason=='rate'?'ตั้งชื่อบ่อยเกินไป รอสักครู่':'ชื่อไม่ถูกรูปแบบ';CR.render();return;}
    s.name=r.name;s.via=r.via;s.locked=true;}
   if(s.band){return CR.finish(s.band);}            /* ผู้เล่นเก่าตอบช่วงอายุแล้ว */
+  /* 5.28.2 AGEOFF: สวิตช์ปิดอายุทั้งระบบ → ไม่ถามอายุ (รอค่าสวิตช์ไม่เกิน 1.5 วิ) */
+  if(G.acct.ageOff()||await Promise.race([G.acct.ageOffP||Promise.resolve(false),new Promise(r=>setTimeout(()=>r(false),1500))]))return CR.finish('');
   s.panel='age';CR.render();},
  async go(){const s=CR.s;if(!s.age)return;const band=s.age=='a20'?'a20':s.age=='u13'?'u13':'t13_19';s.busy=true;CR.render();await G.acct.setBand(band);CR.finish(band);},
  async finish(band){const s=CR.s;s.busy=true;await G.acct.setAvatar(s.b,s.k);

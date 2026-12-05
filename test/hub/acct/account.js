@@ -41,6 +41,8 @@ var A=G.acct={mode:C.fb||'off',uid:null,db:null,auth:null,ready:false,coins:null
  init:function(){if(A._initP)return A._initP;
   A._initP=(A.mode=='off'?Promise.resolve(null):A._sdk().then(function(){
     var fb=window.firebase;if(!fb.apps.length)fb.initializeApp(FB_CFG);A.auth=fb.auth();A.db=fb.database();
+    /* 5.28.2 AGEOFF: อ่านสวิตช์ config/safety/ageOff (อ่านได้ไม่ต้องล็อกอิน) → จำที่ marble.ageOff ร่วมกับเกมดีด */
+    A.ageOffP=Promise.resolve(A.db.ref('config/safety/ageOff').once('value')).then(function(sn){var on=!!(sn&&sn.val()===true);try{localStorage.setItem('marble.ageOff',on?'1':'0');}catch(e){}return on;}).catch(function(){return A.ageOff();});
     return A._authReady().then(function(known){var cu=A.auth.currentUser;if(cu)return cu;
      /* [ตรวจ H1 ข3] SDK อ่านเซสชันเดิม (IndexedDB) ไม่เสร็จใน AUTH_MS: ห้าม sign-in นิรนามทับ (บัญชีที่ผูก Google จะถูกแทน · โดเมนเดียวกับเกม = เกมหลุดด้วย)
         → เล่นแบบในเครื่องไปก่อน (คิว hub.sync) + แจ้งผู้เล่น (status().authWait) · รอ callback แรกต่อเบื้องหลัง แล้วค่อยเริ่มบัญชี (_late) */
@@ -80,7 +82,8 @@ var A=G.acct={mode:C.fb||'off',uid:null,db:null,auth:null,ready:false,coins:null
  /* ช่วงอายุในเครื่องของบัญชีนี้ (ค่าของ uid อื่นในเครื่องเดียวกัน = ไม่นับ) · null = ยังไม่ตอบ */
  _abRec:function(){var ab=S().json('marble.ab');return ab&&typeof ab=='object'&&BANDS.indexOf(ab.b)>=0?ab:null;},
  band:function(){var ab=A._abRec(),cu=A.uid;if(!ab)return 'unknown';if(ab.uid&&cu&&ab.uid!==cu)return 'unknown';return ab.b;},
- isChild:function(){var b=A.band();return b!=='t13_19'&&b!=='a20';},
+ ageOff:function(){try{return localStorage.getItem('marble.ageOff')==='1';}catch(e){return false;}},
+ isChild:function(){try{if(localStorage.getItem('marble.ageOff')==='1')return false;}catch(e){}var b=A.band();return b!=='t13_19'&&b!=='a20';},   /* 5.28.2 AGEOFF: สวิตช์ config/safety/ageOff (เกมดีดจำไว้ที่ marble.ageOff) = ทุกคนทั่วไป */
  /* นโยบายความปลอดภัยเด็กของฮับ (เท่าเกมเดิม): ต่ำกว่า 13/ไม่ระบุ = ไม่มีแชร์ ไม่มีลิงก์ออกนอกเกม ไม่มีเพื่อน/สถานะออนไลน์ · ทุกช่วง: ไม่มีแชตพิมพ์ */
  safety:function(){var c=A.isChild();return {child:c,band:A.band(),share:!c,outLinks:!c,friends:!c,presence:!c,chat:false};},
  _nameBad:function(){var p=S().hub().profile,nb=p&&p.nameBad;if(!nb)return null;var n=S().raw('marble.online.name');
