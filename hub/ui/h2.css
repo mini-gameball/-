@@ -1,0 +1,262 @@
+/* H2-U — สไตล์ของหน้าจออาชีพชาวนา + เงิน 2 ชั้น + หน้าต่างแลกเหรียญ (ไฟล์ใหม่ · ไม่แก้ ui.css/h1.css)
+   ภาษาปุ่มเดียวกับ unified/buttons: เหรียญไม้ขอบทอง rb() · ตั๋ว tk() 1 ใบ/จอ · ป้ายผ้า .chip · หมุดป้ายไม้ · 5 สถานะแยกด้วยรูปทรง
+   ทุกคลาสขึ้นต้น h2 (ไม่ชนคลาสเดิม) · เนื้อหาแผ่นอยู่ใน .h2v · หมุดในฉาก = .pin.h2e / .h2t / .h2l (ส่งให้ G.P.set ผ่าน cls)
+   ใช้ร่วมกับเกมดีดลูกแก้ว: โหลด ui.css + h2.css คู่กัน (ไม่พึ่ง h1.css ยกเว้น .sheet/.sdim ของฮับ) */
+.h2v{font-size:12px}
+.h2v .t{font-size:12px}
+.h2v .h2s{font-size:12.5px;font-weight:600;line-height:1.3}
+.h2v .nw{white-space:nowrap}
+.h2v b{font-weight:700}
+/* ---- เหรียญ 2 สกุล (รูปทรงต่างกัน: หลัก = ทอง ช่องสี่เหลี่ยมกลางเหรียญ · ลูกแก้ว = ฟ้า วงก้นหอย) ---- */
+.h2coin{flex:0 0 auto;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c0,#e0b54a 45%,#8e6420);border:1px solid #6b4a1a;color:#5a3a10}
+.h2coin .ic{width:14px;height:14px}
+.h2coin.mc{background:radial-gradient(circle at 35% 30%,#e8fbff,#7fc6d6 45%,#2f6f86);border-color:#1f4a5a;color:#123a48}
+.h2rw{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap}
+.h2bal{flex:1 1 0;min-width:0;border-radius:12px;padding:9px 10px;background:rgba(255,236,190,.07);border:1.5px solid rgba(201,162,74,.55)}
+.h2bal>span{display:block;font-size:10.5px;line-height:1.3;color:#d9c8a0}
+.h2bal>b{display:flex;align-items:center;gap:6px;font-size:20px;line-height:1.15;margin:2px 0;font-variant-numeric:tabular-nums}
+.h2bal.tap{cursor:pointer}
+/* ---- HUD 2 สกุล: แตะป้ายใดก็ได้ = หน้าต่างแลกเหรียญ (ไม่มีปุ่ม "+" ข้างเหรียญ) ---- */
+#hud .h2hc{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#hud .h2hc .pill{pointer-events:auto;cursor:pointer;font-variant-numeric:tabular-nums}
+#hud .h2hc .pill.mc{font-size:12.5px}
+#hud .h2hc .pill.mc .ic{color:#9fe0e6}
+#hud .h2hc .pill.dim{opacity:.6}
+@media (orientation:landscape) and (max-height:520px){#hud .h2hc{flex-direction:row;align-items:center}}
+/* ---- กล่องสถานะ (สิทธิ์ขายคืน ฯลฯ): ประ = ยังไม่ได้ใช้ · ทึบเทาฝน = ใช้แล้ว ---- */
+.h2st{display:flex;gap:9px;align-items:center;border-radius:10px;padding:8px 10px;background:rgba(0,0,0,.28);border:1px dashed rgba(236,210,138,.5)}
+.h2st>.ic,.h2st>span.ic{flex:0 0 auto}
+.h2st>div{flex:1;min-width:0}
+.h2st.used{border-style:solid;border-color:#6f8496;background:rgba(111,132,150,.18)}
+.h2st.warn{border-style:solid;border-color:#a0503a;background:rgba(160,80,58,.16)}
+.h2st .ok{color:#bfe28a}
+.h2st .no{color:#f0a890}
+/* ---- กล่องกระดาษใส่จำนวน −/+ ---- */
+.h2amt{display:flex;align-items:center;justify-content:space-between;height:54px;border-radius:10px;padding:0 6px;background:linear-gradient(#f6ecd4,#e6d6b0);color:var(--ink);border:1.5px solid #a88a58}
+.h2amt button{flex:0 0 42px;width:42px;height:42px;border-radius:50%;font-size:22px;font-weight:700;color:#5a3a22;background:rgba(90,58,34,.12);touch-action:manipulation}
+.h2amt button:active{background:rgba(90,58,34,.28);transform:translateY(2px)}
+.h2amt button[disabled]{opacity:.35}
+.h2amt b{display:flex;align-items:center;gap:6px;font-size:26px;font-variant-numeric:tabular-nums}
+.h2amt.off{opacity:.5}
+.h2quick{display:flex;gap:8px;margin-top:9px}
+.h2quick .chip{flex:1 1 0;min-width:0;justify-content:center;flex-direction:column;gap:0;height:auto;min-height:40px;padding:3px 4px;line-height:1.15;font-size:13px;white-space:normal;text-align:center;font-variant-numeric:tabular-nums}
+.h2quick .chip small{display:block;font-size:10px;font-weight:600;opacity:.85}
+.h2quick .chip.h2cut small{color:#a0503a;opacity:1}
+.h2quick .chip.sel small{color:#5a3a22}
+.h2recv{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25)}
+.h2recv b{display:flex;align-items:center;gap:6px;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h2dirs{display:flex;gap:8px;margin-top:12px}
+.h2dirs .chip{flex:1 1 0;min-width:0;justify-content:center;white-space:normal;text-align:center;height:auto;min-height:38px;padding:4px 8px;font-size:13px;line-height:1.2}
+.h2rate{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-size:12px;line-height:1.35}
+.h2rate>span:last-child{text-align:right}
+/* ---- ป้ายที่มา: 3 รูปทรง+ลาย (ไม่พึ่งสีอย่างเดียว) ---- */
+.h2origin{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;line-height:1.3;padding:1px 7px 1px 5px;white-space:nowrap}
+.h2origin .ic{width:11px;height:11px}
+.h2origin.g{border-radius:10px;background:linear-gradient(90deg,#7a3b5a,#a8546f);color:#ffeef3;border:1px solid #f3c0d0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 3px,transparent 3px 6px),linear-gradient(90deg,#7a3b5a,#a8546f)}
+.h2origin.s{border-radius:3px;background:linear-gradient(#6a4428,#472b18);color:#f8ecd2;border:1px solid var(--brass,#c9a24a)}
+.h2origin.w{border-radius:9px;transform:rotate(-3deg);background:#f3e6c6;color:#a0503a;border:1.5px solid #a0503a;box-shadow:inset 0 0 0 1px #f3e6c6,inset 0 0 0 2px rgba(160,80,58,.5)}
+/* ---- ไม่เสื่อม (ร้าน) vs แถบความทนทาน (กาชา) ---- */
+.h2forever{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;line-height:1.3;padding:1px 7px;border-radius:9px;background:#2f4a66;color:#fff3d6;border:1.5px solid #ffe7a8;white-space:nowrap}
+.h2forever .ic{width:11px;height:11px}
+.h2dur{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#ecd28a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h2dur i{display:block;width:54px;height:6px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}
+.h2dur i b{display:block;height:100%;background:linear-gradient(90deg,#c76a4a,#e3c96a)}
+.h2dur.low{color:#f0a890}
+.h2lockt{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:8px;background:rgba(20,30,40,.75);border:1.5px dashed #9fb4c6;color:#e1ecf4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h2lockt .ic{width:12px;height:12px}
+/* ---- ป้ายเล็ก ---- */
+.h2tg{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;line-height:1.3;padding:1px 7px;border-radius:9px;background:rgba(0,0,0,.35);border:1px solid rgba(236,210,138,.5);color:#ecd28a;white-space:nowrap}
+.h2tg.hot{background:#a0503a;color:#fff3d6;border-color:#f3c9a0}
+.h2tg.ok{background:#56743c;color:#f8ecd2;border-color:#bcd28a}
+.h2tg.old{background:#6f8496;color:#f1f4f6;border-color:#c5d2dc}
+.h2tg .ic{width:12px;height:12px}
+/* ---- กล่องกลางจอ (ยืนยันก่อนแลก/จ่าย) ---- */
+.h2scrim{position:absolute;inset:0;background:rgba(10,6,3,.62);opacity:0;transition:opacity .18s;pointer-events:auto}
+.h2scrim.on{opacity:1}
+.h2dlgw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:none;z-index:2}
+.h2dlg{pointer-events:auto;width:min(420px,100%);max-height:100%;overflow:auto;padding:16px 16px 18px;border-radius:16px;transform:translateY(10px) scale(.97);opacity:0;transition:transform .18s,opacity .18s}
+.h2dlg.on{transform:none;opacity:1}
+.h2paper{margin-top:12px;padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.7;color:var(--ink);background:linear-gradient(#f6ecd4,#e6d6b0);border:1.5px solid #a88a58}
+.h2paper>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.h2paper b{display:inline-flex;align-items:center;gap:5px;text-align:right}
+.h2dlg .btns{display:flex;gap:10px;margin-top:14px;align-items:center}
+.h2dlg .btns .chip{flex:0 0 auto;min-width:92px;justify-content:center;height:46px}
+.h2dlg .btns .tkw{flex:1;min-width:0}
+/* ---- การ์ด/แถบ/จุด ---- */
+.h2card{position:relative;border-radius:12px;padding:10px 11px;background:linear-gradient(rgba(255,236,190,.10),rgba(255,236,190,.04));border:1.5px solid rgba(201,162,74,.55)}
+.h2card.paper{background:linear-gradient(#f6ecd4,#e6d6b0);border-color:#a88a58;color:var(--ink)}
+.h2bar{height:9px;border-radius:5px;background:rgba(0,0,0,.4);overflow:hidden;border:1px solid rgba(236,210,138,.35)}
+.h2bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#7fa64a,#e3c96a)}
+.h2paper .h2bar,.h2card.paper .h2bar{background:rgba(90,60,30,.18);border-color:#a88a58}
+.h2dots{display:flex;gap:5px}
+.h2dots b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed #c9a24a;color:#ecd28a}
+.h2dots b.ok{border-style:solid;background:#2f4a66;color:#fff3d6;border-color:#ffe7a8}
+.h2dots b .ic{width:13px;height:13px}
+.h2g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.h2row{display:flex;align-items:center;gap:8px}
+.h2row.sb{justify-content:space-between}
+.h2row.wrap{flex-wrap:wrap}
+.h2ci{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#7d9a52,#40592a);border:2px solid var(--brass,#c9a24a);color:#f8ecd2}
+.h2ci.mc{background:radial-gradient(circle at 35% 30%,#e8fbff,#7fc6d6 45%,#2f6f86);color:#123a48}
+.h2ci.c{background:radial-gradient(circle at 35% 30%,#b98a5a,#6a4428)}
+.h2ci.r{background:radial-gradient(circle at 35% 30%,#5f7d9c,#2f4a66)}
+.h2ci.u{background:radial-gradient(circle at 35% 30%,#c76a4a,#7a2e1e)}
+/* การ์ดพืช/ของ */
+.h2seed{position:relative;border-radius:11px;padding:9px 8px 8px;background:rgba(255,236,190,.07);border:1.5px solid rgba(201,162,74,.5);display:flex;gap:8px;align-items:center;min-width:0;text-align:left;color:var(--cream,#f8ecd2)}
+.h2seed>div{min-width:0}
+.h2seed b{font-size:13.5px;display:block;line-height:1.2}
+.h2seed span.sd{font-size:10.5px;color:#e0cfa8;line-height:1.3;display:block}
+.h2seed.sel{background:linear-gradient(#f4e6c6,#e0cda2);color:var(--ink);border-color:#ffe7a8;box-shadow:0 0 12px rgba(255,214,130,.55)}
+.h2seed.sel span.sd{color:#5a3a22}
+.h2seed.lock{filter:saturate(.25) brightness(.78)}
+.h2seed.lock .h2ci{background:#4a3a2a}
+.h2seed.col{flex-direction:column;align-items:stretch;gap:6px}
+.h2seed .corner{position:absolute;right:-3px;top:-9px}
+.h2seed .ask{position:absolute;left:-3px;top:-9px;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;background:#a0503a;color:#fff3d6;border:1px solid #f3c9a0;font-style:normal;white-space:nowrap}
+/* ภารกิจ */
+.h2qc{display:flex;gap:9px;align-items:center;border-radius:12px;padding:9px 10px;margin-top:9px;background:rgba(255,236,190,.07);border:1.5px solid rgba(201,162,74,.5)}
+.h2qc .lv{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 2px;border-radius:5px;letter-spacing:1px;white-space:nowrap;color:#fff3d6}
+.h2qc .lv.e{background:#56743c}.h2qc .lv.m{background:#2f4a66}.h2qc .lv.h{background:#a0503a}
+.h2qc .qi{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 26%,#c79a68,#8a5a36 48%,#5a361e);border:2.5px solid var(--brass,#c9a24a);color:#f8ecd2}
+.h2qc .qt{flex:1;min-width:0}
+.h2qc .qt b{display:block;font-size:13.5px;line-height:1.25}
+.h2qc .qt span{font-size:10.5px;color:#d9c8a0;line-height:1.3}
+.h2qc .qr{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.h2qc.done{background:linear-gradient(rgba(244,230,198,.95),rgba(224,205,162,.95));color:var(--ink);border-color:#ffe7a8}
+.h2qc.done .qt span{color:#5a3a22}
+.h2qc.got{opacity:.6}
+.h2mini{height:36px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;touch-action:manipulation}
+.h2mini.gold{background:linear-gradient(#f6dc94,#d9b25a);color:var(--ink);border:1.5px solid #fff3c8;box-shadow:0 3px 0 #6b4c1a}
+.h2mini.wood{background:linear-gradient(#6a4428,#472b18);color:var(--cream,#f8ecd2);border:1.5px solid var(--brass,#c9a24a);box-shadow:0 3px 0 #24140b}
+.h2mini:active{transform:translateY(3px);box-shadow:none}
+.h2mini[disabled]{filter:saturate(.2) brightness(.8)}
+.h2mini .ic{width:16px;height:16px}
+.h2stamps{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.h2stamps i{width:25px;height:25px;border-radius:50%;border:1.5px dashed rgba(236,210,138,.6);display:grid;place-items:center;font-style:normal;font-size:9px;color:#ecd28a}
+.h2stamps i.on{border:2px solid #a0503a;background:#f3e6c6;color:#a0503a;transform:rotate(-12deg)}
+.h2stamps i .ic{width:14px;height:14px}
+/* ตลาด */
+.h2mrow{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dashed rgba(236,210,138,.3)}
+.h2mrow .h2ci{flex-basis:38px;width:38px;height:38px}
+.h2mrow .nm{flex:1;min-width:0}
+.h2mrow .nm b{font-size:13.5px;display:block;line-height:1.25}
+.h2mrow .nm span.sd{font-size:10.5px;color:#d9c8a0;line-height:1.35}
+.h2mrow .sum{flex:0 0 46px;display:flex;justify-content:flex-end}
+.h2step{flex:0 0 auto;display:flex;align-items:center;border-radius:9px;border:1.5px solid var(--brass,#c9a24a);overflow:hidden;background:rgba(0,0,0,.3)}
+.h2step button{width:30px;height:32px;font-size:17px;font-weight:700;color:#ecd28a;touch-action:manipulation}
+.h2step b{min-width:28px;text-align:center;font-size:14px}
+.h2up{color:#bfe28a}.h2dn{color:#f0a890}
+.h2cap{height:14px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(236,210,138,.5);overflow:hidden}
+.h2cap i{display:block;height:100%;background:repeating-linear-gradient(-45deg,#d9b25a 0 8px,#c9a24a 8px 16px)}
+/* เส้นทางฝีมือ/ชั้น */
+.h2track{display:flex;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+.h2node{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;position:relative;padding:0 1px}
+.h2node:before{content:"";position:absolute;top:27px;left:-50%;width:100%;height:4px;background:rgba(236,210,138,.35)}
+.h2node.past:before,.h2node.cur:before{background:#e3c96a}
+.h2node:first-child:before{display:none}
+.h2node .lvb{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 26%,#c79a68,#8a5a36 48%,#5a361e);border:3px solid var(--brass,#c9a24a);color:#f8ecd2;box-shadow:0 4px 0 #24140b}
+.h2node.cur .lvb{background:radial-gradient(circle,rgba(26,42,62,.97) 0 50%,rgba(26,42,62,0) 52%),var(--mudmee,#2f4a66);background-size:auto,16px;border-color:#ffe7a8;box-shadow:0 4px 0 #14202e,0 0 14px rgba(255,214,130,.7)}
+.h2node.fut .lvb{filter:saturate(.2) brightness(.75)}
+.h2node em{font-style:normal;font-size:10px;font-weight:700;margin-top:6px;color:#ecd28a;white-space:nowrap}
+.h2node small{font-size:10px;text-align:center;line-height:1.25;color:#e8d8b8;margin-top:2px;max-width:100%}
+.h2tool{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1 1 0;min-width:0}
+.h2tool small{font-size:10px;text-align:center;line-height:1.25;color:#e8d8b8}
+.h2rowline{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(236,210,138,.28)}
+.h2rowline>.ic{color:#ecd28a;flex:0 0 auto}
+.h2rowline>span:nth-child(2){flex:1;min-width:0;font-size:12.5px;line-height:1.3}
+.h2rowline>b{flex:0 0 auto;min-width:40px;text-align:right;font-size:13px}
+/* คลัง/ร้านลูกแก้ว */
+.h2inv{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed rgba(236,210,138,.3)}
+.h2inv .nm{flex:1;min-width:0}
+.h2inv .nm b{font-size:13.5px;display:block;line-height:1.25}
+.h2inv .nm .meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}
+.h2inv.lockd .h2ci{filter:saturate(.3) brightness(.7)}
+/* หัวร้านลูกแก้ว (เกมดีด) */
+.h2shophd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+/* ผลกาชา */
+.h2gres{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.h2gres .h2ci{width:72px;height:72px;flex-basis:72px;border-width:3px}
+/* มินิเกม */
+.h2mg{position:absolute;inset:0}
+.h2mg .top{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:8px}
+.h2mg .top .plate{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;min-width:0}
+.h2mg .top .plate .h2s{white-space:normal}
+.h2mgbar{position:absolute;left:24px;right:24px;top:calc(92px + env(safe-area-inset-top));height:12px;border-radius:6px;background:rgba(0,0,0,.45);border:1px solid rgba(236,210,138,.6);overflow:hidden}
+.h2mgbar i{display:block;height:100%;background:linear-gradient(90deg,#e3c96a,#a0503a)}
+.h2mgnote{position:absolute;left:24px;right:24px;bottom:calc(26px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:#e8d8b8}
+.h2mgsay{position:absolute;left:24px;right:24px;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+/* ---- หมุดในฉาก (ส่งให้ G.P.set ผ่าน cls) ---- */
+.pin.h2e{display:flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap;background:linear-gradient(#f6dc94,#d9b25a);color:var(--ink);border:1.5px solid #fff3c8;box-shadow:0 3px 0 #6b4c1a,0 0 16px rgba(255,214,130,.9)}
+.pin.h2e>.ic{box-sizing:content-box;width:17px;height:17px;padding:4.5px;border-radius:50%;background:#a0503a;color:#fff3d6}
+.pin.h2e.cool{background:linear-gradient(#e8eef2,#b9c6d0);border-color:#fff;box-shadow:0 3px 0 #4a5a68}
+.pin.h2e.cool>.ic{background:#2f4a66}
+.pin.h2e.plain{background:linear-gradient(#f4e6c6,#e0cda2);animation:none}
+.pin.h2e.plain>.ic{background:#56743c}
+.pin.h2t{padding:2px 8px;border-radius:9px;font-size:11px;font-weight:700;background:rgba(30,18,10,.8);border:1px solid rgba(236,210,138,.7);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pin.h2l{display:flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap;background:linear-gradient(#6a4428,#472b18);border:1.5px solid #8a7a6a;color:#d9cbb0;filter:saturate(.4)}
+.pin.h2l>.ic{width:14px;height:14px}
+.pin.h2e:not(.plain){animation:h2bob 1.2s ease-in-out infinite}
+@keyframes h2bob{50%{margin-top:-4px}}
+@media (prefers-reduced-motion:reduce){.pin.h2e:not(.plain){animation:none}}
+/* ---- จอเล็ก ≤360px ---- */
+@media (max-width:370px){
+ .h2bal>b{font-size:18px}
+ .h2amt b{font-size:23px}
+ .h2g2{gap:7px}
+ .h2seed{padding:8px 6px}
+ .h2node .lvb{width:48px;height:48px}.h2node:before{top:23px}
+ .h2seed .h2ci{flex-basis:34px;width:34px;height:34px}
+ .h2qc{gap:7px;padding:8px}
+ .h2qc .qi{flex-basis:36px;height:36px}
+ .h2quick .chip{font-size:12px}
+ .h2dirs .chip{font-size:12px;padding:4px 4px}
+}
+/* ---- แนวนอน (จอเตี้ย) ---- */
+@media (orientation:landscape) and (max-height:520px){
+ .h2amt{height:46px}.h2amt button{height:36px;flex-basis:36px;width:36px}
+ .h2dlg{padding:12px 14px 14px}
+ .h2paper{margin-top:8px;line-height:1.55}
+ .h2dirs{margin-top:8px}.h2rate{margin-top:8px}
+ .h2mgbar{top:calc(64px + env(safe-area-inset-top));right:96px}
+ .h2mgsay{bottom:calc(50px + env(safe-area-inset-bottom))}
+ .h2mgnote{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+/* ---- แผ่นสำรอง (เกมดีดลูกแก้ว ไม่มี G.sheet) ---- */
+.h2layer{position:fixed;inset:0;z-index:9000;pointer-events:none}
+.h2sdim{position:absolute;inset:0;background:rgba(18,10,6,.55);opacity:0;transition:opacity .22s;pointer-events:auto}.h2sdim.on{opacity:1}
+.h2sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(600px,100%);max-height:90%;display:flex;flex-direction:column;overflow:hidden;padding:16px 14px calc(18px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;border-bottom:0;transform:translateY(105%);transition:transform .22s ease-out;pointer-events:auto}
+.h2sh.on{transform:none}
+.h2sh .grab{width:46px;height:5px;border-radius:3px;background:rgba(236,210,138,.55);margin:-6px auto 10px;flex:none}
+.h2sh .shead{flex:none}
+.h2sh .sbody{margin-top:2px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.h2sh .h2ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ฟองคำพูดยายในมินิเกม (ไม่ใช้ .say ของหมุด เพราะมี transform ของระบบหมุด) */
+.h2bubble{max-width:min(300px,100%);padding:6px 11px;border-radius:12px;font-size:12px;font-weight:600;line-height:1.3;color:var(--ink);background:#f6ecd4;border:1.5px solid #a88a58;box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.h2bubble small{display:block;font-size:10px;font-weight:700;color:var(--earth)}
+/* ตั๋วหลักของหน้าต่างแลก: ติดล่างของแผ่นที่เลื่อนได้ (จอเตี้ย/จอเล็กไม่ต้องเลื่อนหาปุ่มหลัก) */
+.h2foot{position:sticky;bottom:-2px;z-index:1;margin:0 -4px;padding:12px 4px 6px;background:linear-gradient(rgba(58,36,20,0),#3a2414 22%)}
+
+/* ---- แผ่นในฉากทุ่ง/สวน: ต้องเหลือช่องให้เห็นแปลง (SCREENS §7 · H2-3D r3) ---- */
+@media (orientation:landscape) and (max-height:520px){
+ .sheet[data-sheet="h2-plot"],.sheet[data-sheet="h2-plant"],.sheet[data-sheet="h2-yai"],.sheet[data-sheet="h2-market"],.sheet[data-sheet="h2-joblv"],.sheet[data-sheet="h2-plv"],.sheet[data-sheet="h2-deco"]{
+  margin-left:auto;margin-right:0;width:min(360px,46vw);max-height:96%;border-radius:20px 0 0 0;border-right:0}
+}
+span.sd1{display:none}
+@media (orientation:portrait) and (max-height:700px){
+ .sheet[data-sheet="h2-plot"],.sheet[data-sheet="h2-plant"]{max-height:calc(100% - 358px);padding-top:10px}
+ .sheet[data-sheet="h2-plot"] .sbody,.sheet[data-sheet="h2-plant"] .sbody{min-height:0;overflow-y:auto}
+ .sheet[data-sheet="h2-plant"] .h2seed .sd{display:none}
+ .sheet[data-sheet="h2-plant"] .h2seed .sd1{display:block;font-size:10.5px;line-height:1.25;color:#d9c7a0;white-space:normal;overflow-wrap:anywhere}
+ .sheet[data-sheet="h2-plant"] .h2seed .h2ci{flex-basis:28px;width:28px;height:28px}
+ .sheet[data-sheet="h2-plant"] .h2seed{padding:6px}
+ .sheet[data-sheet="h2-plant"] .h2g2{gap:6px}
+}
+
+/* แนวนอน: คำใบ้ล่างของ HUD ซ่อนขณะแผ่นของ H2 เปิด (คำใบ้อยู่ในแผ่นแล้ว) เพื่อให้เห็นแปลง */
+@media (orientation:landscape) and (max-height:520px){
+ body:has(#sheets .sheet[data-sheet^="h2-"]) #hud .hint,body:has(#sheets .sheet[data-sheet^="h2-"]) #hud .cr-hint{opacity:0;pointer-events:none}
+}
+
+/* F2: scrollIntoView/โฟกัสการ์ดสุดท้ายต้องไม่จมใต้ตั๋วที่ติดล่าง — เผื่อความสูงแถวตั๋ว + ระยะ */
+.sheet .sbody,.h2sh .sbody{scroll-padding-bottom:104px}
+.sheet .sbody:has(.h2foot),.h2sh .sbody:has(.h2foot){padding-bottom:calc(20px + env(safe-area-inset-bottom))}

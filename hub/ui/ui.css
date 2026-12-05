@@ -1,0 +1,127 @@
+:root{--wood:#7a4c2c;--woodL:#b98a5a;--woodD:#3d2616;--brass:#c9a24a;--brassL:#ecd28a;--paper:#efe2c4;--ink:#2e1d12;--indigo:#2f4a66;--earth:#a0503a;--leaf:#56743c;--rainc:#6f8496;--cream:#f8ecd2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Kanit,'Noto Sans Thai',Tahoma,sans-serif;color:var(--cream);background:#1a120c;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.ic{display:block}
+html,body{height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;overflow:hidden}
+#gl,#gl canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#ui{position:absolute;inset:0;z-index:5}
+/* ชั้นฟิล์ม: ขอบมืด + เกรน + โทนอุ่น (CSS ล้วน ไม่มี post-process) */
+.film{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 85% 70% at 50% 46%,transparent 55%,rgba(28,14,8,.5) 100%),linear-gradient(rgba(255,196,140,.06),rgba(60,70,110,.08))}
+.film:after{content:"";position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.shade-b{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(transparent,rgba(26,14,8,.72));pointer-events:none}
+.shade-t{position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(rgba(26,14,8,.6),transparent);pointer-events:none}
+.ol{text-shadow:0 2px 0 rgba(40,20,10,.85),0 0 10px rgba(30,15,8,.6)}
+/* ---------- ปุ่มกลม เหรียญไม้ขอบทอง ---------- */
+.rbw{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:6px;width:60px}
+.rb{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--cream);
+ background:radial-gradient(circle at 34% 26%,#c79a68,#8a5a36 48%,#5a361e 100%);border:3px solid var(--brass);
+ box-shadow:0 5px 0 #2a170c,0 9px 10px rgba(0,0,0,.42),inset 0 2px 1px rgba(255,236,190,.5),inset 0 -4px 5px rgba(0,0,0,.38);transition:transform .08s,box-shadow .08s}
+.rb:before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px dashed rgba(255,226,160,.38)}
+.rl{font-size:11px;font-weight:600;line-height:1;color:var(--cream);text-shadow:0 1px 0 #24140b,0 0 6px rgba(20,10,5,.9)}
+.rbw.press .rb{transform:translateY(4px);box-shadow:0 1px 0 #2a170c,0 2px 3px rgba(0,0,0,.4),inset 0 3px 6px rgba(0,0,0,.5);background:radial-gradient(circle at 40% 34%,#a87c50,#74482a 50%,#4a2c18)}
+.rbw.sel .rb{border-color:var(--brassL);background:radial-gradient(circle at 34% 26%,#5f7d9c,#2f4a66 55%,#1f3248);box-shadow:0 5px 0 #14202e,0 0 0 3px rgba(236,210,138,.5),0 0 16px rgba(255,214,130,.7),inset 0 2px 1px rgba(255,255,255,.4)}
+.rbw.sel .rl{color:#ffe7a8}.rbw.sel .rl:after{content:"";display:block;height:3px;margin-top:3px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--brassL) 0 5px,transparent 5px 8px)}
+.gem{position:absolute;right:-7px;top:-7px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;color:#18324a;background:radial-gradient(circle at 32% 28%,#fff,#9fe0e6 35%,#3b9aa6 75%,#1f6a78);border:1.5px solid #fff8dc;box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.gem .ic{stroke-width:3.4}
+.rbw.lock .rb{filter:saturate(.35) brightness(.72);border-color:#8d8068;box-shadow:0 4px 0 #2a170c,0 6px 8px rgba(0,0,0,.4),inset 0 2px 1px rgba(255,236,190,.2)}
+.rbw.lock .rb>.ic{opacity:.45}
+.pad{position:absolute;right:-8px;bottom:-6px;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#2a2018;background:linear-gradient(#d8c9a0,#9a8a66);border:1.5px solid #4a3a26;box-shadow:0 2px 0 #2a1c10;filter:none}
+.tag{font-size:10px;font-weight:700;line-height:1;padding:3px 7px 3px 9px;color:#3a2412;background:#e7d6ae;border:1px solid #6b4a30;clip-path:polygon(7px 0,100% 0,100% 100%,7px 100%,0 50%)}
+.tag.w{background:#cfd6da;color:#2a3440}
+.rbw.wait .rb{filter:saturate(.15) brightness(.85);box-shadow:none;border:3px dashed #9a9488;transform:translateY(4px)}
+.rbw.wait .rb>.ic{opacity:.5}
+.sweep{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(rgba(20,26,34,.62) 0 62%,transparent 62%)}
+.rbw.deny{animation:deny .28s}@keyframes deny{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.badge{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;border-radius:10px;padding:0 5px;font-size:11px;font-weight:700;line-height:17px;text-align:center;color:#fff;background:var(--earth);border:1.5px solid #f6e2c0;font-style:normal}
+/* ---------- ปุ่มหลัก ตั๋วรถไฟ ---------- */
+.tkw{position:relative;display:block;filter:drop-shadow(0 5px 0 #6b4c1a) drop-shadow(0 9px 8px rgba(0,0,0,.42));transition:transform .08s,filter .08s}
+.tk{position:relative;display:flex;align-items:center;width:100%;height:58px;color:var(--ink);font-weight:700;font-size:20px;letter-spacing:.2px;
+ background:linear-gradient(#f6dc94,#e2bb62 60%,#cfa248);border-radius:9px;
+ -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+.tk:before{content:"";position:absolute;inset:4px 12px;border:1.5px solid rgba(74,44,18,.45);border-radius:5px;pointer-events:none}
+.tk .stub{flex:0 0 62px;height:100%;display:grid;place-items:center;border-right:2px dashed rgba(74,44,18,.55);padding-left:8px}
+.tk .tx{flex:1;text-align:center;padding-right:6px}
+.tk .no{position:absolute;right:20px;bottom:6px;font-size:8px;font-weight:600;opacity:.55;letter-spacing:.6px}
+.tk .hole{position:absolute;right:22px;top:9px;width:9px;height:9px;border-radius:50%;background:rgba(74,44,18,.22);box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.tkw.sec .tk{background:linear-gradient(#f6ecd4,#e6d6b0 60%,#d2bf94)}.tkw.sec{filter:drop-shadow(0 5px 0 #7a6644) drop-shadow(0 9px 8px rgba(0,0,0,.42))}
+.tkw.press{transform:translateY(4px);filter:drop-shadow(0 1px 0 #6b4c1a) drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.tkw.press .tk{background:linear-gradient(#dcbf74,#c49c4a)}
+.tkw.sel .tk{background:linear-gradient(#49678a,#2f4a66);color:#ffeec0}.tkw.sel .tk:before{border-color:rgba(255,226,160,.6)}.tkw.sel .stub{border-color:rgba(255,226,160,.6)}
+.tkw.sel{filter:drop-shadow(0 5px 0 #14202e) drop-shadow(0 0 10px rgba(255,214,130,.75))}
+.tkw.sel .hole{background:radial-gradient(circle at 32% 28%,#fff,#9fe0e6 40%,#2f8a98);width:13px;height:13px;right:20px;top:7px;box-shadow:0 0 0 1.5px #fff8dc}
+.tkw.lock .tk{background:linear-gradient(#b9b09a,#978c74);color:#4a4034}.tkw.lock{filter:drop-shadow(0 4px 0 #4a4034) drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.tkw.lock .tk:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 12px,rgba(40,30,20,.13) 12px 14px)}
+.tkw.wait{transform:translateY(4px);filter:none}.tkw.wait .tk{background:#b6b2a6;color:#6a665c;outline:2px dashed #7a766c;outline-offset:-5px}.tkw.wait .tk:before{display:none}
+.tkw.wait .tk:after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;background:rgba(30,36,44,.28)}
+.tkw.deny{animation:deny .28s}
+.tkw.sm .tk{height:42px;font-size:15px}.tkw.sm .stub{flex-basis:44px}.tkw.sm .no,.tkw.sm .hole{display:none}
+/* ---------- ป้ายผ้า (แท็บ/ตัวเลือก) ---------- */
+.chip{position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:8px;font-size:14px;font-weight:600;color:var(--cream);
+ background:linear-gradient(#6a4428,#4a2e1a);border:2px solid #9a7a48;box-shadow:0 4px 0 #24140b,0 6px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,226,170,.3)}
+.chip.press{transform:translateY(3px);box-shadow:0 1px 0 #24140b,inset 0 3px 5px rgba(0,0,0,.5)}
+.chip.sel{background:linear-gradient(#f4e6c6,#e0cda2);color:var(--ink);border-color:var(--brassL);box-shadow:0 4px 0 #6b4c1a,0 0 12px rgba(255,214,130,.6)}
+.chip.sel:after{content:"";position:absolute;left:8px;right:8px;bottom:-9px;height:5px;background:repeating-linear-gradient(90deg,var(--earth) 0 6px,var(--indigo) 6px 12px,var(--brass) 12px 18px);border-radius:0 0 3px 3px}
+.chip.lock{filter:saturate(.3) brightness(.8);border-style:solid;border-color:#7a7262}.chip.lock .ic{opacity:.8}
+.chip.wait{filter:saturate(.1);border-style:dashed;box-shadow:none;transform:translateY(3px);opacity:.75}
+/* ---------- แผ่นไม้ / กระดาษ ---------- */
+.plate{background:linear-gradient(rgba(96,62,36,.94),rgba(58,36,20,.96));border:2px solid var(--brass);border-radius:16px;box-shadow:0 4px 0 #24140b,0 10px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,226,170,.35)}
+.paper{background:linear-gradient(#f6ecd4,#e6d6b0);color:var(--ink);border-radius:8px;border:1.5px solid #a88a58;box-shadow:inset 0 0 14px rgba(150,110,60,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 0 6px;border-radius:15px;font-size:13px;font-weight:600;background:rgba(46,28,16,.82);border:1.5px solid rgba(201,162,74,.85);box-shadow:0 2px 0 rgba(20,10,5,.7)}
+.pill .ic{color:var(--brassL)}
+.ribbon{display:inline-block;padding:5px 26px;font-weight:600;font-size:14px;color:#fbeed0;background:linear-gradient(#a0503a,#7c3a2a);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%);text-shadow:0 1px 0 rgba(0,0,0,.4)}
+/* หมุดสถานที่ (ป้ายไม้แขวน) */
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--cream);background:linear-gradient(#6a4428,#472b18);border:1.5px solid var(--brass);box-shadow:0 3px 0 #24140b,0 6px 8px rgba(0,0,0,.4)}
+.pin:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--brass);border-bottom:0}
+.pin .ic{color:var(--brassL)}
+.pin.sel{background:linear-gradient(#f6dc94,#d9b25a);color:var(--ink);border-color:#fff3c8;box-shadow:0 3px 0 #6b4c1a,0 0 14px rgba(255,214,130,.9)}.pin.sel .ic{color:var(--ink)}
+.pin.lock{filter:saturate(.25) brightness(.85);opacity:.92}
+.pin.fog{background:rgba(238,232,220,.9);color:#4a4034;border-color:#fff}.pin.fog .ic{color:#4a4034}.pin.fog:after{border-top-color:#fff}
+/* เอฟเฟกต์กด: รอยตอกตั๋ว + ฝุ่นดิน + ประกายลูกแก้ว (รวม ≤150ms ช่วงตอบสนอง) */
+.fx{position:fixed;width:0;height:0;z-index:50;pointer-events:none}
+.fx .ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid #ffe7a8;animation:ring .42s ease-out forwards}
+.fx .dust{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#c79a68;transform:rotate(var(--a)) translateX(18px);animation:dust .45s ease-out forwards}
+.fx .glint{position:absolute;left:-14px;top:-14px;width:28px;height:28px;background:radial-gradient(circle,#fff 0 12%,rgba(159,224,230,.9) 20%,transparent 60%);animation:glint .3s ease-out forwards}
+@keyframes ring{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes dust{0%{opacity:.9}100%{transform:rotate(var(--a)) translateX(46px) translateY(-8px) scale(.3);opacity:0}}
+@keyframes glint{0%{transform:scale(.2) rotate(0);opacity:1}100%{transform:scale(2.2) rotate(40deg);opacity:0}}
+
+/* =====================================================================
+   ฉบับรวม (unified) — ส่วนที่เพิ่ม/แทนที่จากชุด A
+   ผ้าของยาย (fabric.js จาก B) เป็นวัสดุรอง: สถานะเลือก · ชายผ้า · ธงย่าน
+   ===================================================================== */
+/* เลือกอยู่: ผ้ามัดหมี่ครามจริง (แทนสีครามเรียบ) + ขอบทองอ่อน + หมุดลูกแก้วถูก */
+.rbw.sel .rb{background:radial-gradient(circle,rgba(26,42,62,.97) 0 50%,rgba(26,42,62,0) 52%),radial-gradient(circle at 34% 24%,rgba(255,246,220,.42),rgba(255,246,220,0) 46%),radial-gradient(circle at 50% 110%,rgba(8,12,24,.55),rgba(8,12,24,0) 60%),var(--mudmee);background-size:auto,auto,auto,16px;color:#fff3d6}
+.rbw.sel .rl:after{height:5px;margin-top:3px;background:var(--teenjok);background-size:8px;border-radius:1px;box-shadow:0 1px 0 #24140b}
+.tkw.sel .tk{background:linear-gradient(rgba(47,74,102,.86),rgba(31,49,72,.92)),var(--mudmee);background-size:auto,18px}
+.tkw.sel .tk .stub{background:var(--teenjok);background-size:10px;color:#ffeec0;border-right-color:rgba(255,226,160,.8)}
+.chip.sel:after{height:6px;bottom:-10px;background:var(--teenjok);background-size:8px;border:1px solid #3a2414;border-top:0}
+/* ธงย่าน: เสาไม้ + ผ้าทอประจำภาค + ชายครุย */
+.flagb{position:relative;display:inline-flex;align-items:flex-start;height:58px;padding-left:6px}
+.flagb .pole{position:absolute;left:0;top:-4px;width:5px;height:62px;border-radius:3px;background:linear-gradient(90deg,#4a2e1a,#b98a5a 50%,#5a361e);box-shadow:0 2px 0 #24140b}
+.flagb .pole:before{content:"";position:absolute;left:-2px;top:-5px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#ecd28a 40%,#8e6c2a)}
+.flagb .cloth{position:relative;min-width:74px;padding:5px 12px 13px 10px;border-radius:0 3px 3px 0;color:#f8ecd2;line-height:1.05;box-shadow:inset 0 0 0 1.5px rgba(30,16,8,.55),0 4px 6px rgba(0,0,0,.4);clip-path:polygon(0 0,100% 0,100% 82%,92% 100%,84% 82%,76% 100%,68% 82%,60% 100%,52% 82%,44% 100%,36% 82%,28% 100%,20% 82%,12% 100%,4% 82%,0 100%)}
+.flagb .cloth b{position:relative;display:block;font-size:14px;font-weight:700;text-shadow:0 1px 0 #1a0e06,0 0 5px rgba(20,10,5,.9)}
+.flagb .cloth span{position:relative;display:block;font-size:10px;font-weight:600;margin-top:2px;text-shadow:0 1px 0 #1a0e06,0 0 5px rgba(20,10,5,.9)}
+.flagb .cloth:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,10,5,.55),rgba(20,10,5,.25))}
+.f-north .cloth{background:var(--teenjok);background-size:16px}
+.f-isan .cloth{background:var(--mudmee-lac);background-size:18px}
+.f-central .cloth{background:var(--silk);background-size:14px}
+.f-south .cloth{background:var(--batik);background-size:26px}
+.flagb.sel .cloth{box-shadow:inset 0 0 0 2px #ffe7a8,0 0 12px rgba(255,214,130,.8)}
+.flagb.sel .pole:before{width:13px;height:13px;left:-4px;top:-8px;background:radial-gradient(circle at 32% 28%,#fff,#9fe0e6 40%,#2f8a98);box-shadow:0 0 0 1.5px #fff8dc}
+/* หมุดที่หลบกัน + เส้นโยงไปยังจุดจริงในฉาก */
+#leaders{position:absolute;inset:0;z-index:4;pointer-events:none}
+.pin.moved:after{display:none}
+.pin .sub{font-size:10px;font-weight:400;opacity:.85;margin-left:2px}
+/* ป้ายเล็ก "ยายฝาก" (พับ) */
+.fold{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--cream);background:linear-gradient(rgba(96,62,36,.94),rgba(58,36,20,.96));border:1.5px solid var(--brass);box-shadow:0 3px 0 #24140b}
+.fold .ic{color:var(--brassL)}
+.fold b{color:#ffe7a8}
+/* ฟองคำพูด NPC (ไม่มีแชตพิมพ์) */
+.say{position:absolute;transform:translate(-50%,-100%);padding:6px 11px;border-radius:12px;font-size:12px;font-weight:600;line-height:1.3;color:var(--ink);background:#f6ecd4;border:1.5px solid #a88a58;box-shadow:0 3px 0 rgba(36,20,11,.6);white-space:nowrap}
+.say:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:7px solid transparent;border-top-color:#f6ecd4;border-bottom:0}
+.say small{display:block;font-size:10px;font-weight:700;color:var(--earth)}
+.pin.sel .sub{color:#5a3a22}
+.say.moved:after{display:none}

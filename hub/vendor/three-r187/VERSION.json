@@ -1,0 +1,15 @@
+{
+ "three": "0.187.0",
+ "esbuild": "0.25.12",
+ "files": {
+  "three.r187.min.js": {
+   "bytes": 838629,
+   "sri": "sha384-QjoyfLZEbSD7i5/jOu0OaP/ZPzrZVzG1Ih1DWJXarzDuPTTBfIO9I4G9SpHDRmV3"
+  },
+  "three.r187.post.min.js": {
+   "bytes": 34591,
+   "sri": "sha384-fPEy0it/L5JW+tEUpMDP7Im4C6HPPSVzuUIQmQA5/60DpVoFlPTwgRFh0HE+PO4t"
+  }
+ },
+ "npmIntegrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA=="
+}
