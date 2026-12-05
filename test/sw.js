@@ -1,5 +1,5 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const VERSION = '5.28.1';
+const VERSION = '5.28.2';
 // ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
 //   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
 const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
