@@ -284,3 +284,10 @@
 @media (orientation:landscape) and (max-height:520px){.hcam{bottom:calc(72px + env(safe-area-inset-bottom))}.hcam.m-farm{bottom:calc(96px + env(safe-area-inset-bottom))}}
 #c3stick{position:absolute;left:0;top:0;display:none;border-radius:50%;border:1.5px solid rgba(255,236,190,.42);background:rgba(46,28,16,.14);pointer-events:none;z-index:1}
 #c3stick i{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(236,210,138,.5);border:1.5px solid rgba(58,36,20,.55)}
+/* ===================== DESK2: จอคอม (เมาส์ละเอียด + กว้าง ≥1200px) — ขยาย UI ตาม --ui-scale (core/app.js ตั้งค่า 1.15–1.6 ตามขนาดจอ) =====================
+   เฉพาะ @media นี้ = มือถือ/แท็บเล็ต (pointer:coarse หรือจอแคบ) ไม่ถูกแตะเลย · ใช้ zoom กับชั้น UI (ไม่ใช่ #pins ที่วางด้วยพิกัดจอ → หมุดเพิ่มแค่ขนาดอักษร) */
+@supports (zoom:1){@media (min-width:1200px) and (pointer:fine){
+ #hud,#screen,#sheets,#toasts{zoom:var(--ui-scale,1)}
+ .pin{font-size:calc(12px*var(--ui-scale,1))}.pin .sub{font-size:calc(10px*var(--ui-scale,1))}
+ .rb,.tkw,.chip,.pin.tap,.tapx{cursor:pointer}
+}}   /* L3: เบราว์เซอร์ไม่รองรับ zoom = ไม่เปลี่ยนอะไรเลย */

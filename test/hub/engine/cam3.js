@@ -25,7 +25,7 @@ const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  set(m){if(MODES.indexOf(m)<0)return C.mode;C.mode=m;try{G.S.raw(KEY,m);}catch(e){}C.J.on=false;if(G.HUD&&G.HUD.cam)G.HUD.cam();if(C.topHint!=null)C.hint(C.topHint);return m;},
  cycle(){return C.set(MODES[(MODES.indexOf(C.mode)+1)%MODES.length]);},
  /* คำแนะนำล่างตามมุม: ฉากส่งข้อความของมุมสูงมา · tps/fps ใช้ cam3.hint */
- hint(top){C.topHint=top;G.HUD.hint(C.on()?G.T('cam3.hint'):top);},
+ hint(top){C.topHint=top;G.HUD.hint(C.on()?G.T(G.PC&&G.PC()?'cam3.hintpc':'cam3.hint'):(G.PC&&G.PC()&&top?top+' · '+G.T('cam3.zoomhint'):top));},   /* L6 */
  /* ---------- ลาก = คันบังคับเสมือน (จุดเริ่ม = จุดที่วางนิ้ว) ---------- */
  drag(dx,dy,ph,e){const J=C.J;if(!C.live()){J.on=false;stick(false);return false;}
   if(ph==='start'){J.on=true;J.x=0;J.y=0;}else if(ph==='move'&&J.on){J.x+=dx;J.y+=dy;if(e&&e.clientX!=null)stick(true,e.clientX-J.x,e.clientY-J.y,J.x,J.y);}else if(ph==='end'){J.on=false;stick(false);}
@@ -35,10 +35,42 @@ const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  /* ---------- ต่อเฟรม ---------- */
  frame(o){let R=C.R;const st=o.st,p=o.p,want=C.mode!=='top'&&o.active!==false&&!!p&&!!st&&!!st.scene;
   if(R&&R.st!==st){C.drop();R=null;}
+  zoomStep(o,want);
   if(!want){if(!R)return false;if(!R.out)outStart(R,o);return outStep(R,o);}
-  if(G.app&&G.app.busy)C.J.on=false;
+  if(G.app&&G.app.busy){C.J.on=false;for(const k in KD)KD[k]=false;}
   if(!R||R.out||R.mode!==C.mode)R=attach(R,o);
   drive(R,o);pose(R,o);return true;}};
+/* ---------- DESK2: คอม — คีย์บอร์ด + ล้อเมาส์ (ไม่แตะการลาก/แตะของมือถือ) ----------
+   WASD/ลูกศร เดิน-เลี้ยว (มุม tps/fps · Shift = วิ่ง) · ล้อ = ซูมมุมสูง (fov ÷ z · 0.8–1.8 · หน่วงนุ่ม · รีเซ็ตเมื่อเปลี่ยนฉาก) · C = สลับมุม (เมื่อมีปุ่มกล้องบนจอ)
+   ใช้ e.code (ตำแหน่งปุ่มจริง) = ทำงานได้แม้เปิดแป้นไทย · ไม่ดักเมื่อกำลังพิมพ์ในช่อง/มี Ctrl-Alt-Meta · ไม่ทำงานเมื่อมีแผ่นเปิด/ม่าน/เปลี่ยนฉาก */
+const KD={f:false,b:false,l:false,r:false,shift:false},KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
+const typing=t=>!!(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)));
+const blocked=()=>!!((G.app&&G.app.busy)||(G.sheet&&G.sheet.stack&&G.sheet.stack.length)||(G.curtain&&G.curtain.isOn&&G.curtain.isOn())||document.hidden||document.querySelector('#gacha.on,#screen .h2mgw'));   /* M1: หีบกาชา/มินิเกมทุ่งอยู่นอก G.sheet */
+function kbIn(){if(!C.live()||blocked())return null;const f=(KD.f?1:0)-(KD.b?1:0),t=(KD.r?1:0)-(KD.l?1:0);if(!f&&!t)return null;
+ return{f:f>0?(KD.shift?1:.6):f<0?-.6:0,t:t*.85};}
+const kClear=()=>{for(const k in KD)KD[k]=false;};
+window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||typing(e.target))return;
+ const m=KM[e.code];
+ if(m){if(!C.live()||blocked())return;KD[m]=true;KD.shift=e.shiftKey;e.preventDefault();return;}
+ if(e.code==='KeyC'&&!e.repeat){if(blocked()||!document.getElementById('hudCam'))return;C.cycle();e.preventDefault();}
+ else if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&(KD.f||KD.b||KD.l||KD.r))KD.shift=true;});
+window.addEventListener('keyup',e=>{const m=KM[e.code];if(m)KD[m]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight'||!e.shiftKey)KD.shift=e.shiftKey;});
+window.addEventListener('blur',kClear);document.addEventListener('visibilitychange',()=>{if(document.hidden)kClear();});
+/* ซูมมุมสูง */
+const ZR=[.8,1.8];let zt=1,zs=1,zst=null,zb=null,zf=null,zat=0;
+function zoomStep(o,want){const st=o.st,cam=st&&st.cam;if(!cam)return;
+ if(zst!==st){zst=st;zt=zs=1;zb=zf=null;}
+ /* ฐาน fov = ที่ฉากตั้ง (ถ้าฉากเขียน fov ใหม่ = cam.fov ไม่เท่าที่เราตั้งไว้) */
+ if(zf!=null&&Math.abs(cam.fov-zf)<1e-6){cam.fov=zb;cam.updateProjectionMatrix();}else zb=cam.fov;zf=null;
+ const now=performance.now();if(now-zat>1000){zt=zs=1;}      /* M3: ไม่มีเฟรมเกิน 1 วิ (กันเฟรมช้าบนเครื่องอ่อน · ภาพรวมชุมทางใช้เวลา >1 วิ) (ขึ้นภาพรวม/เปลี่ยนมุม) = ล้างซูม ไม่ค้าง/ไม่กระโดด */
+ if(want||o.active===false){zt=zs=1;return;}       /* มุม tps/fps หรือฉากไม่ได้คุมกล้องอิสระ = ไม่ซูม */
+ if(blocked()){zat=now;return;}   /* L1: มีแผ่น/หน้าต่างเปิด = คืน fov ฐานแต่คงค่าซูมไว้ ปิดแล้วกลับมาซูมเดิม */
+ zat=now;zs+=(zt-zs)*Math.min(1,(o.rd||.016)*10);if(Math.abs(zt-zs)<.002)zs=zt;
+ if(Math.abs(zs-1)>.002){const f=zb/zs;cam.fov=f;zf=f;cam.updateProjectionMatrix();}}
+function wheelSetup(){const el=document.getElementById('gl');if(!el||el._c3w)return;el._c3w=1;
+ el.addEventListener('wheel',e=>{if(e.ctrlKey||C.mode!=='top'||performance.now()-zat>1500||blocked())return;e.preventDefault();
+  const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*400:e.deltaY;zt=clamp(zt*Math.exp(-clamp(d,-240,240)*.0012),ZR[0],ZR[1]);},{passive:false});}
+wheelSetup();
 /* ---------- จุดบอกคันบังคับ (DOM เล็ก ไม่รับการแตะ · เห็นเฉพาะตอนลาก) ---------- */
 let SE=null;
 function stick(on,ox,oy,jx,jy){if(!on){if(SE)SE.style.display='none';return;}
@@ -72,15 +104,15 @@ function anim(p,name,ts){if(p.userData.actName!==name)K.play(p,name,.18);const a
 function tsReset(p){const u=p.userData;if(!u||!u.mx||!u.clips)return;['Walk','Run'].forEach(n=>{const c=u.clips.find(a=>a.name===n);if(c)u.mx.clipAction(c).timeScale=1;});}
 function endDrive(R,o,quiet){if(!R.driving)return;R.driving=false;R.v=0;R.w=0;R.run=false;const p=R.p;tsReset(p);if(p.userData.actName==='Walk'||p.userData.actName==='Run')K.play(p,'Idle',.2);if(!quiet&&o.onStop)o.onStop();}
 /* ---------- ลากเดิน ---------- */
-function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;
- if(J.on){const r=jr(),dz=CFG.dead,ax=v=>{const a=Math.abs(v);return a<dz?0:Math.sign(v)*Math.min(1,(a-dz)/(1-dz));},f=ax(-J.y/r),t=ax(J.x/r);
+function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;const kb=J.on?null:kbIn(),ON=J.on||!!kb;   /* DESK2: คีย์บอร์ด WASD/ลูกศร = คันบังคับเสมือนอีกทาง (ลากเมาส์ชนะถ้าลากอยู่) */
+ if(ON){const r=jr(),dz=CFG.dead,ax=v=>{const a=Math.abs(v);return a<dz?0:Math.sign(v)*Math.min(1,(a-dz)/(1-dz));},f=J.on?ax(-J.y/r):kb.f,t=J.on?ax(J.x/r):kb.t;
   vT=f>0?(f<=.6?mix(.9,CFG.walk,f/.6):mix(CFG.walk,CFG.run,(f-.6)/.4)):f<0?-CFG.back*Math.min(1,-f/.6):0;
   wT=Math.sign(t)*(.35*Math.abs(t)+.65*t*t)*CFG.turn*(R.mode==='fps'?.85:1);}
- R.v+=(vT-R.v)*Math.min(1,rd*(J.on?7:14));R.w+=(wT-R.w)*Math.min(1,rd*(J.on?9:16));
+ R.v+=(vT-R.v)*Math.min(1,rd*(ON?7:14));R.w+=(wT-R.w)*Math.min(1,rd*(ON?9:16));
  const mv=Math.abs(R.v)>.06||Math.abs(R.w)>.03;
- if(J.on&&(mv||R.driving)){if(!R.driving){R.driving=true;if(o.stopWalk)o.stopWalk();if(o.agent&&o.agent.path&&o.nav)o.nav.stop(o.agent);}}
+ if(ON&&(mv||R.driving)){if(!R.driving){R.driving=true;if(o.stopWalk)o.stopWalk();if(o.agent&&o.agent.path&&o.nav)o.nav.stop(o.agent);}}
  if(!R.driving)return;
- if(!J.on&&!mv){endDrive(R,o);return;}
+ if(!ON&&!mv){endDrive(R,o);return;}
  p.rotation.y=wrap(p.rotation.y-R.w*rd);
  const s=R.v*rd,dx=Math.sin(p.rotation.y)*s,dzz=Math.cos(p.rotation.y)*s;let moved=0;
  if(Math.abs(s)>1e-5){if(o.nav&&o.agent&&o.nav.ready&&!o.agent.anchored)moved=o.nav.move(o.agent,dx,dzz);
@@ -142,5 +174,5 @@ C.load();
 G.UIACT=G.UIACT||{};G.UIACT.cam3=()=>{C.cycle();if(G.A&&G.A.buzz)G.A.buzz(8);};
 window.addEventListener('blur',()=>{C.J.on=false;stick(false);});
 /* เปลี่ยนภาษากลางฉาก: HUD เขียนคำแนะนำเดิมซ้ำ (ภาษาเก่า) → เขียนคำแนะนำของมุมลากเดินใหม่ตามภาษา */
-document.addEventListener('h1-lang',()=>{if(C.R&&C.on()&&C.topHint!=null)G.HUD.hint(G.T('cam3.hint'));});
+document.addEventListener('h1-lang',()=>{if(C.R&&C.on()&&C.topHint!=null)C.hint(C.topHint);});
 })();

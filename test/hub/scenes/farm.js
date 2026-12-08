@@ -183,7 +183,7 @@ const FC=G.SC.farm={st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk
   FC.chips();requestAnimationFrame(()=>{FC.place();G.P.obstacles();});},
  chips(){const e=document.querySelector('#screen .h2cside');if(!e)return;const me=FS().me,pr=FS().prices;
   e.innerHTML=(me&&me.sk?'<span class="chip" data-act="h2-joblv">'+ic('rice',15)+T('h2c.skill',{n:me.sk.lv})+'</span>':'')+(pr&&pr.cap?'<span class="chip" data-act="mk-open">'+ic('stall',15)+T('h2c.mkcap',{u:N(pr.cap.sell.used),m:N(pr.cap.sell.max)})+'</span>':'');FC.place();},
- place(){const e=document.querySelector('#screen .h2cside'),q=document.querySelector('#hud .hq');if(!e)return;const b=q?q.getBoundingClientRect().bottom:120;e.style.top=Math.round(b+8)+'px';
+ place(){const e=document.querySelector('#screen .h2cside'),q=document.querySelector('#hud .hq');if(!e)return;const sz=parseFloat(getComputedStyle(document.getElementById('screen')).zoom)||1,b=q?q.getBoundingClientRect().bottom:120;e.style.top=Math.round((b+8)/sz)+'px';   /* M2: #screen ถูก zoom บนคอม → พิกัดจอจริงหารด้วย zoom */
   const v=document.querySelector('#screen .h2cview');if(v){const land=K.W>K.H;v.style.right=land?'auto':'calc(12px + env(safe-area-inset-right))';v.style.left=land?'calc(92px + env(safe-area-inset-left))':'auto';}},   /* แนวนอน: รางปุ่มขวายาวลงมา → ปุ่มสลับมุมไปอยู่ข้างปุ่มกลับ */
  /* ---------- ภาพพืชจากสำเนาเซิร์ฟเวอร์ (ไม่สร้าง mesh ใหม่: F.rice/F.veg เขียนค่า instance เท่านั้น) ---------- */
  refreshVis(force){const F=FC.F;if(!F||!FC.st)return;const S=FS(),t=now(),own=S.farm&&S.farm.own||{bed:0,paddy:0};
