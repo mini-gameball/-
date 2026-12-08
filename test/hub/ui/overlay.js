@@ -17,7 +17,7 @@ const P=G.P={items:[],obs:[],range:[110,0],
   e.innerHTML=it.say?'<small>'+wh+'</small>'+tx:(it.icon?ic(it.icon,16):'')+tx+(sb?'<span class="sub">'+sb+'</span>':'');},
  /* วัดขนาดจุด (wd/hd) และป้ายชื่อเต็ม (wl/hl) */
  measure(p){const e=p.e,r=e.getBoundingClientRect();if(p.dot){e.classList.remove('foc');const a=e.getBoundingClientRect();p.wd=a.width||24;p.hd=a.height||24;e.classList.add('foc');const c=e.getBoundingClientRect();p.wl=c.width||p.wd;p.hl=c.height||p.hd;if(!p.foc)e.classList.remove('foc');}else if(r.width){p.w=r.width;p.h=r.height;}},
- set(list,o){P.clear();o=o||{};P.range=o.range||[110,0];P.dots=!!o.dots;P.focus=null;const L=$('pins');
+ set(list,o){P.clear();o=o||{};P.range=o.range||[110,0];P.dots=!!o.dots;P.far=!!o.far;P.focus=null;const L=$('pins');
   P.items=list.map(it=>{const e=document.createElement('div');const dot=P.dots&&!it.say;e.className=(it.say?'say ':'pin ')+(dot?'dot ':'')+(it.cls||'');P.fill(e,it);
    e.style.left='0px';e.style.top='0px';if(it.act){e.dataset.act=dot?'pin-tap:'+it.id:it.act;e.classList.add('tap');}if(it.id)e.dataset.pin=it.id;L.appendChild(e);
    const r=e.getBoundingClientRect();const p=Object.assign({e,w:r.width,h:r.height,x:0,y:0,dx:0,dy:0,vis:true,dot,foc:false,flip:false},it);P.measure(p);return p;});},
@@ -25,6 +25,7 @@ const P=G.P={items:[],obs:[],range:[110,0],
  relang(){P.items.forEach(p=>{P.fill(p.e,p);P.measure(p);});},
  clear(){P.items.forEach(p=>p.e.remove());P.items=[];const s=$('leaders');if(s)s.innerHTML='';},
  obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);
+  if(P.far){const e=document.querySelector('#hud .hcam');if(e){const q=e.getBoundingClientRect();if(q.width>0)P.obs.push({l:q.left-10,r:q.right+10,t:q.top-10,b:q.bottom+10});}}   /* MAP3 รอบ 3: หมุดเกาะขอบจอเว้นระยะจากปุ่มมุมกล้อง */
   /* FIX31: แถบคำแนะนำล่าง (ไอคอน+ข้อความ ไม่ใช่ทั้งแถว) เป็นสิ่งกีดขวางด้วย · ดันป้ายขึ้น (up) · ถ้าจางหาย (opacity 0) ไม่นับ */
   const h=document.querySelector('#hud .hint');if(h&&parseFloat(getComputedStyle(h).opacity)>.1){let l=1e9,r=-1e9,t=1e9,b=-1e9;[...h.children].forEach(c=>{const q=c.getBoundingClientRect();if(q.width>0){l=Math.min(l,q.left);r=Math.max(r,q.right);t=Math.min(t,q.top);b=Math.max(b,q.bottom);}});if(r>l)P.obs.push({l:l-6,r:r+6,t:t-2,b:b+2,up:1});}},
  /* FIX31: ป้ายลอยตามตัวจริง — ใช้เป็น at ของหมุด: P.over(()=>ตัวละครที่ป้ายลอยเหนือ,()=>ผู้เล่น) · จุดยึด = เหนือหัวตัวจริงทุกเฟรม · ตัวอยู่นอกจอ/หลังกล้อง = ซ่อน · กรอบผู้เล่นบนจอใส่ o.xo (สิ่งกีดขวางเฉพาะป้ายนี้ ดันขึ้นพ้นหัว) */
@@ -45,7 +46,11 @@ const P=G.P={items:[],obs:[],range:[110,0],
   P.items.forEach(o=>{if(!o.dot){o.ax=o.w/2;o.up=o.h+8;o.dn=0;o.tp=o.h;}else if(o.ax==null){o.w=o.wd;o.h=o.hd;o.ax=o.w/2;o.up=o.dn=o.tp=o.h/2;}});
   P.items.forEach(o=>{if(o.at){const q=o.at(o);if(q){o.xyz=q;o.hide=false;}else o.hide=true;}   /* FIX31 */
    const a=K.proj(o.xyz[0],o.xyz[1],o.xyz[2]);o.a=a;o.vis=a[2]<1&&a[0]>-W*.6&&a[0]<W*1.6&&a[1]>-H*.5&&a[1]<H*1.2&&!o.hide;
-   if(o.vis){o.x=a[0]+o.dx*.85;o.y=a[1]+o.dy*.85;vis.push(o);}});
+   /* MAP3 (P.far): หมุดจุดที่อยู่นอกจอ/หลังกล้อง → เกาะขอบจอตามทิศจริง (แตะแล้วเดินไปได้เหมือนเดิม) · จางลงเล็กน้อย · ป้ายคำพูดไม่เกาะขอบ */
+   let ed=false;if(!o.vis&&P.far&&o.dot&&!o.hide&&K.cam){const v=P._v||(P._v=new THREE.Vector3());v.set(o.xyz[0],o.xyz[1],o.xyz[2]).applyMatrix4(K.cam.matrixWorldInverse);const L=Math.hypot(v.x,v.y)||1,ux=v.x/L,uy=-v.y/L,cx=W/2,cy=(yMin+yMax)/2,
+     tx=ux>1e-6?(W-22-cx)/ux:ux<-1e-6?(22-cx)/ux:1e9,ty=uy>1e-6?(yMax-12-cy)/uy:uy<-1e-6?(yMin+12-cy)/uy:1e9,t=Math.min(tx,ty);o.a=[cx+ux*t,cy+uy*t,0];o.vis=ed=true;}
+   if(ed!==!!o.edge){o.edge=ed;o.e.style.opacity=ed?'.74':'';o.dx=o.dy=0;}
+   if(o.vis){o.x=o.a[0]+o.dx*.85;o.y=o.a[1]+o.dy*.85;vis.push(o);}});
   if(P.dots)P.pickFocus(vis,W,(yMin+yMax)/2);
   const box=o=>({l:o.x-o.ax,r:o.x-o.ax+o.w,t:o.y-o.up,b:o.y+o.dn});
   for(let it=0;it<14;it++){let mv=false;

@@ -7,12 +7,14 @@
 (function(){
 const T=THREE,G=window.G,H=window.HUB;
 const ZN={north:'ย่านเหนือ',isan:'ย่านอีสาน',central:'ย่านกลาง',south:'ย่านใต้'},ZS={north:'ร้านผ้า แต่งตัว',isan:'ทางไปบ้านยาย',central:'ตลาดริมคลอง',south:'จอหนัง มินิเกม'};
-const TG=[0,.2,1.2],OVR={cam:SCcamAt(0,38,37,TG),pitch:31.5,fov:62};
+const TG=[0,.2,1.2],OVR={cam:SCcamAt(0,60,110,TG),pitch:58,fov:62};   /* MAP3: กล้องภาพรวมถอย 37 → 72 และเงยขึ้น 38° → 44° (โลกเดิน ±33.5 · ย่านหลังทั้งสองอยู่ในจอ) */
 /* ภาพรวมแยกตามมุมหมุน (P1 รอบ 2): el = มุมเงยของกล้องจากลาน · dist = ระยะ · pitch = ก้มของสายตา · cr/ce = กรวยจางของที่บังลาน (รัศมีที่ลาน / ส่วนของเส้นที่จาง)
    หมุนระหว่างแฉก = ผสมเชิงเส้นของสองแฉกข้างเคียง */
 /*  0° เดิม (เห็นขอบฟ้า) · 90/180/270° เงยขึ้น 8–9° → ต้นไม้/สถานีหน้ากล้องเลื่อนลงใต้ลาน (เทียบภาพ shots_p1r2/sheet_*_hub.png) */
-const OVY=[{el:38,dist:37,pitch:31.5,cr:8.5,ce:.8},{el:46,dist:36,pitch:38.5,cr:9,ce:.8},{el:47,dist:36,pitch:39,cr:9,ce:.8},{el:46,dist:36,pitch:38.5,cr:9,ce:.8}];
-const ovAt=yaw=>{const a=((yaw%360)+360)%360/90,i=Math.floor(a)%4,j=(i+1)%4,f=a-Math.floor(a),A=OVY[i],B=OVY[j],o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*f;return o;};
+/* MAP3 รอบ 2 (เจ้าของ 8 ธ.ค.): ภาพรวมถอยสูง เห็นเรือน 4 ภาคครบในจอเดียว — มุมเงย 60° · ระยะคำนวณจากสัดส่วนจอ (ovDist: แนวตั้ง 390x844 ≈ 110 · แนวนอน ≈ 70) */
+const OVY=[{el:60,dist:110,pitch:58,cr:8.5,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8}];
+const ovDist=()=>{const asp=(window.K&&K.W&&K.H)?K.W/K.H:.46;return Math.max(70,12.5+27/(Math.tan(31*Math.PI/180)*asp));};
+const ovAt=yaw=>{const a=((yaw%360)+360)%360/90,i=Math.floor(a)%4,j=(i+1)%4,f=a-Math.floor(a),A=OVY[i],B=OVY[j],o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*f;o.dist=ovDist();return o;};
 /* กล้องเครนตามย่าน (P1 รอบ 2 จากข้อเสนอ P3b): back = ถอยเข้าหาลาน · side = เบี่ยงตามแนวราง · h = สูง · ahead/lookH = จุดมองหน้าตัวละคร · fov
    มุมก้ม ~21° เห็นเรือนทั้งหลังถึงสันหลังคา · ของที่บังระหว่างกล้องกับตัวละคร/ชิดกล้องจางด้วย K.cut
    ตัวละครอยู่ ~70% ของความสูงจอ (เท้าพ้นแถบปุ่มล่าง) · สันหลังคาอยู่ใต้แถบบน (จอ 390x844 · shots_p1r2/sheet_e5.png แบบ A)
@@ -44,24 +46,24 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   HC.ready=false;if(HC.st){K.dispose(HC.st);HC.st=null;HC.actors={};}
   HC._modeChanged=!!HC.mode&&HC.mode!==mode;HC._bt=null;HC._tc=null;   /* HATBUG r3: เปลี่ยนช่วงเวลา = ลุงตีระฆังเมื่อเข้าฉาก · วงจรงานใหม่ตามช่วง */
   HC.mode=mode;const L=LIGHT[mode];const cp=HC.overCam(0),lk=HC.overLook(0);
-  const st=K.stage(Object.assign({name:'hub',night:mode=='night',wet:false,shC:[0,0,0],shS:20,t0:7,cam:cp.toArray(),look:[lk.x,lk.y,lk.z],fov:OVR.fov},L));HC.st=st;
+  const st=K.stage(Object.assign({name:'hub',night:mode=='night',wet:false,shC:[0,0,0],shS:37,t0:7,cam:cp.toArray(),look:[lk.x,lk.y,lk.z],fov:OVR.fov},L));HC.st=st;
   /* สีฟ้า/หมอกของฝนคำนวณครั้งเดียว (rainTick เขียนเฉพาะตอนความแรงฝนเปลี่ยน) */
   const R0=LIGHT.rain;HC.rc={top0:K.col(L.top,0),hor0:K.col(L.hor,0),top1:K.col(R0.top,0),hor1:K.col(R0.hor,0),fog1:K.col(R0.fog,0)};
   await H.build({mode});
-  const s=st.scene,SP=H.pol(315,13),IP=H.pol(45,13),CP=H.pol(225,12);
+  const s=st.scene,SP=H.zp('south',H.pol(315,13)),IP=H.zp('isan',H.pol(45,13)),CP=H.zp('central',H.pol(225,12));   /* MAP3: อากาศประจำภาคตามย่านที่เลื่อน */
   const sk=new T.Group();sk.name='sky';s.add(sk);
   clouds(sk,14,mode=='night'?0x2a3050:0xf4e2cc,mode=='night'?.35:.7,40,4);
-  if(mode=='day'){const SF=H.pol(310,17);for(let i=0;i<6;i++)K.puff(sk,SF[0]+(i-2.5)*3.4,11.5+(i%2)*1.4,SF[1]+(i%3)*1.5,12,4.5,0x6d7484,.78);
-   for(let i=0;i<16;i++){const q=H.pol(104+i*4.5,19+(i%4)*3.2);K.puff(sk,q[0],1.6+(i%3)*1.6,q[1],16,4.2,0xfbf6ee,.72*(L.lowPuff||1));}
-   const IG=H.pol(45,16);K.glow(sk,IG[0],4,IG[1],26,0xffc070,.32);K.glow(sk,IG[0],2,IG[1],14,0xffd890,.25);}
-  else{const SF=H.pol(310,17);for(let i=0;i<5;i++)K.puff(sk,SF[0]+(i-2)*3.6,11.5+(i%2)*1.4,SF[1]+(i%3)*1.5,12,4.5,0x2a3046,.7);}
+  if(mode=='day'){const SF=H.zp('south',H.pol(310,17));for(let i=0;i<6;i++)K.puff(sk,SF[0]+(i-2.5)*3.4,11.5+(i%2)*1.4,SF[1]+(i%3)*1.5,12,4.5,0x6d7484,.78);
+   for(let i=0;i<16;i++){const q=H.zp('north',H.pol(104+i*4.5,19+(i%4)*3.2));K.puff(sk,q[0],1.6+(i%3)*1.6,q[1],16,4.2,0xfbf6ee,.72*(L.lowPuff||1));}
+   const IG=H.zp('isan',H.pol(45,16));K.glow(sk,IG[0],4,IG[1],26,0xffc070,.32);K.glow(sk,IG[0],2,IG[1],14,0xffd890,.25);}
+  else{const SF=H.zp('south',H.pol(310,17));for(let i=0;i<5;i++)K.puff(sk,SF[0]+(i-2)*3.6,11.5+(i%2)*1.4,SF[1]+(i%3)*1.5,12,4.5,0x2a3046,.7);}
   K.bake(sk);
   /* ฝนประจำภาคใต้ (ตกเสมอ) + ฝนทั้งเมือง (uAll เปลี่ยนตามเวลา) = LineSegments อย่างละ 1 draw */
   HC.rainS=K.rain2(mode=='night'?900:1500,[SP[0]+1,7,SP[1]+1],[15,14,15],-.22,{local:true,all:1,op:mode=='night'?.35:.8,col:0xb4c2d2});
-  HC.rainC=K.rain2(3000,[0,9,2],[44,20,44],-.22,{local:false,all:0,op:.5});HC.rainC.visible=false;HC.rainF=0;
+  HC.rainC=K.rain2(3000,[0,9,2],[74,20,74],-.22,{local:false,all:0,op:.5});HC.rainC.visible=false;HC.rainF=0;
   if(mode!='night')K.motes(140,[IP[0],.2,IP[1]],[12,2.6,12],{col:0xc8743e,size:.26,amp:1.6,blink:0,normal:true,op:.7,drift:[1.4,.2,0],seed:5});
   if(mode=='day')K.motes(26,[CP[0],.6,CP[1]],[10,3,10],{col:0x7f8f3a,size:.14,amp:2.2,blink:0,normal:true,op:.9,drift:[2.2,.5,.6],seed:8});
-  if(mode=='night'){K.stars(220);K.motes(46,[0,.6,1],[22,2.6,22],{col:0xe8ff8a,size:.3,amp:.6});const p=H.pol(337,9.6),L2=K.plight(0xffc070,2,10);L2.position.set(p[0]*.85,1.8,p[1]*.85);s.add(L2);}
+  if(mode=='night'){K.stars(220);K.motes(46,[0,.6,1],[22,2.6,22],{col:0xe8ff8a,size:.3,amp:.6});const p0=H.pol(337,9.6),p=H.mv(p0[0]*.85,p0[1]*.85),L2=K.plight(0xffc070,2,10);L2.position.set(p[0],1.8,p[1]);s.add(L2);}
   K.birds(-8,16,-20,7);
   H.train.traverse(m=>{if(m.isMesh)m.castShadow=false;});           /* รถไฟขยับ → ไม่ทำเงาบนแผนที่เงาที่เรนเดอร์ครั้งเดียว */
   /* ป้ายปลายทางเดิน */
@@ -94,8 +96,11 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   if(A[key]&&A[key]!==ch){if(A[key].userData.name==ch.userData.name){K.dropChar(ch,st);return A[key];}K.dropChar(A[key],st);}
   ch.userData.s0=ch.scale.x;A[key]=ch;return ch;},
  /* COLL: ตารางชน/เดินหลบของชุมทาง (สร้างครั้งเดียวต่อเวที · ชุดโมเดลสตรีม/สลับ LOD → K.NAV สร้างใหม่เอง) */
- navInit(){HC.nav=null;if(!K.NAV||!HC.st)return;HC.nav=K.NAV.build(HC.st,{name:'hub',x0:-19,z0:-19,x1:19,z1:19,hf:H.h,yMin:0,walk:HC.walkable,shapes:HC.NAVS||[]});HC.bindAll();},
- walkable(x,z){return Math.hypot(x,z)<=18.5&&H.h(x,z)>=-.22;},
+ navInit(){HC.nav=null;if(!K.NAV||!HC.st)return;HC.nav=K.MAP3.nav(K.NAV.build(HC.st,{name:'hub',cs:.15,wb:4,x0:-34.5,z0:-34.5,x1:34.5,z1:34.5,hf:H.h,yMin:0,walk:HC.walkable,shapes:HC.NAVS||[]}));   /* MAP3: เขตตารางตามโลกใหม่ */HC.bindAll();},
+ walkable(x,z){return H.ok(x,z);},
+ /* MAP3 รอบ 2: ภาพรวมถอยสูงเห็นทั้งแผนที่ → ระดับกลาง/ต่ำ ซ่อนของประกอบเล็ก (กลุ่ม lodHide) + หญ้าเหลือชุดระดับต่ำ เฉพาะตอนภาพรวม (ไกล 70–110 ม. มองไม่เห็นอยู่แล้ว) · ไม่สลับชุดโมเดล (ไม่แตะ K.lod2) · กลับมุมเดิน = คืนค่าตามระดับ */
+ ovLod(on){const st=HC.st;if(!st||!st.scene||!K.P3)return;const lv=K.P3.lv();on=!!on&&lv>=1;const t=performance.now();if(on===HC._ovl&&(!on||t-(HC._ovT||0)<600))return;HC._ovl=on;HC._ovT=t;
+  st.scene.traverse(o=>{const u=o.userData;if(u.lod2)o.count=u.lod2[on?Math.max(2,lv):Math.min(3,lv)];if(u.lodHide!=null)o.visible=on?false:lv<u.lodHide;});},   /* MAP3: รัศมีเดิม 18.5 ขยายแกนละ H.D3 + น้ำ */
  bindAll(){const N=HC.nav,A=HC.actors;if(!N||!HC.st||N.st!==HC.st)return null;const pa=A.player?N.bind('player',A.player,{r:.2,mass:1,speed:2.4,yf:(x,z)=>Math.max(0,H.h(x,z)),
    onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);}}):null;
   ['yai','kidA','kidB','pho','lung'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));HC.trainSync(N);if(pa){pa.anchored=HC.view!='walk';if(!HC.walk&&pa.path)N.stop(pa);}return pa;},
@@ -120,12 +125,12 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  yard(){if(!HC._yd){const o={get:()=>[HC.actors.kidA,HC.actors.kidB],c:[.3,2.9],ry:[2.2,-1.9],seed:23};HC._yd=K.yard(o);HC._yd.o=o;}return HC._yd;},
  /* ผู้ใหญ่ที่สตรีมเสร็จแล้ว → เพิ่มเข้าฉาก (ไม่บล็อก) */
  async lazyAdults(){const A=HC.actors,st=HC.st;const P=HC._la||(HC._la={}),add=async(key,name,o)=>{if(A[key]||!G.L.has(name)||P[key]===st)return;P[key]=st;const prev=K.st;K.st=st;const pr=K.char(name,Object.assign({h:2.2},o));K.st=prev;const ch=await pr;if(P[key]===st)P[key]=null;if(HC.adopt(key,ch,st)===ch){HC.placeOver(true);if(key=='lung'&&HC._modeChanged){HC._modeChanged=false;HC.bt().burst('lung','Ring_Bell',3);}}};   /* HATBUG: enter() ซ้ำระหว่างโหลด = ไม่สร้างซ้ำ */
-  const pp=H.pol(32,15.2),lp=H.pol(279,9.4);
+  const pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4));
   await G.L.glb('pho').then(()=>add('pho','pho',{x:pp[0],z:pp[1],y:H.h(pp[0],pp[1]),ry:2.3,anim:'Idle'})).catch(()=>{});   /* HATBUG r3: เดิม 'Hoe'/'Ring_Bell' วนไม่หยุด → วงจร HC.bt */
   await G.L.glb('lung').then(()=>add('lung','lung',{x:lp[0],z:lp[1],ry:H.face(lp[0],lp[1]),anim:'Idle'})).catch(()=>{});},
  place(a,x,z,ry,anim,y){if(!a)return;a.position.set(x,y==null?Math.max(0,H.h(x,z)):y,z);a.rotation.y=ry;if(anim)K.play(a,anim,0);if(a.userData.blob!=null)K.setBlob(a.userData.blob,x,a.position.y,z,a.userData.h*.55,HC.st);},
  scaleAll(f){Object.values(HC.actors).forEach(a=>{if(a){a.scale.setScalar(a.userData.s0*f);if(a.userData.blob!=null)K.setBlob(a.userData.blob,a.position.x,a.position.y,a.position.z,a.userData.h*.55*f,HC.st);}});},
- placeOver(onlyNew){const A=HC.actors,yp=H.pol(99,9.4),pp=H.pol(32,15.2),lp=H.pol(279,9.4);
+ placeOver(onlyNew){const A=HC.actors,yp=H.pol(99,9.4),pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4));
   if(!onlyNew){HC.place(A.player,2.0,5.2,.4,'Idle');HC.place(A.yai,yp[0],yp[1],H.face(yp[0],yp[1]),'Idle',.34);HC.placeKids();}   /* HATBUG r2: เดิม 'Wave' วนไม่หยุด → Idle + ทักเป็นครั้งคราว (HC.amb) */
   HC.place(A.pho,pp[0],pp[1],2.3,null);HC.place(A.lung,lp[0],lp[1],H.face(lp[0],lp[1]),null);   /* HATBUG r3: ท่าของพ่อ/ลุงมาจากวงจร HC.bt (ไม่ตั้งทับ) */HC.scaleAll(HC.view=='over'?1.3:1);},
  overLook(yaw){const o=ovAt(yaw),p=o.pitch*Math.PI/180,c=V3(SCcamAt(0,o.el,o.dist,TG)),l=new T.Vector3(c.x,c.y-Math.sin(p)*20,c.z-Math.cos(p)*20);return l.applyAxisAngle(new T.Vector3(0,1,0),yaw*Math.PI/180);},
@@ -133,13 +138,13 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  /* รถไฟวนราง: จอดที่สถานี 20 วิ แล้ววิ่งรอบ 40 วิ */
  tickTrain(t){if(HC.trainHold!=null){H.train.rotation.y=HC.trainHold;return;}const c=t%60;H.train.rotation.y=c<20?0:-Math.PI*2*ease((c-20)/40);},
  /* ---------- เข้า/ออกฉาก ---------- */
- async enter(p){await HC.ensure();if(K.st!==HC.st)K.use(HC.st);HC.shotName=null;await HC.cast();HC.trainHold=null;HC.rainForce=null;
+ async enter(p){await HC.ensure();if(K.st!==HC.st)K.use(HC.st);HC.shotName=null;await HC.cast();if(HC.nav&&HC.nav.wake)HC.nav.wake();HC.trainHold=null;HC.rainForce=null;
   HC.view='over';HC.yaw=0;HC.yawV=0;HC.yawT=0;HC.tw=null;HC.walk=null;HC.mark.visible=false;HC.camSet(HC.overCam(0),HC.overLook(0),OVR.fov);HC.scaleAll(1.3);HC.amb().poke('yai');HC.amb().poke('player');   /* HATBUG r2: เปิดฉาก = ทักครั้งเดียว */
   G.HUD.show('hub');HC.pins();HC.weather(true);G.HUD.hint('ปัดหมุนชุมทาง · แตะธงย่านเพื่อลงไปเดิน');
   if(p.welcome)setTimeout(()=>G.toast('<b>ถึงชุมทางสี่ภาคแล้ว</b><br>ยายรออยู่ที่บ้านในหมู่บ้านอีสาน',3600,'train'),500);
   HC.lazyAdults();G.A.loop('music','music_hub');G.A.loop('amb',HC.mode=='night'?'amb_night':'amb_day');
   G.acct.wallet().then(()=>G.HUD.coins());},
- exit(){HC.walk=null;HC.c3drop();K.cut.off();G.A.stop('amb');},
+ exit(){HC.walk=null;HC.c3drop();K.cut.off();G.A.stop('amb');if(HC.nav&&HC.nav.sleep)HC.nav.sleep();},   /* MAP3 รอบ 3: เวทีชุมทางเก็บไว้ตลอด → ปล่อยตารางชนตอนออก (enter ปลุกใหม่) */
  /* CAM3: ฉากจะเคลื่อนกล้องเอง (เครน/ช่องตั๋ว/ออกฉาก) → ปล่อยกล้องมุมหลังไหล่/สายตา แล้วเริ่มจากทิศที่กล้องมองอยู่ (ไม่กระตุก) */
  c3drop(){const l=K.CAM3&&K.CAM3.drop();if(l&&HC.look)HC.look.copy(l);},
  camSet(pos,look,fov){const c=HC.st.cam;c.position.copy(pos);c.lookAt(look);if(fov&&c.fov!==fov){c.fov=fov;c.updateProjectionMatrix();}HC.look=look.clone();},
@@ -147,7 +152,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   const L=['north','isan','central','south'].map(k=>({id:k,xyz:F[k],icon:'flag',text:ZN[k],sub:ZS[k],cls:zone==k?'sel':'',act:'zone:'+k}));
   L.push({id:'station',xyz:S.station,icon:'ticket',text:'สถานี',sub:'ช่องตั๋ว',act:'map'});
   L.push({id:'marble',xyz:S.marble,icon:'marble',text:'ลานลูกแก้ว',sub:G.kids.length+' คนรอ',act:'zone:marble'});
-  G.P.set(L,{range:[w?110:150,150],dots:true});   /* CALM §19.2: หมุดเป็นจุดไอคอน · ชื่อเต็ม 1 ป้าย · คำรองอยู่ในแผ่นเมื่อแตะ */},
+  G.P.set(L,{range:[w?110:150,150],dots:true,far:true});   /* MAP3 far: หมุดนอกจอเกาะขอบจอ */   /* CALM §19.2: หมุดเป็นจุดไอคอน · ชื่อเต็ม 1 ป้าย · คำรองอยู่ในแผ่นเมื่อแตะ */},
  /* ---------- อากาศ + ป้ายเวลา ---------- */
  weather(force){const now=performance.now();if(!force&&now-(HC.wxT||0)<15000)return;HC.wxT=now;
   const d=new Date(),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),cr=HC.cityRain();HC.cr=cr;
@@ -172,7 +177,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  /* ---------- กล้อง ---------- */
  craneTo(zone){const A=HC.actors,p=A.player;if(!p)return;let P,out;
   if(zone=='marble'){P=new T.Vector3(1.4,0,4.6);out=new T.Vector3(-.25,0,-1).normalize();}
-  else{const q=H.pol(H.ZA[zone]+(zone=='south'?-8:zone=='central'?8:0),8.95);P=new T.Vector3(q[0],0,q[1]);out=P.clone().setY(0).normalize();}
+  else{const q0=H.pol(H.ZA[zone]+(zone=='south'?-8:zone=='central'?8:0),8.95),q=H.zp(zone,q0);P=new T.Vector3(q[0],0,q[1]);out=new T.Vector3(q0[0],0,q0[1]).normalize();}   /* MAP3: จุดลงเครน = ปากทางเข้าย่าน (เลื่อนตามย่าน) · หันออกตามทิศเดิม */
   const c=Object.assign({},CR.def,CR[zone]||{});if(c.turn)out.applyAxisAngle(new T.Vector3(0,1,0),c.turn*Math.PI/180);   /* turn = หันกล้อง/ตัวละครเข้าหาเรือนหลักของย่าน (องศา) */
   HC.c3drop();P.y=Math.max(0,H.h(P.x,P.z));HC.zone=zone;HC.place(p,P.x,P.z,Math.atan2(out.x,out.z),'Idle');
   /* กล้องมุมสามส่วนสี่ระดับสายตาสูง: ถอยเข้าหาลานกลาง + เบี่ยงตามแนวราง · ค่าใน CR (ต่อย่านได้) */
@@ -184,14 +189,14 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  walkHint(){const t='แตะพื้นเพื่อเดิน · ลากเพื่อหันกล้อง';if(K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);},
  craneUp(){HC.c3drop();HC.walk=null;HC.mark.visible=false;const yaw=HC.yaw;HC.zone=null;
   HC.tw={t:0,dur:1.3,cut:['walk','over'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:HC.overCam(yaw),l1:HC.overLook(yaw),f0:HC.st.cam.fov,f1:OVR.fov,s0:1,s1:1.3,done:()=>{HC.view='over';HC.placeOver();G.HUD.show('hub');HC.pins();HC.weather(true);G.HUD.hint('ปัดหมุนชุมทาง · แตะธงย่านเพื่อลงไปเดิน');}};HC.view='tween';G.HUD.ctx(null);},
- frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.yard().tick(d,HC.view!='shot');HC.bt().tick(d);HC.trainEv();if(HC.view!='shot')HC.amb().tick(d);   /* HATBUG: เวลาแอนิเมชัน (d) ไม่ใช่ rd → วงจรตรงกับคลิปแม้เครื่องช้า */HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
+ frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.ovLod(HC.view=='over'||HC.view=='shot'&&false);HC.yard().tick(d,HC.view!='shot');HC.bt().tick(d);HC.trainEv();if(HC.view!='shot')HC.amb().tick(d);   /* HATBUG: เวลาแอนิเมชัน (d) ไม่ใช่ rd → วงจรตรงกับคลิปแม้เครื่องช้า */HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
   if(HC.view=='shot'){K.cut.off();HC.shotFn&&HC.shotFn(rd);return;}
   {const w=HC.tw;if(w&&w.cut)K.cut.set(HC.cutMix(HC.cutOf(w.cut[0]),HC.cutOf(w.cut[1]),ease(Math.min(1,w.t/w.dur))));else if(w)K.cut.off();else K.cut.set(HC.cutMix(HC.cutOf(HC.view),HC.cutOf(HC.view),0));}
   if(HC.tw){const w=HC.tw;w.t+=rd;const f=Math.min(1,w.t/w.dur),e=ease(f);const c=w.c0.clone().lerp(w.c1,e);c.y+=Math.sin(f*Math.PI)*(w.c1.y<w.c0.y?2.5:1.2);
    HC.camSet(c,w.l0.clone().lerp(w.l1,e),w.f0+(w.f1-w.f0)*e);HC.scaleAll(w.s0+(w.s1-w.s0)*e);if(f>=1){HC.tw=null;w.done();}return;}
   if(HC.view=='over'){if(!HC.dragging){let left=rd;while(left>1e-4){const h=Math.min(left,1/60);left-=h;const a=(HC.yawT-HC.yaw)*38-HC.yawV*11;HC.yawV+=a*h;HC.yaw+=HC.yawV*h;}}HC.camSet(HC.overCam(HC.yaw),HC.overLook(HC.yaw));return;}
   if(HC.view=='walk'){const p=HC.actors.player;if(!p)return;const w=HC.walk;
-   if(pa){const ev=HC.nav.update(pa,rd);if(w){if(ev){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}else HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!HC.walk);}   /* COLL · FIX31: ชนแล้วยืน */
+   if(pa){if(K.MAP3)K.MAP3.pace(HC.nav,pa,p,rd,!!w);const ev=HC.nav.update(pa,rd);if(w){if(ev){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}else HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!HC.walk);}   /* COLL · FIX31: ชนแล้วยืน · MAP3: เดินไกล = วิ่งเอง (pace ก่อน update เพราะ bindAll ตั้ง speed ใหม่ทุกเฟรม) */
    else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
     if(dd<.08){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}
     else{const sp=Math.min(dd,2.4*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;p.position.y=Math.max(0,H.h(p.position.x,p.position.z));
@@ -214,7 +219,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
    if(ph=='end'){HC.dragging=false;HC.yawT=Math.round((HC.yaw+HC.yawV*.22)/90)*90;}return;}
   if(HC.view=='walk'&&ph=='move'){HC.off.applyAxisAngle(new T.Vector3(0,1,0),-dx*.006);HC.lookOff.applyAxisAngle(new T.Vector3(0,1,0),-dx*.006);}},
  tap(x,y){if(HC.view!='walk')return;const p=HC.ground(x,y);if(!p)return;const r=Math.hypot(p.x,p.z);
-  if(r>18.5||H.h(p.x,p.z)<-.22){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}
+  if(!H.ok(p.x,p.z)){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}
   HC.goTo(p.x,p.z);},
  /* COLL: เดินไป (x,z) — อ้อมสิ่งกีดขวาง · ปลายทางในสิ่งกีดขวาง = จุดใกล้สุดที่ไปถึงได้ */
  goTo(x,z){const pl=HC.actors.player;if(!pl)return false;const pa=HC.bindAll();if(pa){const g=HC.nav.go(pa,x,z);if(!g){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return false;}x=g.x;z=g.z;}

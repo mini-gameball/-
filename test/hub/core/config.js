@@ -5,7 +5,7 @@ window.H1_CFG=Object.assign({
  ver:'h1.0',
  three:{url:'vendor/three-r187/three.r187.min.js',sri:'sha384-QjoyfLZEbSD7i5/jOu0OaP/ZPzrZVzG1Ih1DWJXarzDuPTTBfIO9I4G9SpHDRmV3'},
  post:{url:'vendor/three-r187/three.r187.post.min.js',sri:'sha384-fPEy0it/L5JW+tEUpMDP7Im4C6HPPSVzuUIQmQA5/60DpVoFlPTwgRFh0HE+PO4t'},
- engine:['engine/world.js','engine/quality.js','scenes/hub_build.js','scenes/hub.js','scenes/opening.js','scenes/create.js','scenes/map_build.js','scenes/map.js','scenes/village_build.js','scenes/village.js'],
+ engine:['engine/world.js','engine/map3.js','engine/quality.js','scenes/hub_build.js','scenes/hub.js','scenes/opening.js','scenes/create.js','scenes/map_build.js','scenes/map.js','scenes/village_build.js','scenes/village.js'],
  chars:'chars/',
  fb:'live',
  mockFb:null,
