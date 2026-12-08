@@ -317,7 +317,7 @@ const FC=G.SC.farm={st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk
    if(Math.abs(tg.pos[0]-c.pos[0])+Math.abs(tg.pos[1]-c.pos[1])+Math.abs(tg.pos[2]-c.pos[2])<.03){const cb=tg.cb;FC.camT=null;cb&&cb();}}
   const px=FC.pan;cam.position.set(c.pos[0]+px,c.pos[1],c.pos[2]);if(Math.abs(cam.fov-c.fov)>.01){cam.fov=c.fov;cam.updateProjectionMatrix();}cam.lookAt(c.look[0]+px,c.look[1],c.look[2]);
   const p=FC.A.player,w=FC.walk;
-  if(p&&FC.nav){const pa=FC.nav.bind('player',p);pa.anchored=!!FC.mgP;if(!w&&pa.path)FC.nav.stop(pa);if(!FC.mgP){const ev=FC.nav.update(pa,rd);if(w&&ev){FC.walk=null;K.play(p,'Idle');}}}   /* COLL: มินิเกม = ท่าทางคุมตำแหน่งเอง (ไม่ชน) */
+  if(p&&FC.nav){const pa=FC.nav.bind('player',p);pa.anchored=!!FC.mgP;if(!w&&pa.path)FC.nav.stop(pa);if(!FC.mgP){const ev=FC.nav.update(pa,rd);if(w&&ev){FC.walk=null;K.play(p,'Idle');}if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!FC.walk);}}   /* FIX31: ติดชน = ท่ายืน */   /* COLL: มินิเกม = ท่าทางคุมตำแหน่งเอง (ไม่ชน) */
   else if(p&&w&&!FC.mgP){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
    if(dd<.08){FC.walk=null;K.play(p,'Idle');}else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
     if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,FC.st);}}

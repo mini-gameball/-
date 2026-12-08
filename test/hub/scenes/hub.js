@@ -191,7 +191,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
    HC.camSet(c,w.l0.clone().lerp(w.l1,e),w.f0+(w.f1-w.f0)*e);HC.scaleAll(w.s0+(w.s1-w.s0)*e);if(f>=1){HC.tw=null;w.done();}return;}
   if(HC.view=='over'){if(!HC.dragging){let left=rd;while(left>1e-4){const h=Math.min(left,1/60);left-=h;const a=(HC.yawT-HC.yaw)*38-HC.yawV*11;HC.yawV+=a*h;HC.yaw+=HC.yawV*h;}}HC.camSet(HC.overCam(HC.yaw),HC.overLook(HC.yaw));return;}
   if(HC.view=='walk'){const p=HC.actors.player;if(!p)return;const w=HC.walk;
-   if(pa){const ev=HC.nav.update(pa,rd);if(w){if(ev){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}else HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}}   /* COLL */
+   if(pa){const ev=HC.nav.update(pa,rd);if(w){if(ev){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}else HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!HC.walk);}   /* COLL · FIX31: ชนแล้วยืน */
    else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
     if(dd<.08){HC.walk=null;HC.mark.visible=false;K.play(p,'Idle');HC.idleT=0;}
     else{const sp=Math.min(dd,2.4*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;p.position.y=Math.max(0,H.h(p.position.x,p.position.z));

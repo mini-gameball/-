@@ -45,7 +45,7 @@ const VC=GG.SC.village={st:null,A:{},
   ...(GG.farm&&GG.farm.on&&GG.farm.on()?[{id:'field',xyz:[-.9,2.0,-8.8],icon:'rice',text:GG.T('h2c.toField'),act:'farm:field'},{id:'garden',xyz:[2.2,1.9,8.4],icon:'sprout',text:GG.T('h2c.toGarden'),act:'farm:garden'}]:
    [{id:'field',xyz:[-.9,2.0,-8.8],icon:'rice',text:'ทุ่งนา',cls:'lock',sub:'เร็วๆ นี้',act:'soon:ทุ่งนา'}]),   /* H2: ทุ่ง/สวนเปิดเมื่อเซิร์ฟเวอร์เปิด (G.farm.on · acct/farm_api.js) */
   {id:'bus',xyz:[-5.6,2.6,12.5],icon:'ticket',text:'ป้ายรถ',sub:'กลับชุมทาง',act:'go:bus'},
-  {id:'say',xyz:[-1.9,2.55,-.2],say:1,who:'ยาย',text:VC.yaiLine(),cls:'tap',act:'go:yai'}],{range:[110,150],dots:true});},
+  {id:'say',xyz:[-1.9,2.55,-.2],at:GG.P.over(()=>VC.A.yai,()=>VC.A.player),say:1,who:'ยาย',text:VC.yaiLine(),cls:'tap',act:'go:yai'}],{range:[110,150],dots:true});},
  questGoal(){const q=GG.HUD.quests();const y=q.find(x=>x.k=='yai'),m=q.find(x=>x.k=='marble');return !y.done?'yai':!m.done?'marble':null;},
  yaiLine(){return VC.questGoal()=='yai'?'หลานมาแล้ว! มาหายายก่อน':VC.questGoal()=='marble'?'ไปเล่นลูกแก้วกับเพื่อนสิ':'กินข้าวโพดก่อนไหม';},
  camSnap(){const p=VC.A.player.position,c=VC.st.cam;c.position.copy(p).add(OFF);VC.look=p.clone().add(LOFF);c.lookAt(VC.look);},
@@ -60,6 +60,7 @@ const VC=GG.SC.village={st:null,A:{},
    if(dd<.08){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}
    else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
     if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}}
+  if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!VC.walk);   /* FIX31: ติดชน = ท่ายืน */
   GG.HUD.dock(!w||performance.now()-VC.walkT<3000);
   const c=VC.st.cam;c.position.lerp(p.position.clone().add(OFF),Math.min(1,rd*3.5));VC.look.lerp(p.position.clone().add(LOFF),Math.min(1,rd*4));c.lookAt(VC.look);
   /* CAM3: มุมหลังไหล่/สายตา คุมกล้องต่อจากมุมสูง · ลากเดินแล้วหยุดใกล้จุด (บ้านยาย/ลานดิน/ตลาด) = ถึงจุดนั้นเหมือนแตะป้าย (ป้ายรถต้องแตะป้ายเอง) */

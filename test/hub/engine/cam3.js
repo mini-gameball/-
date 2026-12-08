@@ -53,6 +53,7 @@ function pinDrag(){const L=document.getElementById('pins');if(!L||L._c3)return;L
   if(d.drag){C.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
  const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.drag){C.drag(0,0,'end',e);no=performance.now();}d=null;};
  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ const rs=()=>{if(d&&d.drag)C.drag(0,0,'end');d=null;};window.addEventListener('blur',rs);document.addEventListener('visibilitychange',()=>{if(document.hidden)rs();});   /* FIX31: ค่า d ไม่ค้างเมื่อหลุดโฟกัส */
  L.addEventListener('click',e=>{if(performance.now()-no<400){e.stopPropagation();e.preventDefault();}},true);}
 /* ---------- เข้า/ออก ---------- */
 const TQ=new T.Quaternion();
@@ -65,7 +66,7 @@ function outStart(R,o){const cam=R.st.cam;endDrive(R,o,true);R.out={t:0,sp:R.lp.
 /* ออก: ผสมจากท่าล่าสุดของ cam3 ไปหาท่าที่ฉากตั้งไว้ในเฟรมนี้ (.5 วิ) */
 function outStep(R,o){const cam=R.st.cam,O=R.out;O.t+=o.rd;const e=ease(Math.min(1,O.t/CFG.blend)),f1=o.fov||R.fov0;
  cam.position.lerpVectors(O.sp,cam.position,e);TQ.copy(cam.quaternion);cam.quaternion.slerpQuaternions(O.sq,TQ,e);const f=mix(O.sf,f1,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
- if(e>=1){C.R=null;}return true;}
+ cam.updateMatrixWorld(); if(e>=1){C.R=null;}return true;}
 /* ---------- ท่าเดิน/วิ่งตามความเร็ว (คลิปเดิม Walk · Run) ---------- */
 function anim(p,name,ts){if(p.userData.actName!==name)K.play(p,name,.18);const a=p.userData.act;if(a&&a.timeScale!==ts)a.timeScale=ts;}
 function tsReset(p){const u=p.userData;if(!u||!u.mx||!u.clips)return;['Walk','Run'].forEach(n=>{const c=u.clips.find(a=>a.name===n);if(c)u.mx.clipAction(c).timeScale=1;});}
@@ -84,8 +85,11 @@ function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;
  const s=R.v*rd,dx=Math.sin(p.rotation.y)*s,dzz=Math.cos(p.rotation.y)*s;let moved=0;
  if(Math.abs(s)>1e-5){if(o.nav&&o.agent&&o.nav.ready&&!o.agent.anchored)moved=o.nav.move(o.agent,dx,dzz);
   else if(!o.nav){const x=p.position.x+dx,z=p.position.z+dzz;if(!o.ok||o.ok(x,z)){p.position.x=x;p.position.z=z;moved=Math.abs(s);if(o.onMove)o.onMove();}}}
- R.moved=moved;const av=Math.abs(R.v);
- if(R.v<-.06)anim(p,'Walk',-clamp(av/CFG.back,.5,1)*.8);
+ R.moved=moved;let av=Math.abs(R.v);
+ /* FIX31: ติดชน (ความเร็วจริงแทบศูนย์) → ท่ายืน/เดินช้า ไม่วิ่งอยู่กับที่ · วัดความเร็วจริงแบบหน่วงนุ่ม + กันกระตุก (เข้า idle < .1 · กลับเดิน > .22) */
+ if(Math.abs(s)>1e-5){const sp=moved/Math.max(rd,1e-3);R.as=R.as==null?sp:R.as+(sp-R.as)*Math.min(1,rd*8);}else R.as=R.as==null?0:R.as*.9;
+ if(av>.06){const ev=R.as*1.1+.04;if(ev<av)av=ev;if(R.stk?av<.22:av<.1){R.stk=1;av=0;}else R.stk=0;}else R.stk=0;
+ if(R.v<-.06&&av>0)anim(p,'Walk',-clamp(av/CFG.back,.5,1)*.8);
  else if(av>.06){if(!R.run&&av>3.1)R.run=true;else if(R.run&&av<2.7)R.run=false;if(R.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}
  else anim(p,'Idle',1);
  R.ph+=rd*Math.PI*2*1.9*(av/CFG.walk);}
@@ -100,6 +104,11 @@ function freeFrac(N,ax,az,bx,bz,r){if(!N||!N.ready||!N.hash)return 1;const L=Mat
  for(let g=0;g<80;g++){const d=sdBig(N,ax+ux*t,az+uz*t,r+.7);if(d<r)break;safe=t;if(t>=L)break;t=Math.min(L,t+Math.max(.04,d-r));}
  return safe/L;}
 C.freeFrac=freeFrac;C.sdBig=sdBig;
+/* FIX31: แตะเดินแล้วชนของ/NPC (ติด) → ท่ายืนอย่างนุ่ม แล้วกลับท่าเดินเมื่อขยับได้อีก · ฉากเรียกทุกเฟรมหลัง nav.update ขณะ walking · walking=false ล้างสถานะ */
+C.walkAnim=function(p,rd,walking){const u=p.userData;if(!walking){u._wa=null;return;}const x=p.position.x,z=p.position.z,y=p.rotation.y;let w=u._wa;if(!w){u._wa=w={x,z,y,s:2.3,t:0,idle:false};return;}
+ const dt=Math.max(rd,1e-3),sp=Math.hypot(x-w.x,z-w.z)/dt+Math.abs(wrap(y-w.y))/dt*.4;w.x=x;w.z=z;w.y=y;w.s+=(sp-w.s)*Math.min(1,rd*8);
+ if(!w.idle){if(w.s<.12){w.t+=rd;if(w.t>.25){w.idle=true;K.play(p,'Idle',.3);}}else w.t=0;}
+ else if(w.s>.35){w.idle=false;w.t=0;K.play(p,'Walk',.25);}};
 /* ---------- ท่ากล้อง ---------- */
 const CO=[0,.35,-.35,.7,-.7,1.05,-1.05],V=()=>new T.Vector3(),tP=V(),tL=V(),UP=new T.Vector3(0,1,0),M4=new T.Matrix4();
 const RM=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
@@ -127,7 +136,7 @@ function pose(R,o){const cam=R.st.cam,p=R.p,rd=o.rd,m=R.mode,c=CFG[m],asp=K.W/K.
  R.bt+=rd;const e=ease(Math.min(1,R.bt/CFG.blend));
  if(e<1){cam.position.lerpVectors(R.sp,R.tp,e);cam.quaternion.slerpQuaternions(R.sq,R.tq,e);}else{cam.position.copy(R.tp);cam.quaternion.copy(R.tq);}
  const f=mix(R.sf,R.tf,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
- R.lp.copy(cam.position);R.lq.copy(cam.quaternion);
+ R.lp.copy(cam.position);R.lq.copy(cam.quaternion);cam.updateMatrixWorld();   /* FIX31: ฉากตั้งกล้องมุมสูงก่อน cam3 ทับ → เมทริกซ์ค้างเป็นมุมสูง = K.proj (หมุด/ป้าย) ผิดตำแหน่งในมุม tps/fps · อัปเดตทันทีหลังวางท่าสุดท้าย */
  const vis=!(m==='fps'?e>.55:hide);if(p.visible!==vis)p.visible=vis;}
 C.load();
 G.UIACT=G.UIACT||{};G.UIACT.cam3=()=>{C.cycle();if(G.A&&G.A.buzz)G.A.buzz(8);};

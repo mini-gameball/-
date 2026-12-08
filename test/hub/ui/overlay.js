@@ -24,7 +24,15 @@ const P=G.P={items:[],obs:[],range:[110,0],
  /* เปลี่ยนภาษากลางฉาก: เขียนป้ายหมุดใหม่ทั้งหมด */
  relang(){P.items.forEach(p=>{P.fill(p.e,p);P.measure(p);});},
  clear(){P.items.forEach(p=>p.e.remove());P.items=[];const s=$('leaders');if(s)s.innerHTML='';},
- obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);},
+ obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);
+  /* FIX31: แถบคำแนะนำล่าง (ไอคอน+ข้อความ ไม่ใช่ทั้งแถว) เป็นสิ่งกีดขวางด้วย · ดันป้ายขึ้น (up) · ถ้าจางหาย (opacity 0) ไม่นับ */
+  const h=document.querySelector('#hud .hint');if(h&&parseFloat(getComputedStyle(h).opacity)>.1){let l=1e9,r=-1e9,t=1e9,b=-1e9;[...h.children].forEach(c=>{const q=c.getBoundingClientRect();if(q.width>0){l=Math.min(l,q.left);r=Math.max(r,q.right);t=Math.min(t,q.top);b=Math.max(b,q.bottom);}});if(r>l)P.obs.push({l:l-6,r:r+6,t:t-2,b:b+2,up:1});}},
+ /* FIX31: ป้ายลอยตามตัวจริง — ใช้เป็น at ของหมุด: P.over(()=>ตัวละครที่ป้ายลอยเหนือ,()=>ผู้เล่น) · จุดยึด = เหนือหัวตัวจริงทุกเฟรม · ตัวอยู่นอกจอ/หลังกล้อง = ซ่อน · กรอบผู้เล่นบนจอใส่ o.xo (สิ่งกีดขวางเฉพาะป้ายนี้ ดันขึ้นพ้นหัว) */
+ over(who,pl,dy){return o=>{const a=who&&who();o.xo=null;if(!a||a.visible===false)return null;const h=(a.userData&&a.userData.h)||2.2,q=a.position,W=K.W,H=K.H;
+   const s=K.proj(q.x,q.y+h+(dy==null?.35:dy),q.z);if(s[2]>=1||s[0]<-W*.6||s[0]>W*1.6||s[1]<-H*.5||s[1]>H*1.2)return null;   /* ออกนอกจอได้เท่า vis เดิม แล้วระบบหมุดบีบกลับเข้าจอ */
+   const p=pl&&pl();if(p&&p.visible!==false){const f=K.proj(p.position.x,p.position.y,p.position.z),t=K.proj(p.position.x,p.position.y+((p.userData&&p.userData.h)||1.85)+.1,p.position.z);
+    if(f[2]<1&&t[2]<1){const hw=Math.max(16,(f[1]-t[1])*.3);o.xo=[{l:f[0]-hw-6,r:f[0]+hw+6,t:t[1]-6,b:f[1]+6,up:1}];}}
+   return [q.x,q.y+h+(dy==null?.35:dy),q.z];};},
  pickFocus(vis,W,cy){const d=o=>Math.hypot(o.a[0]-W/2,o.a[1]-cy),now=performance.now();let f=null;
   if(P.tapId&&now<P.tapUntil)f=vis.find(o=>o.id==P.tapId);
   if(!f){let best=null;vis.forEach(o=>{if(!best||d(o)<d(best))best=o;});const cur=vis.find(o=>o.id===P.focus);f=cur&&best&&d(cur)<=d(best)+36?cur:best;}
@@ -32,26 +40,28 @@ const P=G.P={items:[],obs:[],range:[110,0],
   P.items.forEach(o=>{if(!o.dot)return;const on=o.id===P.focus;if(on!==o._f){o._f=on;o.e.classList.toggle('foc',on);}
    if(on){o.flip=!!o.a&&o.a[0]+o.wl-22>W-8;o.e.classList.toggle('flip',o.flip);o.w=o.wl;o.h=o.hl;o.ax=o.flip?o.w-22:22;}else{o.w=o.wd;o.h=o.hd;o.ax=o.w/2;}o.up=o.dn=o.tp=o.h/2;});},
  get(id){return P.items.find(p=>p.id==id);},
- frame(){if(!P.items.length||!K.cam)return;const W=K.W,H=K.H;if(P._ow!==W||P._oh!==H){P._ow=W;P._oh=H;P.obstacles();}   /* จอเปลี่ยนขนาด/หมุน → วัดตำแหน่ง HUD/แผ่นใหม่ (เดิมวัดตอนเปิดฉากครั้งเดียว → แนวนอนหลบของเก่า) */
+ frame(){if(!P.items.length||!K.cam)return;const W=K.W,H=K.H;const nw=performance.now();if(P._ow!==W||P._oh!==H||nw-(P._ot||0)>300){P._ow=W;P._oh=H;P._ot=nw;P.obstacles();}   /* จอเปลี่ยนขนาด/หมุน → วัดตำแหน่ง HUD/แผ่นใหม่ (เดิมวัดตอนเปิดฉากครั้งเดียว → แนวนอนหลบของเก่า) */
   const yMin=P.range[0],yMax=H-(W>H?Math.min(P.range[1]||150,64):(P.range[1]||150));const vis=[];
   P.items.forEach(o=>{if(!o.dot){o.ax=o.w/2;o.up=o.h+8;o.dn=0;o.tp=o.h;}else if(o.ax==null){o.w=o.wd;o.h=o.hd;o.ax=o.w/2;o.up=o.dn=o.tp=o.h/2;}});
-  P.items.forEach(o=>{const a=K.proj(o.xyz[0],o.xyz[1],o.xyz[2]);o.a=a;o.vis=a[2]<1&&a[0]>-W*.6&&a[0]<W*1.6&&a[1]>-H*.5&&a[1]<H*1.2&&!o.hide;
+  P.items.forEach(o=>{if(o.at){const q=o.at(o);if(q){o.xyz=q;o.hide=false;}else o.hide=true;}   /* FIX31 */
+   const a=K.proj(o.xyz[0],o.xyz[1],o.xyz[2]);o.a=a;o.vis=a[2]<1&&a[0]>-W*.6&&a[0]<W*1.6&&a[1]>-H*.5&&a[1]<H*1.2&&!o.hide;
    if(o.vis){o.x=a[0]+o.dx*.85;o.y=a[1]+o.dy*.85;vis.push(o);}});
   if(P.dots)P.pickFocus(vis,W,(yMin+yMax)/2);
   const box=o=>({l:o.x-o.ax,r:o.x-o.ax+o.w,t:o.y-o.up,b:o.y+o.dn});
   for(let it=0;it<14;it++){let mv=false;
    vis.forEach(o=>{o.x=Math.min(W-6-(o.w-o.ax),Math.max(6+o.ax,o.x));o.y=Math.min(yMax-o.dn,Math.max(yMin+o.up,o.y));
-    P.obs.forEach(b=>{const A=box(o),ox=Math.min(A.r,b.r)-Math.max(A.l,b.l)+4,oy=Math.min(A.b,b.b)-Math.max(A.t,b.t)+4;if(ox>0&&oy>0){mv=true;if(b.l>W*.5)o.x-=ox+.5;else if(b.r<W*.5)o.x+=ox+.5;else o.y+=oy+.5;}});});
+    (o.xo?P.obs.concat(o.xo):P.obs).forEach(b=>{const A=box(o),ox=Math.min(A.r,b.r)-Math.max(A.l,b.l)+4,oy=Math.min(A.b,b.b)-Math.max(A.t,b.t)+4;if(ox>0&&oy>0){mv=true;if(b.up)o.y-=oy+.5;else if(b.l>W*.5)o.x-=ox+.5;else if(b.r<W*.5)o.x+=ox+.5;else o.y+=oy+.5;}});});
    for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const A=box(vis[i]),B=box(vis[j]),ox=Math.min(A.r,B.r)-Math.max(A.l,B.l)+6,oy=Math.min(A.b,B.b)-Math.max(A.t,B.t)+6;
     if(ox>0&&oy>0){mv=true;const up=vis[i].y<vis[j].y?vis[i]:vis[j],dn=up===vis[i]?vis[j]:vis[i];if(oy<ox*1.4){up.y-=oy/2+.5;dn.y+=oy/2+.5;}else{const lf=vis[i].x<vis[j].x?vis[i]:vis[j],rt=lf===vis[i]?vis[j]:vis[i];lf.x-=ox/2+.5;rt.x+=ox/2+.5;}}}
    if(!mv)break;}
   /* ถ้าผ่อนแล้วยังซ้อนกัน (แนวนอน/จอเตี้ย พื้นที่แคบ) → วางทีละป้ายแบบละโมบ: ลองจุดเดิม แล้ววงแหวนรอบจุดจริงทีละชั้น เลือกจุดที่ไม่ชนป้ายที่วางแล้ว/HUD/แผ่น ใกล้จุดจริงที่สุด (จุดเดิมของเฟรมก่อนได้แต้มต่อ กันกะพริบ) */
   const hit=(A,B,m)=>Math.min(A.r,B.r)-Math.max(A.l,B.l)+m>0&&Math.min(A.b,B.b)-Math.max(A.t,B.t)+m>0;
-  let bad=false;for(let i=0;i<vis.length&&!bad;i++){const A=box(vis[i]);if(P.obs.some(b=>hit(A,b,4)))bad=true;for(let j=i+1;j<vis.length&&!bad;j++)if(hit(A,box(vis[j]),6))bad=true;}
+  let bad=false;for(let i=0;i<vis.length&&!bad;i++){const A=box(vis[i]);if((vis[i].xo?P.obs.concat(vis[i].xo):P.obs).some(b=>hit(A,b,4)))bad=true;for(let j=i+1;j<vis.length&&!bad;j++)if(hit(A,box(vis[j]),6))bad=true;}
   if(bad){const ord=vis.slice().sort((a,b)=>a.a[1]-b.a[1]||String(a.id).localeCompare(String(b.id))),done=[];
    ord.forEach(o=>{const ax=o.a[0]+0,ay=o.a[1],px=o.px,py=o.py,xl=6+o.ax,xh=W-6-(o.w-o.ax),yl=yMin+o.up,yh=yMax-o.dn;let best=null,bc=1e9;
+    const OB=o.xo?P.obs.concat(o.xo):P.obs;   /* สร้างครั้งเดียวต่อป้าย */
     const tryAt=(x,y,bonus)=>{x=Math.min(xh,Math.max(xl,x));y=Math.min(yh,Math.max(yl,y));const A={l:x-o.ax,r:x-o.ax+o.w,t:y-o.up,b:y+o.dn};
-     if(P.obs.some(b=>hit(A,b,4))||done.some(d=>hit(A,box(d),6)))return;const c=Math.hypot(x-ax,y-ay)-bonus;if(c<bc){bc=c;best=[x,y];}};
+     if(OB.some(b=>hit(A,b,4))||done.some(d=>hit(A,box(d),6)))return;const c=Math.hypot(x-ax,y-ay)-bonus;if(c<bc){bc=c;best=[x,y];}};
     if(px!=null)tryAt(px,py,16);tryAt(ax,ay,0);
     for(let r=8;r<=Math.max(W,H);r+=8){const n=Math.max(12,Math.round(r/5));for(let k=0;k<n;k++){const t=k/n*6.2832;tryAt(ax+Math.cos(t)*r*1.5,ay+Math.sin(t)*r,0);}if(best&&r>Math.hypot(best[0]-ax,best[1]-ay)/1.5+8)break;}
     if(best){o.x=best[0];o.y=best[1];}done.push(o);});}
