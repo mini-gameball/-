@@ -65,17 +65,31 @@ K.stage=(o)=>{const st={o,name:o.name||'stage',ticks:[],mixers:[],night:!!o.nigh
  const r=K.r,s=new T.Scene();s.fog=new T.FogExp2(K.col(o.fog,0),o.fogD);
  const cam=new T.PerspectiveCamera(o.fov||42,K.W/K.H,.3,400);cam.position.set(...o.cam);cam.lookAt(...o.look);
  const sunDir=new T.Vector3(...o.sun).normalize();const sky=K.skyMesh(o,sunDir);s.add(sky);
- if(o.env!==false)try{const pm=new T.PMREMGenerator(r),es=new T.Scene();es.add(K.skyMesh(o,sunDir));s.environment=pm.fromScene(es,.04).texture;es.children[0].geometry.dispose();es.children[0].material.dispose();pm.dispose();}catch(e){console.warn('env',e);}
+ if(o.env!==false)try{const pm=new T.PMREMGenerator(r),es=new T.Scene();es.add(K.skyMesh(o,sunDir));const ert=pm.fromScene(es,.04);s.environment=ert.texture;st.envRT=ert;es.children[0].geometry.dispose();es.children[0].material.dispose();pm.dispose();}catch(e){console.warn('env',e);}
  const hemi=new T.HemisphereLight(K.col(o.hemiTop||o.top,0),K.col(o.hemiBot||0x7a5644,0),(o.hemi==null?.35:o.hemi)*2.3*K.LI);s.add(hemi);
  const sun=new T.DirectionalLight(K.col(o.sunCol,0),o.sunI*K.LI);sun.position.copy(sunDir).multiplyScalar(60).add(new T.Vector3(...(o.shC||[0,0,0])));
  sun.target.position.set(...(o.shC||[0,0,0]));s.add(sun.target);sun.castShadow=true;const S=o.shS||22,sc=sun.shadow.camera;
  sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.near=5;sc.far=140;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;s.add(sun);
- Object.assign(st,{scene:s,cam,sun,hemi,sky,base:{fogD:o.fogD,fog:s.fog.color.clone(),sunI:sun.intensity,hemiI:hemi.intensity,exp:o.exp||1}});K.use(st);return st;};
+ K.stages.add(st);Object.assign(st,{scene:s,cam,sun,hemi,sky,base:{fogD:o.fogD,fog:s.fog.color.clone(),sunI:sun.intensity,hemiI:hemi.intensity,exp:o.exp||1}});K.use(st);return st;};
 K.use=(st)=>{K.st=st;K.scene=st.scene;K.cam=st.cam;K.sun=st.sun;K.hemi=st.hemi;K.sky=st.sky;K.ticks=st.ticks;K.mixers=st.mixers;K.night=st.night;K.wet=st.wet;
  if(K.r){K.r.toneMappingExposure=(st.base?st.base.exp:1)*K.EXP;K.r.shadowMap.needsUpdate=true;}st.cam.aspect=K.W/K.H;st.cam.updateProjectionMatrix();if(K.Q)K.Q.apply();};
-K.dispose=(st)=>{if(!st||!st.scene)return;const seen=new Set();const dt=t=>{if(t&&!(t.userData&&t.userData.keep)&&!seen.has(t)){seen.add(t);t.dispose();}};
- st.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(seen.has(m))return;seen.add(m);dt(m.map);dt(m.emissiveMap);if(m.uniforms&&m.uniforms.map)dt(m.uniforms.map.value);m.dispose();});});
- if(st.scene.environment)st.scene.environment.dispose();st.ticks.length=0;st.mixers.length=0;st.scene=null;for(const k in mc)delete mc[k];for(const k in cm)delete cm[k];};
+/* TEXLEAK: คืนหน่วยความจำ GPU ครบ — ทุกช่อง texture ของวัสดุ (ไม่ใช่แค่ map/emissiveMap) · bone texture ของ SkinnedMesh (skeleton) · แผนที่เงาของไฟ · env RT
+   · ของที่ถูกถอดออกจากฉากกลางทาง (สลับ LOD/ชุดสตรีม) ใช้ K.release · ไม่ทิ้งของที่ฉากอื่นที่ยังเปิดอยู่ใช้ร่วม (ชุมทางเก็บไว้ตลอด) · userData.keep = แคช atlas: กลางฉาก (K.release) ไม่ทิ้ง · ออกจากฉาก (K.dispose) ทิ้งเฉพาะที่ไม่มีฉากเปิดอยู่ใช้ */
+K.stages=new Set();K.keepT=new Set();   /* texture แคช (userData.keep) ทั้งหมด → ออกจากฉากคืน GPU ตัวที่ไม่มีฉากเปิดอยู่ใช้ */
+const texOf=(m,f)=>{for(const k in m){const v=m[k];if(v&&v.isTexture)f(v);}if(m.uniforms)for(const k in m.uniforms){const v=m.uniforms[k]&&m.uniforms[k].value;if(v&&v.isTexture)f(v);}};
+const resOf=(root,R)=>{R=R||{g:new Set(),m:new Set(),t:new Set(),sk:new Set()};if(!root)return R;
+ if(root.isScene){if(root.environment&&root.environment.isTexture)R.t.add(root.environment);if(root.background&&root.background.isTexture)R.t.add(root.background);}
+ root.traverse(o=>{if(o.geometry)R.g.add(o.geometry);if(o.skeleton)R.sk.add(o.skeleton);if(o.material)[].concat(o.material).forEach(m=>{if(!m||R.m.has(m))return;R.m.add(m);texOf(m,t=>R.t.add(t));});});return R;};
+const usedLive=skip=>{const R=resOf(null);K.stages.forEach(st=>{if(st!==skip&&st.scene)resOf(st.scene,R);});return R;};
+const freeRes=(R,U,trim)=>{R.g.forEach(g=>{if(!U.g.has(g))g.dispose();});R.m.forEach(m=>{if(!U.m.has(m))m.dispose();});
+ R.t.forEach(t=>{if(!U.t.has(t)&&(trim||!(t.userData&&t.userData.keep)))t.dispose();});R.sk.forEach(k=>{if(!U.sk.has(k))k.dispose();});};
+const dropObj=o=>{if(o.isInstancedMesh)o.dispose();if(o.isLight&&o.shadow&&o.shadow.map)o.shadow.dispose();};
+K.release=(g)=>{if(!g)return;if(g.parent)g.parent.remove(g);const R=resOf(g);g.traverse(dropObj);freeRes(R,usedLive(null));};
+K.dispose=(st)=>{if(!st||!st.scene)return;K.stages.delete(st);const sc=st.scene,R=resOf(sc);sc.traverse(dropObj);
+ const U=usedLive(st);freeRes(R,U,true);K.keepT.forEach(t=>{if(!U.t.has(t))t.dispose();});   /* ออกจากฉาก: atlas แคช (keep) ที่ไม่มีฉากเปิดอยู่ใช้ → คืน GPU ด้วย (ภาพ/ข้อมูลยังอยู่ใน JS · เข้าฉากใหม่อัปโหลดเองอัตโนมัติ) */if(st.envRT){st.envRT.dispose();st.envRT=null;}
+ st.ticks.length=0;st.mixers.length=0;st.scene=null;for(const k in mc)delete mc[k];for(const k in cm)delete cm[k];};
+/* TEXLEAK L4: build ฉากล้มกลางทาง (เช่น โหลด GLB ไม่ได้) → ทิ้ง stage ที่สร้างระหว่างนั้น (ไม่ค้างใน K.stages) แล้วโยน error ต่อ */
+K.guard=f=>async function(...a){const b=new Set(K.stages);try{return await f.apply(this,a);}catch(e){K.stages.forEach(s=>{if(!b.has(s))K.dispose(s);});throw e;}};
 K.proj=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(K.cam);return [(v.x*.5+.5)*K.W,(-v.y*.5+.5)*K.H,v.z];};
 K.last={calls:0,tris:0};
 K.last.scene=0;
@@ -217,7 +231,9 @@ K.once=(s,name,back)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name
  a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();if(u.act&&u.act!==a)a.crossFadeFrom(u.act,.2,false);u.act=a;u.actName=name;
  const fin=e=>{if(e.action!==a)return;u.mx.removeEventListener('finished',fin);if(u.act===a)K.play(s,prev,.3);};u.mx.addEventListener('finished',fin);};
 /* HATBUG (4 ธ.ค. 2026 · CONTRACT §19 ข้อ 7): ทิ้งตัวละครออกจากฉาก + ซ่อนเงาวงกลมของมัน (ตัวซ้ำ/ตัวเก่า) — ห้ามมีตัวเดียวกันสองตัวในฉาก */
-K.dropChar=(s,st)=>{if(!s)return;st=st||K.st;if(s.parent)s.parent.remove(s);if(s.userData.blob!=null&&st&&st.blobs){K.setBlob(s.userData.blob,0,-60,0,.01,st);s.userData.blob=null;}
+K.dropChar=(s,st)=>{if(!s)return;st=st||K.st;K.release(s);if(K.LIFE)K.LIFE.drop(st,s);   /* ANIM: ลบตัวที่ทิ้งออกจาก st.life */
+    /* TEXLEAK: คืน GPU ของตัวที่ทิ้ง (bone texture + ภาพ/ทรงที่ parse แยกต่อตัว) */
+ if(s.userData.blob!=null&&st&&st.blobs){K.setBlob(s.userData.blob,0,-60,0,.01,st);s.userData.blob=null;}
  const mx=s.userData.mx;if(mx&&st&&st.mixers){mx.stopAllAction();const i=st.mixers.indexOf(mx);if(i>=0)st.mixers.splice(i,1);}};
 /* HATBUG (CONTRACT §18 · §19 ข้อ 8): วงจรท่าเด็กลานลูกแก้ว — คนหนึ่งนั่งยองเล็ง→ดีด อีกคนยืนดู · ดีด "โดน" (สุ่ม) = คนดูเชียร์ 1 ครั้งสั้นๆ ·
    ไม่โดน = เกาหัว/เฉย · ดีดครบ 2–3 ครั้ง = ผลัดตา (ลุกยืน / นั่งลง) · หันทั้งตัว (root) เข้าหาวงตอนนั่ง กลับมุมเดิมตอนยืน · ไม่มีท่าวนไม่หยุด
@@ -290,6 +306,8 @@ K.matInfo=(m,o)=>{const w=o.userData.wind||0;
   return {key:['std',m.map?m.map.uuid:'-',m.emissiveMap?m.emissiveMap.uuid:'-',rb,mb,m.side,m.transparent?'t'+m.opacity.toFixed(2):'o',w,(m.envMapIntensity||1).toFixed(1),m.vertexColors?'vc':''].join('|'),kind:'std',src:m,vcol:m.vertexColors?new T.Color(1,1,1):m.color.clone(),wind:w};}
  if(m.isMeshBasicMaterial)return {key:['basic',m.map?m.map.uuid:'-',m.transparent,m.opacity.toFixed(2),m.blending,m.side,m.depthWrite].join('|'),kind:'basic',src:m,vcol:m.color.clone()};
  return null;};
+const bakeRm=new Set();let bakeT=0;
+K.bakeFree=()=>{bakeT=0;if(!bakeRm.size)return;const U=usedLive(null);bakeRm.forEach(g=>{if(!U.g.has(g))g.dispose();});bakeRm.clear();};
 /* รวม mesh ทั้งกลุ่ม root ตามวัสดุ → 1 draw call ต่อวัสดุ (ต่อย่าน) */
 K.bake=(root,o)=>{o=o||{};root.updateMatrixWorld(true);const inv=new T.Matrix4().copy(root.matrixWorld).invert();const B=new Map(),bbs=[],rm=[];
  const kept=x=>{for(let p=x;p&&p!==root;p=p.parent)if(p.userData.keep||p.userData.q)return true;return false;};   /* กลุ่มตามระดับ (userData.q) รวมแยกของมันเอง */
@@ -299,7 +317,7 @@ K.bake=(root,o)=>{o=o||{};root.updateMatrixWorld(true);const inv=new T.Matrix4()
   const grs=Array.isArray(x.material)&&g.groups.length?g.groups:[{start:0,count:n,materialIndex:0}];let ok=true;
   const its=grs.map(gr=>{const m=Array.isArray(x.material)?x.material[gr.materialIndex]:x.material,inf=m&&K.matInfo(m,x);if(!inf){ok=false;return null;}return [inf,{g,M,s:gr.start,c:Math.min(gr.count,n-gr.start),col:inf.vcol,wind:x.userData.wind||0,ww:x.userData.windW==null?1:x.userData.windW,cast:x.castShadow&&!x.userData.noShadow}];});
   if(!ok)return;its.forEach(([inf,it])=>{if(!B.has(inf.key))B.set(inf.key,{inf,items:[]});B.get(inf.key).items.push(it);});rm.push(x);});
- rm.forEach(x=>{if(x.parent)x.parent.remove(x);});
+ rm.forEach(x=>{if(x.parent)x.parent.remove(x);if(x.geometry)bakeRm.add(x.geometry);});if(!bakeT)bakeT=setTimeout(K.bakeFree,0);   /* TEXLEAK: ชิ้นต้นฉบับที่รวมแล้ว (อาจอัปโหลดไปแล้วถ้าฉากเรนเดอร์ระหว่าง build) → คืน GPU ถ้าไม่มีใครใช้ */
  const out=[],v=new T.Vector3(),nn=new T.Vector3(),nm=new T.Matrix3();
  B.forEach(({inf,items})=>{let nv=0,ni=0;items.forEach(it=>{nv+=it.g.attributes.position.count;ni+=it.c;});
   const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),C=new Float32Array(nv*3),Wt=new Float32Array(nv),I=new Uint32Array(ni);let bv=0,bi=0,cast=false;
@@ -387,7 +405,7 @@ K.cut={set(o){const U=K.CUT;if(o.c)U.uCutC.value.set(o.c[0],o.c[1],o.c[2]);const
    for(const c of o.children)walk(c,on);};if(root)walk(root,false);return n;}};
 /* นับ draw call / สามเหลี่ยม ของเฟรมล่าสุด (รวม shadow pass) */
 K.stats=()=>({calls:K.r.info.render.calls,tris:K.r.info.render.triangles,geos:K.r.info.memory.geometries,tex:K.r.info.memory.textures,progs:(K.r.info.programs||[]).length});
-[K.glowTex,K.puffTex,K.zinc,K.thatch,K.plank,K.blobTex].forEach(t=>{t.userData=t.userData||{};t.userData.keep=true;});
+[K.glowTex,K.puffTex,K.zinc,K.thatch,K.plank,K.blobTex].forEach(t=>{t.userData=t.userData||{};t.userData.keep=true;K.keepT.add(t);});
 })();
 
 /* ===================== P3: ชุดโมเดลยกระดับ (ฟังก์ชันใหม่ ลงท้ายด้วย 2 — ไม่แตะฟังก์ชันเดิมของ P1) =====================
@@ -887,7 +905,7 @@ const P3=K.P3={dir:'assets/p3/',
  load(set,lod,pri){const k=set+'_'+lod;if(packs[k]){if(pri===0&&G.L.wantUrl)G.L.wantUrl(P3.dir+k+'.glb',0).catch(()=>{});return packs[k];}
   packs[k]=G.L.wantUrl(P3.dir+k+'.glb',pri!=null?pri:(lod=='hi'?1:0)).then(buf=>new Promise((res,rej)=>{new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).parse(buf,'',g=>{
     const P={set,lod,key:k,models:{},map:null};g.scene.updateMatrixWorld(true);
-    g.scene.children.forEach(n=>{const pr=[];n.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(!P.map&&mt.map){P.map=mt.map;P.map.userData.keep=true;P.map.anisotropy=4;}
+    g.scene.children.forEach(n=>{const pr=[];n.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(!P.map&&mt.map){P.map=mt.map;P.map.userData.keep=true;K.keepT.add(P.map);P.map.anisotropy=4;}
       /* meshopt/KHR_mesh_quantization: ตำแหน่งเป็น int16 + เมทริกซ์ของ node → แปลงเป็น float ในพิกัดโมเดลจริง (K.bake และ InstancedMesh ใช้ตรง ๆ ได้) */
       {const g=m.geometry,PA=g.attributes.position,NA=g.attributes.normal,M=m.matrixWorld,nm=new T.Matrix3().getNormalMatrix(M),v=new T.Vector3(),P=new Float32Array(PA.count*3);
        for(let i=0;i<PA.count;i++){v.fromBufferAttribute(PA,i).applyMatrix4(M);P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}g.setAttribute('position',new T.BufferAttribute(P,3));
@@ -938,7 +956,7 @@ const P3=K.P3={dir:'assets/p3/',
   return L;},
  SETOF:{palm_sugar:'nat',palm_coco:'nat',tree_rubber:'nat',tree_pine:'nat',bamboo:'nat',rock_a:'nat',rock_b:'nat',rock_c:'nat',crate:'prop',crate_fruit:'prop',basket:'prop',basket_fruit:'prop',kratip:'prop',jar:'prop',bucket:'prop',sack:'prop',bicycle:'prop',banner:'prop',clothesline:'prop'},
  smoke(name,x,z,ry){const a=P3.SMOKE[name],c=Math.cos(ry),sn=Math.sin(ry);return new T.Vector3(x+a[0]*c+a[2]*sn,a[1],z-a[0]*sn+a[2]*c);},
- drop(g){if(!g)return;g.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.isMesh&&m.name.startsWith('baked:')){m.geometry.dispose();m.material.dispose();}});if(g.parent)g.parent.remove(g);}};
+ drop(g){K.release(g);}};   /* TEXLEAK: ทิ้งทุกอย่างในกลุ่มที่ฉากที่ยังเปิดอยู่ไม่ได้ใช้ (pack geometry ที่ยังใช้อยู่ไม่โดน) */
 /* ทะเล/น้ำมีคลื่น + สีไล่ตื้น→ลึก + ฟองคลื่นวิ่งเข้าฝั่ง + ประกายแดด (shader เดียว 1 draw · ใช้ได้ทุกระดับ)
    o: {y, size, c:[x,z] ศูนย์กลางฝั่ง, r0 รัศมีน้ำตื้น, r1 รัศมีน้ำลึก, shallow, deep, foam, op} */
 K.sea2=(o)=>{o=o||{};const night=K.night,U=T.UniformsUtils.merge([T.UniformsLib.fog,{uC:{value:new T.Vector2(o.c?o.c[0]:0,o.c?o.c[1]:0)},uR:{value:new T.Vector2(o.r0||12,o.r1||30)},
@@ -991,7 +1009,7 @@ P3.later=o=>{const st=o.st,L={mode:null,clean:null,fail:0},t0=performance.now();
 /* ---------- สัตว์มีกระดูก ---------- */
 P3.zoo=(lod,pri)=>{const k='anim_'+lod;if(zoos[k]){if(pri===0&&G.L.wantUrl)G.L.wantUrl(P3.dir+k+'.glb',0).catch(()=>{});return zoos[k];}
  zoos[k]=G.L.wantUrl(P3.dir+k+'.glb',pri!=null?pri:(lod=='hi'?1:0)).then(buf=>new Promise((res,rej)=>{new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).parse(buf,'',g=>{const Z={key:k,lod,roots:{},clips:g.animations,mat:null};
-   g.scene.traverse(m=>{if(m.isMesh&&!Z.mat){const mp=m.material.map;if(mp){mp.userData.keep=true;mp.anisotropy=4;}Z.mat=new T.MeshStandardMaterial({map:mp,roughness:.9,metalness:0,side:T.DoubleSide,envMapIntensity:.5});}});
+   g.scene.traverse(m=>{if(m.isMesh&&!Z.mat){const mp=m.material.map;if(mp){mp.userData.keep=true;K.keepT.add(mp);mp.anisotropy=4;}Z.mat=new T.MeshStandardMaterial({map:mp,roughness:.9,metalness:0,side:T.DoubleSide,envMapIntensity:.5});}});
    g.scene.children.forEach(n=>{Z.roots[n.name.replace(/_rig$/,'')]=n;});res(Z);},rej);})).catch(e=>{zoos[k]=null;throw e;});return zoos[k];};
 /* วางสัตว์ 1 ตัว (หัวหันไป +X ของกลุ่ม) → A {g, play(ท่า,เวลาผสม), kill()} · ท่า: Idle | Walk | Graze */
 P3.animal=(parent,Z,name,o)=>{o=o||{};const src=Z.roots[name];if(!src){console.warn('p3: ไม่มีสัตว์',name);return null;}const st=o.st||K.st,s=T.SkeletonUtils.clone(src),g=new T.Group();g.name='p3a:'+name;g.add(s);
@@ -1000,7 +1018,7 @@ P3.animal=(parent,Z,name,o)=>{o=o||{};const src=Z.roots[name];if(!src){console.w
  const mx=new T.AnimationMixer(s),acts={},pre=PRE[name]||'';Z.clips.forEach(c=>{if(c.name.indexOf(pre)==0)acts[c.name.slice(pre.length)]=mx.clipAction(c);});
  const A={g,mx,acts,cur:null,clip:null,st,name,dead:false,
   play(n,fade){const a=acts[n]||acts.Idle;if(!a||a===A.cur)return;a.reset().play();if(A.cur){if(fade)A.cur.crossFadeTo(a,fade,false);else A.cur.stop();}A.cur=a;A.clip=n;},
-  kill(){const i=st.mixers.indexOf(mx);if(i>=0)st.mixers.splice(i,1);A.dead=true;mx.stopAllAction();if(g.parent)g.parent.remove(g);}};
+  kill(){const i=st.mixers.indexOf(mx);if(i>=0)st.mixers.splice(i,1);A.dead=true;mx.stopAllAction();mx.uncacheRoot(s);K.release(g);}};   /* TEXLEAK: คืน bone texture/วัสดุของตัวที่ถูกทิ้ง (เดิมถอดออกเฉย ๆ ก่อน dropAll → ค้าง GPU) */
  st.mixers.push(mx);A.play(o.clip||'Idle',0);if(o.t)mx.update(o.t);g.userData.an=A;parent.add(g);return A;};
 /* เดินเล่นรอบจุด home: ยืน → เดิน → กินหญ้า วนไป · o: {home:[x,z], r, speed, hf(x,z), ok(x,z), graze 0..1, seed, blob:{im,i,s}} */
 P3.roam=(A,o)=>{o=o||{};const st=A.st,r=K.rng(o.seed||7),p=A.g.position,home=o.home||[p.x,p.z],R=o.r||2,sp=o.speed||.5,hf=o.hf||(()=>p.y),S={mode:A.clip||'Idle',t:.5+r()*4,tx:0,tz:0},d0=new T.Object3D();

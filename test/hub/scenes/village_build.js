@@ -152,7 +152,7 @@ VB.build=async()=>{const st=K.stage({name:'village',t0:5,exp:1.1,fog:0xe6cfb6,fo
  K.motes(30,[YD[0],.3,YD[1]],[10,2.4,8],{col:0xffe0b0,size:.11,amp:.8,blink:0,op:.5,drift:[.6,.1,.2],seed:4});K.motes(14,[PDN[0],.3,PDN[1]-.2],[6,1.2,5]);
  K.bake(G);K.bake(D);K.bake(OLD);K.bake(OLDD);OLDD.visible=K.P3.lv()<2;K.lodWatch2(st);VB.p3=await K.P3.live({st,ST,IN,IND,on:m=>{VB.p3Mode=m;}});
  /* P3c: ชุดสตรีมทีหลัง (prop2 + far + anim) → วางแล้วทิ้งของโค้ดเดิม */
- const dropAll=g=>{if(!g)return;g.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.isMesh&&(m.name.startsWith('baked:')||m.name.startsWith('bb'))){m.geometry.dispose();m.material.dispose();}});if(g.parent)g.parent.remove(g);};
+ const dropAll=g=>K.release(g);
  const okAo=(x,z)=>!EX.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+.25)&&Math.hypot(x-2.2,z-1.6)>2&&vH(x,z)>-.05&&!(x>.1&&x<5.3&&z>5.9&&z<10.9),okA=(X,Z)=>{const q=LAY.inv(X,Z);return okAo(q.x,q.z)&&PTH.dist(X,Z)>.2;};   /* MAP3: ตรวจด้วยพิกัดผังเดิมของกลุ่ม (EX = ผังเดิม) */
  VB.life=K.MAP3.life(st,{spots:LIFE,who:()=>{const V=window.G&&window.G.SC.village;return V&&V.st===st&&V.A?V.A.player:null;}});
  VB.p3cMode=null;VB.p3c=K.P3.later({st,sets:['prop2','far','anim'],delay:1200,build:(PK,mode)=>{const lo=mode=='lo',P=K.P3,g=new T.Group();g.name='p3c';s.add(g);
@@ -165,4 +165,5 @@ VB.build=async()=>{const st=K.stage({name:'village',t0:5,exp:1.1,fog:0xe6cfb6,fo
    dropAll(OLD);dropAll(OLDD);VB.p3cMode=mode;VB.animals=AL;return ()=>{AL.forEach(A=>A&&A.kill());dropAll(g);};}});
  K.r.shadowMap.needsUpdate=true;return st;};
 
+VB.build=K.guard(VB.build);   /* TEXLEAK L4 */
 })();

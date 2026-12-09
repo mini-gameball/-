@@ -283,6 +283,9 @@ NP.mutual=function(a){const N=this,p=a.o.position;let hit=false;
 NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if(a.anchored||a.off||!N.ready)return null;let ev=null,hx=0,hz=0;const x0=p.x,z0=p.z;
  if(a.path){let bud=a.speed*dt;
   if(a.turnFirst){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,ry=a.face==='x'?Math.atan2(-dz,dx):Math.atan2(dx,dz);let da=ry-o.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));bud*=Math.max(0,Math.cos(da));hx=dx;hz=dz;}
+  /* ANIM (3.1c): ผู้เล่นหันตัวก่อนออกเดินเมื่อเป้าอยู่เกิน ~90° (turnFirst:2 · ค่าเริ่มของ key 'player' เมื่อมี K.LIFE) — หมุนอยู่กับที่จนเหลือ < ~30° แล้วจึงก้าว · ไม่นับเป็นติด */
+  else if(a.turnFirst2||(a.turnFirst2==null&&a.key==='player'&&window.K&&K.LIFE&&K.LIFE.on)){if(a._tfP!==a.path){a._tf=0;a._tfP=a.path;}const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z;if(Math.hypot(dx,dz)>.3){let da=Math.atan2(dx,dz)-o.rotation.y;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));
+    if(a._tf?da>.5:da>1.6){a._tf=1;bud=0;a.stT=0;hx=dx;hz=dz;}else a._tf=0;}else a._tf=0;}
   let guard=0;while(a.path&&guard++<64){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,dd=Math.hypot(dx,dz),lastW=a.k>=a.path.length-1;
    if(dd<(lastW?.02:.06)){a.k++;if(a.k>=a.path.length){a.path=null;ev='arrive';}continue;}
    if(bud<=1e-6)break;hx=dx;hz=dz;const s=Math.min(bud,dd,SUB);N.sub(a,dx/dd*s,dz/dd*s);bud-=s;}
@@ -291,7 +294,7 @@ NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if
     if(a.stuck>=3){a.path=null;ev='stop';}else if(a.stuck>0&&a.goal){const dyn=N.agents.filter(b=>b!==a&&!b.off&&b.o.parent).map(b=>[b.o.position.x,b.o.position.z,b.r+a.r+.06]);const g=a.goal,k=a.stuck;
      N.go(a,g.tx,g.tz,true,dyn);a.stuck=k;if(!a.path){a.path=null;ev='stop';}}}}}
  else N.sub(a,0,0);
- if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.rotation.y+=dr*Math.min(1,dt*a.turn);}
+ if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.rotation.y+=dr*Math.min(1,dt*(a._tf&&a.path?Math.min(a.turn,7):a.turn));}
  a.moved=Math.abs(p.x-x0)+Math.abs(p.z-z0)>1e-6;if(a.moved){if(a.yf)p.y=a.yf(p.x,p.z);if(a.onMove)a.onMove(a);}
  const dt0=performance.now()-t0;N.pf.acc+=dt0;N.pf.upd+=dt0;return ev;};
 /* ขยับเอง (จอยสติ๊ก/ทดสอบ): เลื่อน (dx,dz) แบบ sub-step + ชน → ระยะที่ขยับได้จริง */

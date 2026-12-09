@@ -368,7 +368,7 @@ H.build=async(o)=>{o=o||{};const s=K.scene,R={},CL=K.CELL2;['base','center','isa
  H.p3=await K.P3.live({st,ST,IN,IND,TRN,piv,secS:8,sec:{tree_pine:8,palm_sugar:8,palm_coco:6,tree_rubber:6},on:m=>{H.p3Mode=m;if(H.p3)piv.traverse(x=>{if(x.isMesh)x.castShadow=false;});}});
  /* ----- P3c: ของใหม่สตรีมหลังเล่นได้ (prop2 + far + anim) → วางแล้วทิ้งของโค้ดเดิม (OLD) · สลับ hi/lo ตามระดับ ----- */
  K.bake(OLD);K.bake(OLDD);OLDD.visible=K.P3.lv()<2;
- const dropAll=g=>{if(!g)return;g.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.isMesh&&(m.name.startsWith('baked:')||m.name.startsWith('bb'))){m.geometry.dispose();m.material.dispose();}});if(g.parent)g.parent.remove(g);};
+ const dropAll=g=>K.release(g);
  const okAo=(x,z)=>!EX.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+.25)&&Math.hypot(x-.3,z-2.9)>2.1&&Math.abs(Math.hypot(x,z)/KR-RT)>1.5&&hO(x,z)>-.05&&!pave(x,z),okA=(X,Z)=>{if(coreAt(X,Z))return okAo(X,Z);const q=inv(X,Z);return q[2]>.3?okAo(q[0],q[1]):!!(gapOK&&gapOK(X,Z));};   /* MAP3: ตรวจด้วยพิกัดผังเดิมของย่าน */
  H.life=K.MAP3.life(st,{spots:LIFE,who:()=>{const C=window.G&&window.G.SC.hub;return C&&C.st===st&&C.view=='walk'?C.actors.player:null;}});
  H.p3c=K.P3.later({st,sets:['prop2','far','anim'],lodOf:{far:'lo'},/* ฉากไกลหมอกลง ใช้ชุด lo ทุกระดับ — ลด ~40k สามเหลี่ยม */build:(PK,mode)=>{const night=!!st.night,lo=mode=='lo',P=K.P3,g=new T.Group();g.name='p3c';s.add(g);

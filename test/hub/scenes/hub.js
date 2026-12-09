@@ -235,4 +235,5 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  /* ไปแผนที่: กล้องก้มเข้าช่องขายตั๋ว 0.8 วิ แล้วม่านทอ → โต๊ะแผนที่ */
  toMap(){if(HC.view=='tween'||G.app.busy)return;HC.c3drop();const tb=H.pol(112,9.9),c=new T.Vector3(tb[0]*.78,2.4,tb[1]*.78),l=new T.Vector3(tb[0],1.2,tb[1]);
   HC.tw={t:0,dur:.8,c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:c,l1:l,f0:HC.st.cam.fov,f1:46,s0:HC.view=='over'?1.3:1,s1:1,done:()=>{G.go('map',{label:['ช่องขายตั๋ว','ticket','ชุมทางสี่ภาค']});}};HC.view='tween';G.HUD.show('none');G.P.clear();}};
+HC.ensure=K.guard(HC.ensure);   /* TEXLEAK L4 */
 })();

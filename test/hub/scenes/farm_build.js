@@ -394,7 +394,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  /* ---- วางชุดโมเดล (lo ตอนเข้า → hi เมื่อสตรีมเสร็จ) ---- */
  const sets=['bld','nat','prop','prop2','far','anim'].concat(FB.HAS.farm?[S_FARM]:[],FB.HAS.deco?[S_DECO]:[]);
  const loadAll=(w,pri)=>Promise.all(sets.map(k=>k=='anim'?P3.zoo(w,pri):P3.load(k,k=='far'?'lo':w,pri))).then(a=>{const PK={};sets.forEach((k,i)=>PK[k]=a[i]);return PK;});
- const dropAll=g=>{if(!g)return;g.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.isMesh&&(m.name.startsWith('baked:')||m.name.startsWith('bb'))){m.geometry.dispose();m.material.dispose();}});if(g.parent)g.parent.remove(g);};
+ const dropAll=g=>K.release(g);
  const okA=(x,z)=>F.ok(x,z)&&!EX.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+.25)&&!inG(x,z,-1.2,5.6,5.6,11.2)&&pathD(x,z)>.75&&!inR(x,z,X0-4.8,X0+4,FZ0-.4,FZ1+.3);
  let cur=null,PKc=null;
  /* เครื่องมือ + ของแต่งบ้าน: กลุ่มแยก รวม draw ใหม่เมื่อเปลี่ยน (เหตุการณ์นาน ๆ ครั้ง) */
@@ -452,4 +452,5 @@ FB.demo=(F,n)=>{const ks=Object.keys(FB.CROPS);n=n||0;
   F.veg(0,{crop:'kangkong',st:3});F.veg(1,{crop:'yardlong',st:2,wet:true});F.veg(2,{crop:'chili',st:3,birds:1});F.veg(3,{crop:null,st:0});F.veg(4,{lock:true});F.veg(5,{lock:true});}
  else if(n>=1&&n<=6){for(let i=0;i<4;i++)F.rice(i,{lv:n,water:n<4,lock:false,weeds:n==3&&i==1,birds:n>=5&&i==0?1:0});for(let i=0;i<6;i++)F.veg(i,{crop:ks[i],st:Math.min(3,Math.ceil(n/2)),lock:false,wet:n%2==0});}
  else if(n==7){for(let i=0;i<4;i++)F.rice(i,{lv:[2,3,4,5][i],water:i<2,lock:false});for(let i=0;i<6;i++)F.veg(i,{crop:ks[2+i],st:[3,3,3,3,2,3][i],lock:false,wilt:i==0?1:0,weeds:i==3});}};
+FB.build=K.guard(FB.build);   /* TEXLEAK L4 */
 })();

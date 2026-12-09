@@ -32,8 +32,9 @@ const CR=G.SC.create={st:null,
    CR.st.scene.fog.color.copy(K.col(FOG[CR.s.vi],0));},7000);},
  exit(){clearInterval(CR.timer);if(CR.st){K.dispose(CR.st);CR.st=null;}CR.ch=null;},
  async setKid(b,first){CR.s.b=b;G.player=b;const tok=CR.tok=(CR.tok||0)+1;if(!G.L.has(b))G.toast('กำลังพาตัวละครขึ้นรถไฟ…',1200);
-  const prev=K.st;K.st=CR.st;const pr=K.char(b,{x:0,z:.4,ry:.12,anim:'Idle',h:2.55});K.st=prev;const ch=await pr;if(!CR.st||tok!==CR.tok){if(ch&&ch.parent)ch.parent.remove(ch);return;}
-  if(CR.ch&&CR.ch.parent){CR.ch.parent.remove(CR.ch);}CR.ch=ch;if(ch&&!first)K.once(ch,SIG[b]||'Wave','Idle');},
+  const prev=K.st;K.st=CR.st;const pr=K.char(b,{x:0,z:.4,ry:.12,anim:'Idle',h:2.55});K.st=prev;const ch=await pr;if(!CR.st||tok!==CR.tok){if(ch){if(CR.st)K.dropChar(ch,CR.st);else K.release(ch);}return;}   /* TEXLEAK M1: คืน GPU ตัวที่ไม่ใช้ */
+ 
+  if(CR.ch)K.dropChar(CR.ch,CR.st);CR.ch=ch;if(ch&&!first)K.once(ch,SIG[b]||'Wave','Idle');},
  render(){const el=document.getElementById('screen');el.innerHTML=CR.s.panel=='age'?G.SCR.createB(CR.s):G.SCR.createA(CR.s);
   const inp=document.getElementById('nameIn');if(inp&&!CR.s.locked)inp.addEventListener('input',()=>{CR.s.name=inp.value;document.getElementById('nameCnt').textContent=G.acct.cleanName(inp.value).length+'/16';document.getElementById('nameErr').textContent='';});},
  tap(x,y){if(y<K.H*.55&&CR.ch)K.once(CR.ch,SIG[CR.s.b]||'Wave','Idle');},
