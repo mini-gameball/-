@@ -99,4 +99,5 @@ SC.build=async()=>{const st=K.stage({name:'map',t0:2,exp:.98,fog:0x5a4030,fogD:.
  if(Z){const q=toW(103.85,15.75);P.put(G,PM,'mini_base',q[0],.045,q[2],0,.62,{night:false});P.animal(s,Z,'buffalo',{st,x:q[0],y:.1,z:q[2],ry:.5,s:.2,clip:'Graze'});}
  K.root=null;K.bake(G);K.bake(tr);K.r.shadowMap.needsUpdate=true;return st;};
 
+SC.build=K.guard(SC.build);   /* TEXLEAK L4 */
 })();

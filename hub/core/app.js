@@ -46,9 +46,21 @@ function input(){const el=$('gl');let d=null;
  const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else sc.tap&&sc.tap(e.clientX,e.clientY,e);}d=null;};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  $('ui').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||app.busy)return;const w=a.classList.contains('lock')||a.classList.contains('wait');if(w)return;G.act(a.dataset.act,a);});
- document.addEventListener('pointerdown',()=>G.A.unlock(),{once:true});}
+ document.addEventListener('pointerdown',()=>G.A.unlock(),{once:true});
+ /* DESK2 (คอม): Esc = ปิดแผ่น/หน้าต่างบนสุด · ไม่ดักตอนพิมพ์ในช่อง (Esc ในช่องพิมพ์ = ปล่อยให้เบราว์เซอร์/ช่องจัดการ) · ปุ่มปิดเดิมของแต่ละหน้าต่างทำงานเอง (ใช้ data-act ปิดที่มีอยู่) */
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.ctrlKey||e.altKey||e.metaKey||app.busy)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  const cf=[...document.querySelectorAll('.h2cfw [data-cf="no"]')].filter(b=>!b.classList.contains('wait')).pop();if(cf){e.preventDefault();cf.click();return;}   /* กล่องยืนยัน (อยู่เหนือแผ่น) = ยกเลิก */
+  if(G.sheet&&G.sheet.stack.length){e.preventDefault();G.sheet.close();return;}
+  if(G.HUD&&G.HUD._mOn){e.preventDefault();G.HUD.more(false);return;}   /* L7: หุบเมนู "เพิ่มเติม" */
+  const bs=[...$('ui').querySelectorAll('[data-act$="close"],[data-act^="close"]')].filter(b=>b.offsetParent!==null&&!b.classList.contains('lock')&&!b.classList.contains('wait'));
+  if(bs.length){e.preventDefault();bs[bs.length-1].click();}});}
 /* ---------- หน้าโหลด ---------- */
 const LD={set(f,label){const p=Math.round(f*100);const c=$('ldCloth');if(!c)return;c.style.width=Math.max(4,p)+'%';$('ldShut').style.left='calc('+Math.max(4,p)+'% - 22px)';$('ldPct').textContent=p+'%';if(label)$('ldLbl').textContent=label;}};
+/* DESK2: ตัวคูณขนาด UI บนคอม (CSS ใน ui/h1.css ใช้เฉพาะ @media คอม) · ไม่ตรงเงื่อนไข = ล้างค่า (มือถือไม่มีตัวแปรนี้เลย) */
+{const mq=window.matchMedia&&matchMedia('(min-width:1200px) and (pointer:fine)'),de=document.documentElement;
+ const us=()=>{if(!mq||!mq.matches){de.style.removeProperty('--ui-scale');return;}const w=innerWidth,h=innerHeight;
+  de.style.setProperty('--ui-scale',Math.max(1.15,Math.min(1.6,1.25+(w-1200)*.35/720,h/640)).toFixed(3));};
+ us();addEventListener('resize',us);if(mq&&mq.addEventListener)mq.addEventListener('change',us);}
 G.frame=(d,rd)=>{const sc=G.SC[app.state];if(sc&&sc.frame)try{sc.frame(d,rd==null?d:rd);}catch(e){if(!app.ferr){app.ferr=1;console.error('frame '+app.state,e);}}G.P.frame();};
 /* ---------- บูต ---------- */
 G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.existing();

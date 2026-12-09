@@ -81,7 +81,7 @@ function sd(S,x,z,o){
 NAV.sd=sd;
 
 /* ระยะแบบยุคลิด (Felzenszwalb) ของตารางบูลีน → ระยะถึงช่อง src ที่ใกล้สุด (หน่วยช่อง) */
-function edt(src,nx,nz){const INF=1e20,f=new Float64Array(Math.max(nx,nz)),d=new Float64Array(Math.max(nx,nz)),v=new Int32Array(Math.max(nx,nz)),zz=new Float64Array(Math.max(nx,nz)+1),out=new Float64Array(nx*nz);
+function edt(src,nx,nz){const INF=1e20,f=new Float32Array(Math.max(nx,nz)),d=new Float32Array(Math.max(nx,nz)),v=new Int32Array(Math.max(nx,nz)),zz=new Float32Array(Math.max(nx,nz)+1),out=new Float32Array(nx*nz);
  const one=(n)=>{let k=0;v[0]=0;zz[0]=-INF;zz[1]=INF;for(let q=1;q<n;q++){let s;while(true){const p=v[k];s=((f[q]+q*q)-(f[p]+p*p))/(2*q-2*p);if(s<=zz[k]){k--;if(k<0){k=0;break;}}else break;}k++;v[k]=q;zz[k]=s;zz[k+1]=INF;}
   k=0;for(let q=0;q<n;q++){while(zz[k+1]<q)k++;const p=v[k];d[q]=(q-p)*(q-p)+f[p];}};
  for(let j=0;j<nz;j++){for(let i=0;i<nx;i++)f[i]=src[j*nx+i]?0:INF;one(nx);for(let i=0;i<nx;i++)out[j*nx+i]=d[i];}
@@ -95,22 +95,28 @@ NAV.build=(st,o)=>{o=o||{};const N=new Nav(st,o);st.nav=N;NAV.nav=N;
 NAV.debug=on=>{if(NAV.nav)NAV.nav.debug(on);};
 
 function Nav(st,o){const N=this;N.st=st;N.o=o;N.name=o.name||st.name;N.hf=o.hf||null;N.agents=[];N.shapes=[];N.ready=false;N.pf={acc:0,ring:new Float32Array(600),n:0,i:0,build:0,plans:0,planMs:0,planMax:0,upd:0,chk:0,job:0};
- const x0=N.x0=o.x0,z0=N.z0=o.z0,nx=N.nx=Math.ceil((o.x1-o.x0)/CS),nz=N.nz=Math.ceil((o.z1-o.z0)/CS),n=nx*nz;
+ const CS=N.cs=o.cs||NAV.CS,x0=N.x0=o.x0,z0=N.z0=o.z0,nx=N.nx=Math.ceil((o.x1-o.x0)/CS),nz=N.nz=Math.ceil((o.z1-o.z0)/CS),n=nx*nz;   /* MAP3 รอบ 3: ขนาดช่องต่อฉาก o.cs (ค่าเริ่ม .1 ม. · แผนที่ใหญ่ใช้ .15 = ช่อง ×.44) */
  N.D=new Float32Array(n);N.C=new Uint16Array(n);N.n=n;scratch(n);   /* ตารางชั่วคราวของ A-star และ flood ใช้ร่วมทุกฉาก (ขนาดใหญ่สุด) · D2/C2 จองตอนสร้างใหม่ */
  N.hx=Math.ceil((o.x1-o.x0)/HB);N.hz=Math.ceil((o.z1-o.z0)/HB);N.hash=new Array(N.hx*N.hz);N.hs=new Uint32Array(1);N.hstamp=1;
  /* ขอบโลก/น้ำ: ระยะมีเครื่องหมายถึงขอบ (ม.) — คำนวณครั้งเดียว (ไม่เปลี่ยน) */
- {const t0=performance.now(),W=new Uint8Array(n),B=new Uint8Array(n),walk=o.walk||(()=>true);
-  /* ขอบโลก/น้ำเปลี่ยนช้า → ถามทีละ 2×2 ช่อง (.2 ม.) แล้วถามละเอียดเฉพาะบล็อกที่มุมไม่ตรงกัน */
-  for(let j=0;j<nz;j+=2)for(let i=0;i<nx;i+=2){const i1=Math.min(i+1,nx-1),j1=Math.min(j+1,nz-1),a=walk(x0+(i+.5)*CS,z0+(j+.5)*CS),b=walk(x0+(i1+.5)*CS,z0+(j1+.5)*CS);
-   if(a===b){const v=a?1:0;for(let jj=j;jj<=j1;jj++)for(let ii=i;ii<=i1;ii++){W[jj*nx+ii]=v;B[jj*nx+ii]=1-v;}}
-   else for(let jj=j;jj<=j1;jj++)for(let ii=i;ii<=i1;ii++){const v=walk(x0+(ii+.5)*CS,z0+(jj+.5)*CS)?1:0;W[jj*nx+ii]=v;B[jj*nx+ii]=1-v;}}
-  const dOut=edt(B,nx,nz),dIn=edt(W,nx,nz),TD=N.TD=new Float32Array(n);for(let k=0;k<n;k++)TD[k]=W[k]?Math.min(CAP*4,dOut[k]*CS-CS*.5):-(dIn[k]*CS-CS*.5);N.W=W;N.pf.terrain=performance.now()-t0;}
+ N.terrain();
  N.O={nx:0,nz:0};N.sig=-1;N.chkT=0;
  st.ticks.push(N.tick=(t,d)=>N.frame(d));
  N.rebuild(null,true);}
 const NP=Nav.prototype;
+NP.terrain=function(){const N=this,o=N.o,CS=N.cs,x0=N.x0,z0=N.z0,nx=N.nx,nz=N.nz,n=N.n;{const t0=performance.now(),W=new Uint8Array(n),B=new Uint8Array(n),walk=o.walk||(()=>true);
+  /* ขอบโลก/น้ำเปลี่ยนช้า → ถามทีละ 2×2 ช่อง (.2 ม.) แล้วถามละเอียดเฉพาะบล็อกที่มุมไม่ตรงกัน */
+  const BS=Math.max(2,o.wb|0);   /* MAP3 รอบ 3: o.wb = ขนาดบล็อกถามหยาบ (ค่าเริ่ม 2 ช่อง · แผนที่ใหญ่ 4 = .6 ม. ถาม 5 จุด: สี่มุม + กลาง) */
+  for(let j=0;j<nz;j+=BS)for(let i=0;i<nx;i+=BS){const i1=Math.min(i+BS-1,nx-1),j1=Math.min(j+BS-1,nz-1),a=walk(x0+(i+.5)*CS,z0+(j+.5)*CS),b=walk(x0+(i1+.5)*CS,z0+(j1+.5)*CS);
+   if(a===b&&(BS<3||(walk(x0+((i+i1)/2+.5)*CS,z0+((j+j1)/2+.5)*CS)===a&&walk(x0+(i1+.5)*CS,z0+(j+.5)*CS)===a&&walk(x0+(i+.5)*CS,z0+(j1+.5)*CS)===a))){const v=a?1:0;for(let jj=j;jj<=j1;jj++)for(let ii=i;ii<=i1;ii++){W[jj*nx+ii]=v;B[jj*nx+ii]=1-v;}}
+   else for(let jj=j;jj<=j1;jj++)for(let ii=i;ii<=i1;ii++){const v=walk(x0+(ii+.5)*CS,z0+(jj+.5)*CS)?1:0;W[jj*nx+ii]=v;B[jj*nx+ii]=1-v;}}
+  const dOut=edt(B,nx,nz),dIn=edt(W,nx,nz),TD=N.TD=new Float32Array(n);for(let k=0;k<n;k++)TD[k]=W[k]?Math.min(CAP*4,dOut[k]*CS-CS*.5-(CS-NAV.CS)):-(dIn[k]*CS-CS*.5);   /* ช่องใหญ่กว่า .1 → ขอบโลก/น้ำหดเข้าเท่าส่วนต่าง (กันล้ำขอบจากความหยาบ) */N.W=W;N.pf.terrain=performance.now()-t0;}
+};
+/* MAP3 รอบ 3: ฉากที่เก็บเวทีไว้ (ชุมทาง) ปล่อยตารางตอนออกฉาก → sleep() · กลับเข้า → wake() สร้างใหม่ (ตัวละคร/สัตว์ที่ผูกไว้อยู่ครบ) */
+NP.sleep=function(){const N=this;N.D=N.C=N.TD=N.W=N.D2=N.C2=null;N.job=null;N.ready=false;N.asleep=true;};
+NP.wake=function(){const N=this;if(!N.asleep)return;N.asleep=false;N.D=new Float32Array(N.n);N.C=new Uint16Array(N.n);scratch(N.n);N.terrain();N.sig=-1;N.rebuild(null,true);};
 /* ต่อเฟรม (st.ticks): ปิดรอบเวลา CPU · ตรวจทะเบียนทุก .5 วิ (ชุดโมเดลเปลี่ยน/ซ่อน → สร้างใหม่) */
-NP.frame=function(d){const N=this;if(!N.st.scene)return;const pf=N.pf;pf.ring[pf.i]=pf.acc;pf.i=(pf.i+1)%pf.ring.length;pf.n=Math.min(pf.n+1,pf.ring.length);pf.acc=0;
+NP.frame=function(d){const N=this;if(!N.st.scene||N.asleep)return;const pf=N.pf;pf.ring[pf.i]=pf.acc;pf.i=(pf.i+1)%pf.ring.length;pf.n=Math.min(pf.n+1,pf.ring.length);pf.acc=0;
  /* งานสร้างใหม่: 2.5 มิลลิวิ/เฟรม หรือ 10% ของเวลาเฟรมจริงถ้าเครื่องช้ากว่า 25 fps (ไม่ให้ค้างเป็นนาทีบนเครื่องช้า) · ไม่เกิน 40 */
  const now=performance.now(),fdt=N.lastF?now-N.lastF:16;N.lastF=now;if(N.job){N.runJob(Math.min(40,Math.max(2.5,fdt*.1)));pf.job+=performance.now()-now;}
  /* ตรวจทะเบียนเฉพาะเมื่อมีการวางของใหม่ (regVer) / ระดับ LOD เปลี่ยน (กลุ่มซ่อน-แสดง) / ทุก 5 วิ — การเดินฉากทั้งต้นไม้ไม่ทำทุกเฟรม */
@@ -129,7 +135,7 @@ NP.signature=function(){let h=7;this.walkReg((x,L)=>{h=(Math.imul(h,31)+x.id*7+L
 /* สร้าง collider ใหม่ทั้งชุด: รวบรวมของ (ทันที) → รอยเท้าของโมเดลที่ยังไม่เคยคำนวณ (แบ่งเฟรม) → hash + ตาราง (แบ่งเฟรม ≤ 2.5 มิลลิวิ) → สลับทั้งชุดพร้อมกัน
    ระหว่างสร้าง: ชน/วางเส้นทางด้วยชุดเดิม (ของที่เพิ่งสตรีมเข้าจะ "แข็ง" ช้ากว่าภาพเล็กน้อย) · ตอนสร้างฉาก = ทำจนเสร็จ */
 NP.rebuild=function(sig,sync){const N=this;N.job=N.buildGen(sig==null?N.signature():sig);N.jobT=0;if(sync||!N.ready)N.runJob(null);};
-NP.buildGen=function*(sig){const N=this,o=N.o,FOOT=Object.assign({},NAV.FOOT,o.foot||{}),S=[],bx0=N.x0,bz0=N.z0,bx1=N.x0+N.nx*CS,bz1=N.z0+N.nz*CS,E=[];
+NP.buildGen=function*(sig){const N=this,o=N.o,FOOT=Object.assign({},NAV.FOOT,o.foot||{}),S=[],bx0=N.x0,bz0=N.z0,bx1=N.x0+N.nx*N.cs,bz1=N.z0+N.nz*N.cs,E=[];
  const inB=s=>s.x1>bx0&&s.x0<bx1&&s.z1>bz0&&s.z0<bz1;
  N.walkReg((x,L,M)=>{for(const e0 of L){const ov=FOOT[e0.name];if(ov==='skip')continue;let e=e0;
    if(M){const m=M.elements,sc=Math.hypot(m[0],m[2]),gy=Math.atan2(m[8],m[0]);e=Object.assign({},e0,{x:m[0]*e0.x+m[8]*e0.z+m[12],y:e0.y*m[5]+m[13],z:m[2]*e0.x+m[10]*e0.z+m[14],ry:e0.ry+gy,s:e0.s*sc});}
@@ -162,8 +168,8 @@ NP.runJob=function(budget){const N=this,t0=performance.now();
 NP.gridGen=function*(S){const N=this,nx=N.nx,nz=N.nz,D=N.D2=new Float32Array(N.n),C=N.C2=new Uint16Array(N.n),TD=N.TD;
  /* D = min(ระยะขอบโลก, ระยะถึงรูปทรง) ที่จุดกลางช่อง (ข้ามช่องที่กรอบรูปทรงไกลกว่าค่าเดิม) */
  for(let k=0;k<D.length;k++)D[k]=TD[k]<CAP?TD[k]:CAP;yield;
- let cnt=0;for(const s of S){const i0=Math.max(0,Math.floor((s.x0-CAP-N.x0)/CS)),i1=Math.min(nx-1,Math.floor((s.x1+CAP-N.x0)/CS)),j0=Math.max(0,Math.floor((s.z0-CAP-N.z0)/CS)),j1=Math.min(nz-1,Math.floor((s.z1+CAP-N.z0)/CS));
-  for(let j=j0;j<=j1;j++){const z=N.z0+(j+.5)*CS,ez=z<s.z0?s.z0-z:z>s.z1?z-s.z1:0;for(let i=i0;i<=i1;i++){const k=j*nx+i,x=N.x0+(i+.5)*CS,ex=x<s.x0?s.x0-x:x>s.x1?x-s.x1:0;if(D[k]>0&&ex*ex+ez*ez>=D[k]*D[k])continue;const d=sd(s,x,z,null);if(d<D[k])D[k]=d;}}
+ let cnt=0;for(const s of S){const i0=Math.max(0,Math.floor((s.x0-CAP-N.x0)/N.cs)),i1=Math.min(nx-1,Math.floor((s.x1+CAP-N.x0)/N.cs)),j0=Math.max(0,Math.floor((s.z0-CAP-N.z0)/N.cs)),j1=Math.min(nz-1,Math.floor((s.z1+CAP-N.z0)/N.cs));
+  for(let j=j0;j<=j1;j++){const z=N.z0+(j+.5)*N.cs,ez=z<s.z0?s.z0-z:z>s.z1?z-s.z1:0;for(let i=i0;i<=i1;i++){const k=j*nx+i,x=N.x0+(i+.5)*N.cs,ex=x<s.x0?s.x0-x:x>s.x1?x-s.x1:0;if(D[k]>0&&ex*ex+ez*ez>=D[k]*D[k])continue;const d=sd(s,x,z,null);if(d<D[k])D[k]=d;}}
   if(++cnt%6===0)yield;}
  /* component (4 ทิศ = เท่ากับ A* ที่ไม่ตัดมุม) สำหรับรัศมีคน RP */
  yield;let lab=0,work=0;const stk=scratch(N.n).STK;
@@ -179,24 +185,24 @@ NP.sdNear=function(x,z,R,o){const N=this,hx=N.hx,i0=Math.max(0,Math.floor((x-R-N
    if(x<s.x0-best||x>s.x1+best||z<s.z0-best||z>s.z1+best)continue;const d=sd(s,x,z,o?O:null);if(d<best){best=d;if(o){o.nx=O.nx;o.nz=O.nz;o.s=s;}}}}
  return best;};
 /* ระยะขอบโลก (bilinear) + เกรเดียนต์ */
-NP.tds=function(x,z,g){const N=this,fx=(x-N.x0)/CS-.5,fz=(z-N.z0)/CS-.5;let i=Math.floor(fx),j=Math.floor(fz);const nx=N.nx,nz=N.nz;if(i<0||j<0||i>=nx-1||j>=nz-1)return -1;
- const u=fx-i,v=fz-j,k=j*nx+i,T=N.TD,a=T[k],b=T[k+1],c=T[k+nx],d=T[k+nx+1];if(g){g.x=((b-a)*(1-v)+(d-c)*v)/CS;g.z=((c-a)*(1-u)+(d-b)*u)/CS;}
+NP.tds=function(x,z,g){const N=this,fx=(x-N.x0)/N.cs-.5,fz=(z-N.z0)/N.cs-.5;let i=Math.floor(fx),j=Math.floor(fz);const nx=N.nx,nz=N.nz;if(i<0||j<0||i>=nx-1||j>=nz-1)return -1;
+ const u=fx-i,v=fz-j,k=j*nx+i,T=N.TD,a=T[k],b=T[k+1],c=T[k+nx],d=T[k+nx+1];if(g){g.x=((b-a)*(1-v)+(d-c)*v)/N.cs;g.z=((c-a)*(1-u)+(d-b)*u)/N.cs;}
  return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;};
 /* จุดนี้ยืนได้ไหม (รัศมี r) — ตรวจแบบแม่นยำ */
 NP.free=function(x,z,r){return this.sdNear(x,z,r+.05,null)>=r&&this.tds(x,z)>=Math.min(r,RT);};
 NP.clear=function(x,z){return this.sdNear(x,z,CAP,null);};   /* ระยะถึง collider ใกล้สุด (ทดสอบ) */
-NP.cell=function(x,z){const i=Math.floor((x-this.x0)/CS),j=Math.floor((z-this.z0)/CS);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i;};
-NP.cx=function(k){return this.x0+(k%this.nx+.5)*CS;};NP.cz=function(k){return this.z0+(Math.floor(k/this.nx)+.5)*CS;};
+NP.cell=function(x,z){const i=Math.floor((x-this.x0)/this.cs),j=Math.floor((z-this.z0)/this.cs);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i;};
+NP.cx=function(k){return this.x0+(k%this.nx+.5)*this.cs;};NP.cz=function(k){return this.z0+(Math.floor(k/this.nx)+.5)*this.cs;};
 /* ช่องว่างที่ใกล้ (x,z) ที่สุด (ระยะยุคลิดจริง) ใน component cmp (-1 = ใดก็ได้) ภายใน maxR */
-NP.nearest=function(x,z,thr,cmp,maxR,noDy){const N=this,nx=N.nx,nz=N.nz,ci=Math.floor((x-N.x0)/CS),cj=Math.floor((z-N.z0)/CS),R=Math.ceil(maxR/CS),D=N.D,C=N.C;let best=-1,bd=1e18;
- for(let r=0;r<=R;r++){if(best>=0&&(r-1)*CS>Math.sqrt(bd))break;
+NP.nearest=function(x,z,thr,cmp,maxR,noDy){const N=this,nx=N.nx,nz=N.nz,ci=Math.floor((x-N.x0)/N.cs),cj=Math.floor((z-N.z0)/N.cs),R=Math.ceil(maxR/N.cs),D=N.D,C=N.C;let best=-1,bd=1e18;
+ for(let r=0;r<=R;r++){if(best>=0&&(r-1)*this.cs>Math.sqrt(bd))break;
   for(let j=cj-r;j<=cj+r;j++){if(j<0||j>=nz)continue;const edge=j===cj-r||j===cj+r;for(let i=ci-r;i<=ci+r;i+=edge?1:2*r||1){if(i<0||i>=nx)continue;const k=j*nx+i;
-    if(D[k]<thr||(cmp>0&&C[k]!==cmp)||(!noDy&&SCR.DY[k]===SCR.dgen))continue;const dx=N.x0+(i+.5)*CS-x,dz=N.z0+(j+.5)*CS-z,d2=dx*dx+dz*dz;if(d2<bd){bd=d2;best=k;}}}}
+    if(D[k]<thr||(cmp>0&&C[k]!==cmp)||(!noDy&&SCR.DY[k]===SCR.dgen))continue;const dx=N.x0+(i+.5)*N.cs-x,dz=N.z0+(j+.5)*N.cs-z,d2=dx*dx+dz*dz;if(d2<bd){bd=d2;best=k;}}}}
  return best;};
 /* เส้นตรงผ่านได้ไหม (ตรวจทุก .05 ม. แบบแม่นยำ) · thr0 = เกณฑ์ช่วงต้น (ตัวละครยืนชิดผนังอยู่แล้ว) · dyn = วงตัวละครอื่น */
 NP.los=function(ax,az,bx,bz,r,thr0,dyn){const N=this,L=Math.hypot(bx-ax,bz-az),rt=Math.min(r,RT),D=N.D;if(L<1e-6)return true;const ux=(bx-ax)/L,uz=(bz-az)/L;let t=0;
  /* เดินตามเส้นแบบ sphere tracing: ตาราง D (แม่นที่กลางช่อง · คลาดได้ ≤ ครึ่งทแยงช่อง) บอกว่าข้างหน้าว่างแน่ ๆ อีกเท่าไร → กระโดดข้าม · ใกล้ของ = ตรวจแม่นยำทุก .05 ม. */
- for(let g=0;g<4000;g++){const x=ax+ux*t,z=az+uz*t,th=(thr0!=null&&t<.3)?Math.min(thr0,r+.02):r+.02,k=N.cell(x,z);if(k<0)return false;let step=.05;const lb=D[k]-.0708;
+ for(let g=0;g<4000;g++){const x=ax+ux*t,z=az+uz*t,th=(thr0!=null&&t<.3)?Math.min(thr0,r+.02):r+.02,k=N.cell(x,z);if(k<0)return false;let step=.05;const lb=D[k]-N.cs*.708;
   if(lb>=th)step=Math.max(.05,lb-th);else if(N.sdNear(x,z,th+.05,null)<th)return false;
   if(N.tds(x,z)<rt)return false;if(dyn)for(const c of dyn)if((x-c[0])*(x-c[0])+(z-c[1])*(z-c[1])<c[2]*c[2])return false;
   if(t>=L)return true;t=Math.min(L,t+step);}return true;};
@@ -225,7 +231,7 @@ NP.astar=function(s,g,thr,maxExp){const N=this,nx=N.nx,nz=N.nz,D=N.D,R=scratch(N
 NP.plan=function(ax,az,x,z,r,dyn){const N=this,t0=performance.now(),thr=r+.03;
  const done=v=>{const ms=performance.now()-t0;N.pf.plans++;N.pf.planMs+=ms;N.pf.planMax=Math.max(N.pf.planMax,ms);N.pf.acc+=ms;return v;};
  if(!N.ready)return done({ok:false});
- const R=scratch(N.n),DY=R.DY;R.dgen++;if(dyn)dyn.forEach(c=>{const rc=Math.ceil(c[2]/CS)+1,ci=Math.floor((c[0]-N.x0)/CS),cj=Math.floor((c[1]-N.z0)/CS);for(let j=cj-rc;j<=cj+rc;j++)for(let i=ci-rc;i<=ci+rc;i++){if(i<0||j<0||i>=N.nx||j>=N.nz)continue;const dx=N.x0+(i+.5)*CS-c[0],dz=N.z0+(j+.5)*CS-c[1];if(dx*dx+dz*dz<c[2]*c[2])DY[j*N.nx+i]=R.dgen;}});
+ const R=scratch(N.n),DY=R.DY;R.dgen++;if(dyn)dyn.forEach(c=>{const rc=Math.ceil(c[2]/N.cs)+1,ci=Math.floor((c[0]-N.x0)/N.cs),cj=Math.floor((c[1]-N.z0)/N.cs);for(let j=cj-rc;j<=cj+rc;j++)for(let i=ci-rc;i<=ci+rc;i++){if(i<0||j<0||i>=N.nx||j>=N.nz)continue;const dx=N.x0+(i+.5)*N.cs-c[0],dz=N.z0+(j+.5)*N.cs-c[1];if(dx*dx+dz*dz<c[2]*c[2])DY[j*N.nx+i]=R.dgen;}});
  /* จุดเริ่ม: ช่องว่างใกล้ตัวที่สุด (เกาะ/component ดูจากตารางนิ่ง ไม่นับตัวละครอื่น) · ถ้าช่องนั้นมีตัวละครอื่นขวาง → ช่องว่างใกล้สุดในเกาะเดียวกัน */
  let s=N.cell(ax,az);if(s<0||N.D[s]<thr)s=N.nearest(ax,az,thr,-1,1.2,true);if(s<0)return done({ok:false});
  const cmp=N.C[s]>0&&thr<=RP+.03?N.C[s]:-1;if(DY[s]===R.dgen){s=N.nearest(ax,az,thr,cmp,1.5);if(s<0)return done({ok:false});}
@@ -277,6 +283,9 @@ NP.mutual=function(a){const N=this,p=a.o.position;let hit=false;
 NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if(a.anchored||a.off||!N.ready)return null;let ev=null,hx=0,hz=0;const x0=p.x,z0=p.z;
  if(a.path){let bud=a.speed*dt;
   if(a.turnFirst){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,ry=a.face==='x'?Math.atan2(-dz,dx):Math.atan2(dx,dz);let da=ry-o.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));bud*=Math.max(0,Math.cos(da));hx=dx;hz=dz;}
+  /* ANIM (3.1c): ผู้เล่นหันตัวก่อนออกเดินเมื่อเป้าอยู่เกิน ~90° (turnFirst:2 · ค่าเริ่มของ key 'player' เมื่อมี K.LIFE) — หมุนอยู่กับที่จนเหลือ < ~30° แล้วจึงก้าว · ไม่นับเป็นติด */
+  else if(a.turnFirst2||(a.turnFirst2==null&&a.key==='player'&&window.K&&K.LIFE&&K.LIFE.on)){if(a._tfP!==a.path){a._tf=0;a._tfP=a.path;}const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z;if(Math.hypot(dx,dz)>.3){let da=Math.atan2(dx,dz)-o.rotation.y;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));
+    if(a._tf?da>.5:da>1.6){a._tf=1;bud=0;a.stT=0;hx=dx;hz=dz;}else a._tf=0;}else a._tf=0;}
   let guard=0;while(a.path&&guard++<64){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,dd=Math.hypot(dx,dz),lastW=a.k>=a.path.length-1;
    if(dd<(lastW?.02:.06)){a.k++;if(a.k>=a.path.length){a.path=null;ev='arrive';}continue;}
    if(bud<=1e-6)break;hx=dx;hz=dz;const s=Math.min(bud,dd,SUB);N.sub(a,dx/dd*s,dz/dd*s);bud-=s;}
@@ -285,7 +294,7 @@ NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if
     if(a.stuck>=3){a.path=null;ev='stop';}else if(a.stuck>0&&a.goal){const dyn=N.agents.filter(b=>b!==a&&!b.off&&b.o.parent).map(b=>[b.o.position.x,b.o.position.z,b.r+a.r+.06]);const g=a.goal,k=a.stuck;
      N.go(a,g.tx,g.tz,true,dyn);a.stuck=k;if(!a.path){a.path=null;ev='stop';}}}}}
  else N.sub(a,0,0);
- if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.rotation.y+=dr*Math.min(1,dt*a.turn);}
+ if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.rotation.y+=dr*Math.min(1,dt*(a._tf&&a.path?Math.min(a.turn,7):a.turn));}
  a.moved=Math.abs(p.x-x0)+Math.abs(p.z-z0)>1e-6;if(a.moved){if(a.yf)p.y=a.yf(p.x,p.z);if(a.onMove)a.onMove(a);}
  const dt0=performance.now()-t0;N.pf.acc+=dt0;N.pf.upd+=dt0;return ev;};
 /* ขยับเอง (จอยสติ๊ก/ทดสอบ): เลื่อน (dx,dz) แบบ sub-step + ชน → ระยะที่ขยับได้จริง */
@@ -332,7 +341,7 @@ NP.outline=function(s,L,F){const N=this,P=ring(s),n=P.length;let cx=0,cz=0;P.for
  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ya=N.dbgY(a[0],a[1]),yb=N.dbgY(b[0],b[1]);L.push(a[0],ya,a[1],b[0],yb,b[1]);if(F)F.push(cx,cy,cz,a[0],ya,a[1],b[0],yb,b[1]);}};
 NP.dbgStatic=function(){const N=this;if(!N.dbg)return;const A=[],M=[],W=[],FA=[],FM=[];N.shapes.forEach(s=>N.outline(s,s.man?M:A,s.man?FM:FA));
  const nx=N.nx,nz=N.nz,Wm=N.W,x0=N.x0,z0=N.z0,y=(x,z)=>N.dbgY(x,z);
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(i+1<nx&&Wm[k]!==Wm[k+1]){const x=x0+(i+1)*CS,za=z0+j*CS,zb=za+CS;W.push(x,y(x,za),za,x,y(x,zb),zb);}if(j+1<nz&&Wm[k]!==Wm[k+nx]){const z=z0+(j+1)*CS,xa=x0+i*CS,xb=xa+CS;W.push(xa,y(xa,z),z,xb,y(xb,z),z);}}
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(i+1<nx&&Wm[k]!==Wm[k+1]){const x=x0+(i+1)*this.cs,za=z0+j*this.cs,zb=za+this.cs;W.push(x,y(x,za),za,x,y(x,zb),zb);}if(j+1<nz&&Wm[k]!==Wm[k+nx]){const z=z0+(j+1)*this.cs,xa=x0+i*this.cs,xb=xa+this.cs;W.push(xa,y(xa,z),z,xb,y(xb,z),z);}}
  setLines(N.dbg[0],A);setLines(N.dbg[1],M);setLines(N.dbg[2],W);setLines(N.dbg[5],FA);setLines(N.dbg[6],FM);};
 NP.dbgDyn=function(){const N=this;if(!N.dbg)return;const C=[],P=[],F=[];
  N.agents.forEach(a=>{if(!a.o.parent)return;const p=a.o.position;N.outline({k:0,x:p.x,z:p.z,r:a.r},C,F);if(a.path){let px=p.x,pz=p.z;for(let i=a.k;i<a.path.length;i++){const q=a.path[i];P.push(px,N.dbgY(px,pz)+.02,pz,q[0],N.dbgY(q[0],q[1])+.02,q[1]);px=q[0];pz=q[1];}}});

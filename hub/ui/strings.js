@@ -50,6 +50,8 @@ var D={
  'hud.yai':['ยายฝาก','Grandma’s errands'],
  'hud.quests':['ภารกิจ','Errands'],'hud.stamps':['สมุดสะสม','Stamps'],'hud.friends':['เพื่อน','Friends'],
  'hud.more':['เพิ่มเติม','More'],'pin.go':['ไปที่นี่','Go there'],
+ 'cam3.top':['มุมสูง','Top view'],'cam3.tps':['หลังไหล่','Shoulder'],'cam3.fps':['สายตา','Eye view'],'cam3.aria':['สลับมุมกล้อง','Switch camera view'],
+ 'cam3.hint':['ลากเพื่อเดิน · ลากซ้ายขวาเพื่อเลี้ยว','Drag to walk · drag left or right to turn'],'cam3.hintpc':['WASD หรือลูกศรเพื่อเดิน · Shift วิ่ง · ลากเมาส์เพื่อเดิน · C สลับมุมกล้อง','WASD or arrow keys to walk · Shift to run · drag the mouse to steer · C switches view'],'cam3.zoomhint':['เลื่อนล้อเมาส์ซูม · กด C แล้วใช้ WASD เดิน','Scroll to zoom · press C then WASD to walk'],
  'hud.up':['ภาพรวม','Overview'],'hud.bus':['ป้ายรถ','Bus stop'],
  'hud.wave':['ทักทาย','Wave'],'hud.bag':['กระติบ','Basket'],'hud.map':['แผนที่','Map'],'hud.dress':['แต่งตัว','Dress up'],'hud.settings':['ตั้งค่า','Settings'],
  'hud.qdone':['<b>ยายฝาก</b> · {t} เสร็จแล้ว','<b>Errand done</b> · {t}'],
@@ -154,7 +156,7 @@ var LIT=[
  ['ปัดหมุนชุมทาง · แตะธงย่านเพื่อลงไปเดิน','Swipe to turn the junction · tap a flag to walk down'],
  ['ถึงชุมทางสี่ภาคแล้ว','You have reached Four Regions Junction'],['ยายรออยู่ที่บ้านในหมู่บ้านอีสาน','Grandma is waiting at her house in the Isan village'],
  ['(วันละ 1–2 ช่วง)','(1–2 times a day)'],['ทุกคนหลบใต้ชายคา','Everyone shelters under the eaves'],['อีก ','in '],['นาที','min'],[' คนรอ',' waiting'],
- ['แตะพื้นเพื่อเดิน · ลากเพื่อหันกล้อง','Tap the ground to walk · drag to turn the camera'],
+ ['เลื่อนล้อเมาส์ซูม · กด C แล้วใช้ WASD เดิน','Scroll to zoom · press C then WASD to walk'],['แตะพื้นเพื่อเดิน · ลากเพื่อหันกล้อง','Tap the ground to walk · drag to turn the camera'],
  ['ชวนดีดลูกแก้ว','Invite to marbles'],['ดูแผนที่ผ้า','See the cloth map'],['คุยกับยาย','Talk to Grandma'],
  ['ตรงนั้นเดินไปไม่ได้','You can’t walk there'],['ลงไปเดินก่อน แล้วโบกมือทักเพื่อนได้','Walk down first, then you can wave to friends'],
  ['“ยายกลับไปรอที่บ้านในหมู่บ้านอีสานเด้อ ขึ้นรถไฟที่ช่องตั๋วเลย”','“I’ll wait at home in the Isan village. Take the train at the ticket window.”'],
@@ -185,19 +187,25 @@ var lang=null;
 G.lang=function(){if(lang)return lang;var h=G.S&&G.S.hub?G.S.hub():{};lang=h.lang=='en'?'en':'th';return lang;};
 G.setLang=function(l){l=l=='en'?'en':'th';if(l===lang&&G.S.hub().lang===l)return;lang=l;G.S.patchHub(function(h){h.lang=l;});document.documentElement.lang=l;
  try{document.dispatchEvent(new CustomEvent('h1-lang',{detail:l}));}catch(e){}};
+/* DESK2: คอม (เมาส์ละเอียด + hover) = ข้อความ "แตะ/ปัด" เป็น "คลิก/ลาก" (Click/Drag) · มือถือ/แท็บเล็ต (pointer:coarse) ไม่เปลี่ยนเลย · ตัดสินที่อุปกรณ์ ไม่ใช่ความกว้างจอ */
+var PCQ=window.matchMedia?window.matchMedia('(pointer: fine)'):null,PCA=window.matchMedia?window.matchMedia('(any-pointer: coarse)'):null;
+G.PC=function(){return !!(PCQ&&PCQ.matches&&!(PCA&&PCA.matches)&&!(navigator.maxTouchPoints>0)&&!('ontouchstart' in window));};   /* L8: เงื่อนไขเดียวกับ desk.html ของเกมดีด (D1) */
+function pc(s){if(!G.PC())return s;if(G.lang()=='en')return s.replace(/\bTap\b/g,'Click').replace(/\btap\b/g,'click').replace(/\bSwipe\b/g,'Drag').replace(/\bswipe\b/g,'drag');
+ return s.replace(/แตะ/g,'คลิก').replace(/ปัด(?=หน้าจอ)/g,'ลากเมาส์บน').replace(/ปัด/g,'ลาก');}
 G.T=function(k,p){var d=D[k];if(!d){if(window.console)console.warn('T: ไม่มีคีย์',k);return k;}var s=d[G.lang()=='en'&&d[1]!=null?1:0];
- return p?s.replace(/\{(\w+)\}/g,function(m,n){return p[n]==null?m:p[n];}):s;};
-G.tr=function(s){if(s==null||typeof s!='string'||G.lang()!='en'||!/[฀-๿]/.test(s))return s;
- for(var i=0;i<LIT.length;i++){if(s.indexOf(LIT[i][0])>=0)s=s.split(LIT[i][0]).join(LIT[i][1]);}return s;};
+ return pc(p?s.replace(/\{(\w+)\}/g,function(m,n){return p[n]==null?m:p[n];}):s);};
+G.tr=function(s){if(s==null||typeof s!='string'||!/[฀-๿]/.test(s))return s;if(G.lang()!='en')return pc(s);
+ for(var i=0;i<LIT.length;i++){if(s.indexOf(LIT[i][0])>=0)s=s.split(LIT[i][0]).join(LIT[i][1]);}return pc(s);};
 G.STR={D:D,LIT:LIT};
 /* หน้าโหลดทั้งหน้า (ตรวจ H1 ข6): หัวตอน ชื่อเกม ป้ายสาย คำแนะนำยาย ท้ายหน้า — แปลเฉพาะ text node (คงแท็ก/#ava ที่สคริปต์ใน index.html เติมทีหลัง) */
 var LD_EN=[['.logo .t1','ตอนที่ 1 · กลับบ้านยาย','Episode 1 · Back to Grandma’s'],['.board h1','ปิดเทอม|ที่บ้านยาย','School Break|at Grandma’s'],['.logo .t2','รถไฟสายสี่ภาค','The Four Regions Line'],
  ['.tip b','ยายฝากบอก','Grandma says'],['.tip','ปัดหน้าจอเพื่อหมุนชุมทาง แตะธงผ้าของแต่ละย่านเพื่อลงไปเดินเล่น','swipe to turn the junction, tap a quarter’s cloth flag to walk around'],
  ['.foot','รุ่นทดลอง H1 · เหมาะกับผู้เล่นอายุ 13 ปีขึ้นไป','Preview H1 · for players aged 13 and over']];
-G.trLoading=function(){var L=document.getElementById&&document.getElementById('loading');if(!L||G.lang()!='en')return 0;var n=0;
+G.trLoading=function(){var L=document.getElementById&&document.getElementById('loading');if(!L)return 0;var n=0;
+ if(G.lang()!='en'){if(G.PC()){var tp=L.querySelector('.tip');if(tp)for(var c=tp.firstChild;c;c=c.nextSibling)if(c.nodeType===3&&/แตะ|ปัด/.test(c.nodeValue)){c.nodeValue=pc(c.nodeValue);n++;}}return n;}
  LD_EN.forEach(function(r){var el=L.querySelector(r[0]);if(!el)return;var th=r[1].split('|'),en=r[2].split('|'),k=0;
   for(var c=el.firstChild;c;c=c.nextSibling){if(c.nodeType!==3)continue;var t=c.nodeValue,tt=t.trim();if(!tt)continue;
-   var i=th.indexOf(tt.replace(/^·\s*/,''));if(i<0)continue;c.nodeValue=t.replace(th[i],en[i]);n++;k++;}});
+   var i=th.indexOf(tt.replace(/^·\s*/,''));if(i<0)continue;c.nodeValue=pc(t.replace(th[i],en[i]));n++;k++;}});
  document.title=G.lang()=='en'?'School Break at Grandma’s':document.title;return n;};
 /* หน้าโหลด (index.html/app.js ของ P1 ตั้งข้อความไทย) → ดักแล้วแปลตามภาษาที่เก็บไว้ ไม่ต้องแก้ไฟล์ของ P1 */
 try{G.trLoading();}catch(e){}
