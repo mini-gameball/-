@@ -291,3 +291,18 @@
  .pin{font-size:calc(12px*var(--ui-scale,1))}.pin .sub{font-size:calc(10px*var(--ui-scale,1))}
  .rb,.tkw,.chip,.pin.tap,.tapx{cursor:pointer}
 }}   /* L3: เบราว์เซอร์ไม่รองรับ zoom = ไม่เปลี่ยนอะไรเลย */
+
+/* §23 เดินแล้วจอสะอาด — #app.cw = ซ่อน HUD/หมุด/ป้ายยาย/คำแนะนำ (คงเฉพาะ .hcam) · ซ่อนเฟด .25 วิ · โผล่เฟด .35 วิ · ซ่อน = กดไม่ได้ทันที (pointer-events none) · reduced-motion (.cw-rm) = ทันที */
+#pins{transition:opacity .35s}
+#hud>*:not(.hcam):not(#dockWrap){transition:opacity .35s}
+#leaders{transition:opacity .35s}
+#app.cw #pins,#app.cw #hud>*:not(.hcam){opacity:0!important;visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+#app.cw #hud>#dockWrap{transition:transform .35s ease,opacity .25s,visibility 0s linear .25s}
+#app.cw #leaders{opacity:0;transition:opacity .25s}
+#app.cw #pins,#app.cw #pins *,#app.cw #hud>*:not(.hcam),#app.cw #hud>*:not(.hcam) *{pointer-events:none!important}
+#app.cw-rm #pins,#app.cw-rm #hud>*,#app.cw-rm #leaders{transition:none!important}
+/* §23 M1: ปุ่มใน #screen (ทุ่ง/สวน: .hback .h2cview .h2cside) ซ่อนด้วย */
+:where(#screen>.obs){transition:opacity .35s}
+#app.cw #screen>.obs{opacity:0!important;visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+#app.cw #screen>.obs,#app.cw #screen>.obs *{pointer-events:none!important}
+#app.cw-rm #screen>.obs{transition:none!important}

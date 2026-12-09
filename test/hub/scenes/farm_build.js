@@ -24,6 +24,33 @@ FB.LIGHT={
  day:{exp:1.04,fog:0xd4e6ee,fogD:.0046,top:0x2c7fd8,hor:0xd2e8f2,sun:[-.52,.78,.42],sunCol:0xfff0d4,sunGlow:0xffe8bc,sunI:2.9,hemi:.44,hemiTop:0xcfe0f6,hemiBot:0x8a7a52},
  eve:{exp:1.1,fog:0xe6cfb6,fogD:.0052,top:0x3f74c4,hor:0xffd2a4,sun:[-.7,.42,.38],sunCol:0xffbe84,sunGlow:0xffb878,sunI:2.6,hemi:.4,hemiTop:0xb0bce0,hemiBot:0x7a5644},
  night:{exp:1.18,fog:0x23284a,fogD:.0052,top:0x0b1736,hor:0x3a3a62,sun:[-.35,.72,.4],sunCol:0xaebcdc,sunGlow:0x9aa8d0,sunI:.75,hemi:.5,hemiTop:0x2b3454,hemiBot:0x241a12,night:true}};
+/* ---------- FARM35 ไม้เก่า/ใหม่ (BOARD 3.5) — วัสดุเดียวกับ atlas เดิม + โค้ดใน shader (ไม่เพิ่ม texture · ไม่เพิ่มสามเหลี่ยม) ----------
+   อายุไม้ (uniform ต่อชิ้น/กลุ่ม): 1 = เก่า (ซีดเทาเงิน · หมอง · ร่องลายลึก · รอยแตก · ตะไคร่โคนเสา/ผิวหงาย) · .5 = ตามภาพต้นฉบับ · 0 = ใหม่ (สีสดอุ่น · ลายไม้คม · ผิวเนียนขึ้น)
+   แยกเฉพาะพิกเซล "เนื้อไม้" จากสีของ atlas เอง (โทนอุ่น ไม่เขียว ไม่ขาว/ดำจัด) → หลังคาสังกะสี/ผ้า/ใบไม้ไม่เปลี่ยน · ลายร่อง = high-pass ของ atlas (ตัวอย่าง mip เบลอ) · แตก/ตะไคร่ = noise ตามพิกัดโลก
+   โปรแกรม shader เพิ่ม 2 ตัว: ของรวม (K.bake · สีจุดยอด) + instanced — ทุกชิ้นใช้โค้ดเดียวกัน (customProgramCacheKey เดียว) ต่างกันแค่ uniform */
+FB.WOOD={field_hut:'hut',weir:'weir',field_gate:'weir',can_poles:'poles',compost_pit:'compost',garden_gate:'fence',fence_bamboo:'fence',fence_post:'fence',oxcart:'cart',coop:'coop',krae:'krae','krae|road':'kraeRoad',lock_sign:'lock',granary:'granary',granary_big:'tool',scarecrow:'tool',bamboo_trough:'tool'};
+FB.WOOD_PI={bed_frame:'bed',plot_corner:'plot'};   /* ทีละชิ้นตามแปลง: ล็อก (ยังไม่ซ่อม) = เก่า · ปลดล็อกแล้ว = ใหม่ */
+FB.WOOD0={hut:.85,weir:.85,poles:.85,compost:.85,fence:.85,cart:.7,coop:.8,krae:.7,kraeRoad:.75,lock:.92,granary:1,tool:0};
+const WVS='vec4 wWP=vec4(transformed,1.);vec3 wWN=objectNormal;\n#ifdef USE_INSTANCING\nwWP=instanceMatrix*wWP;wWN=mat3(instanceMatrix)*wWN;\n#endif\nwWP=modelMatrix*wWP;vWoodP=wWP.xyz;vWoodN=normalize(mat3(modelMatrix)*wWN);\n';
+const WNZ='uniform float uWAge;varying vec3 vWoodP;varying vec3 vWoodN;float wWear=0.,wNew=0.;\nfloat wH(vec3 p){p=fract(p*.3183099+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\n'+
+ 'float wN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(wH(i),wH(i+vec3(1,0,0)),f.x),mix(wH(i+vec3(0,1,0)),wH(i+vec3(1,1,0)),f.x),f.y),mix(mix(wH(i+vec3(0,0,1)),wH(i+vec3(1,0,1)),f.x),mix(wH(i+vec3(0,1,1)),wH(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
+const WFS=['{vec3 c=diffuseColor.rgb;const vec3 LW=vec3(.299,.587,.114);float mx=max(c.r,max(c.g,c.b)),Lc=dot(c,LW);',
+ 'float wm=smoothstep(.36,.5,(c.r-c.b)/max(mx,.02))*(1.-smoothstep(.0,.1,c.g-c.r))*smoothstep(.16,.3,c.g/max(c.r,.01))*smoothstep(.012,.04,mx)*(1.-smoothstep(.7,.92,mx));',   /* เนื้อไม้: อุ่นพอ (ผ้าครีม/ขาวนวลไม่เข้า) ไม่เขียว ไม่แดงจัด (ผ้า/หมอน) ไม่ขาว/ดำจัด */
+ 'float hp=0.;\n#ifdef USE_MAP\nvec3 cb=texture2D(map,vMapUv,3.).rgb;\n#ifdef USE_COLOR\ncb*=vColor.rgb;\n#endif\nhp=Lc-dot(cb*diffuse,LW);\n#endif\n',
+ 'float od=smoothstep(.3,1.,uWAge)*wm,nw=(1.-smoothstep(.0,.6,uWAge))*wm;',
+ 'if(od>.001){vec3 o=mix(c,vec3(Lc)*vec3(1.03,1.,.92)+.004,.7)*.8;',   /* ซีด + หมอง */
+ 'o*=1.-smoothstep(.0,.04,-hp)*.7;',                                       /* ร่องลายไม้ลึก (ตามลายเดิมของ atlas) */
+ 'vec3 q=vWoodP*vec3(2.6,.85,2.6);float n1=wN(q*2.4),cr=(1.-smoothstep(.0,.055,abs(n1-.5)))*smoothstep(.38,.62,wN(q*.6+7.3));o*=1.-cr*.75;',   /* รอยแตกเป็นเส้น เป็นหย่อม */
+ 'float mn=wN(vWoodP*2.6+3.1)*.65+wN(vWoodP*7.3+1.7)*.35,ms=smoothstep(.38,.66,mn)*clamp((1.-smoothstep(.1,1.1,vWoodP.y))*.9+smoothstep(.35,.9,vWoodN.y)*.6+smoothstep(.0,.05,-hp)*.3,0.,1.);',
+ 'o=mix(o,vec3(.07,.12,.03)*(.7+.7*mn),ms*.88);c=mix(c,o,od);}',        /* ตะไคร่ */
+ 'if(nw>.001){vec3 n=c+hp*2.4;float ln=dot(n,LW);n=max(mix(vec3(ln),n,1.08)*vec3(1.03,1.,.95),0.);c=mix(c,n,nw);}',   /* ใหม่: สด อุ่น ลายคม */
+ 'diffuseColor.rgb=c;wWear=od;wNew=nw;}'].join('\n');
+const WOBC=function(sh){sh.uniforms.uWAge=this.userData.wU;
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWoodP;varying vec3 vWoodN;').replace('#include <project_vertex>',WVS+'#include <project_vertex>');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+WNZ).replace('#include <color_fragment>','#include <color_fragment>\n'+WFS)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,1.,wWear),.6,wNew);');};
+const WKEY=()=>'farm35wood';
+FB.woodify=(m,U)=>{if(!m||!m.isMeshStandardMaterial||m.emissiveMap||!m.map)return false;m.onBeforeCompile=WOBC;m.customProgramCacheKey=WKEY;m.userData.wU=U;m.needsUpdate=true;return true;};
 /* ---------- ผัง (คงที่ — H2-C/H2-U อ้างได้ก่อน build) ---------- */
 /* MAP3 (8 ธ.ค. 2026 · engine/map3.js): ระยะจุดต่อจุด 3 เท่า — 3 กลุ่ม: ลานบ้านยาย (อยู่ที่เดิม · จุดอ้าง O = -1,1.5) · ทุ่งนา (ทุกอย่างอิง X0,ZC → เลื่อน DF) · สวนผัก+แผงรับซื้อ (เลื่อน GX,GZ)
    d = 2*(จุดเกิดของมุมมอง - O): ทุ่ง (6.4,-7.4) → DF = (14.8,-17.8) · สวน (.3,9.25) → GD = (2.6,15.5) · ระหว่างกลุ่ม = ทุ่งหญ้า + ทางลูกรัง FB.PATHS */
@@ -208,6 +235,30 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  const s=st.scene,GR=new T.Group(),D=new T.Group(),CL=K.CELL2,P3=K.P3;GR.name='farm';s.add(GR);D.name='detail';D.userData.lodHide=2;s.add(D);K.root=GR;
  const EX=[[-3.4,-2.9,3.1],[-4.4,-.9,1.4],[4.3,-1.4,1.2]];
  const F=st.farm=FB.F={st,tm,night,plots:FB.PLOTS.map(p=>Object.assign({},p)),beds:FB.BEDS.map(p=>Object.assign({},p)),cams:FB.CAMS,hf,pins:{},state:{rice:[],veg:[],tools:{},home:{},ghost:null}};
+ /* FARM35 ไม้เก่า/ใหม่: uniform อายุต่อกลุ่ม (คงอยู่ข้ามการสลับ LOD/สร้างกลุ่มเครื่องมือใหม่) · F.wood({คีย์:อายุ 0..1}) · ซ่อมเสร็จ (อายุลด ≥ .3 ระหว่างเล่น) = ค่อยๆ ใหม่ 1.4 วิ + ประกาย/ฝุ่น
+    ตั้งเองในไฟล์นี้: bed/plot (ทีละแปลงตามล็อก) · fence (สัดส่วนแปลงผักที่ยังล็อก) · hut (สัดส่วนนาที่ยังล็อก) · weir/poles/compost (มีเครื่องมือ gate/scare/compost) · granary เก่า/tool ใหม่
+    ให้ฉาก (farm.js) ตั้ง: coop krae cart (ตามเลเวลอาชีพ) */
+ const WU={};Object.keys(FB.WOOD0).forEach(k=>{WU[k]={value:FB.WOOD0[k]};});WU.old1={value:1};WU.new0={value:0};WU.bedT={value:0};WU.plotT={value:0};const WA={},WPI={};
+ const wpos=k=>{const P=F.pins;return ({hut:P.hut,weir:P.weir,poles:P.scare,compost:P.compost,fence:P.gate,cart:P.cart,coop:[-6.3,1.2,3.4],krae:[5.6,.8,.4]})[k];};
+ /* ผลตรวจ H1/M1 (§20): ข้อมูลชุดแรกหลังเข้าฉาก/ข้อมูลมาช้า = ตั้งทันทีในที่ (F.woodQuiet(1) ระหว่างนั้น) · ค่อยๆ ใหม่ + ประกาย เฉพาะซ่อม/ซื้อ/เลเวลอัปจริงระหว่างอยู่ในฉาก */
+ let WQ=0;F.woodQuiet=v=>{WQ=v?1:0;};
+ F.wood=(o,anim)=>{Object.keys(o||{}).forEach(k=>{const U=WU[k],v=Math.max(0,Math.min(1,+o[k]));if(!U||!isFinite(v)||WPI[k]||/T$/.test(k)||k=='old1'||k=='new0')return;
+   if(anim!==false&&!WQ&&F._live&&U.value-v>.3&&!WA[k]){WA[k]={a:U.value,b:v,t0:K.U.uTime.value};const P=wpos(k);if(P&&F.fx&&F.fx._unlock)F.fx._unlock(P[0],P[1],P[2]);}else if(WQ||!WA[k]||Math.abs(WA[k].b-v)>.01){delete WA[k];U.value=v;}});};
+ F.woodState=()=>{const o={};Object.keys(WU).forEach(k=>{if(k!='old1'&&k!='new0'&&!/T$/.test(k))o[k]=+WU[k].value.toFixed(3);});Object.keys(WPI).forEach(k=>{o[k]=WPI[k].old.slice();});return o;};
+ st.ticks.push(t=>{for(const k in WA){const w=WA[k],u=Math.min(1,Math.max(0,(t-w.t0)/1.4)),e=u*u*(3-2*u);WU[k].value=w.a+(w.b-w.a)*e;if(u>=1){delete WA[k];if(w.done)w.done();}}});
+ /* ทีละแปลง: 3 ชุด instanced ของรุ่นเดียวกัน — เก่า / ใหม่ / กำลังซ่อม (uniform <คีย์>T เฟด 1→0 1.4 วิ ตอนปลดล็อกระหว่างเล่น) · ชุดหนึ่งวาดเฉพาะชิ้นของตัวเอง (count · ว่าง = ซ่อน)
+    → สามเหลี่ยมเท่าเดิม · draw +1 ต่อชนิด (+1 เฉพาะช่วงเฟด) */
+ const wpiSet=k=>{const R=WPI[k];if(!R||!R.ims)return;const tr=R.tr||[];R.ims.forEach((L,j)=>L.forEach(im=>{let n=0;R.old.forEach((o,i)=>{const t=tr.indexOf(i)>=0;if(j==2?t:!t&&!!o===(j==0))im.setMatrixAt(n++,R.m0[i]);});im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;}));};
+ const wpiAge=(k,old)=>{const R=WPI[k]||(WPI[k]={old:[],tr:[],m0:[],ims:null});const fix=old.map((o,i)=>!!R.old[i]&&!o&&i<R.old.length).map((v,i)=>v?i:-1).filter(i=>i>=0),ch=old.some((o,i)=>!!o!==!!R.old[i]);R.old=old.map(o=>!!o);
+  if(ch&&fix.length&&R.ims&&R.ims[2]&&F._live&&!WQ){R.tr=fix;WU[k+'T'].value=1;WA[k+'T']={a:1,b:0,t0:K.U.uTime.value,done:()=>{R.tr=[];wpiSet(k);}};}else if(ch){R.tr=[];delete WA[k+'T'];}if(ch||!R.ims)wpiSet(k);};
+ const woodLocks=()=>{const rl=F.plots.map((p,i)=>!!(F.state.rice[i]&&F.state.rice[i].lock)),vl=F.beds.map((p,i)=>!!(F.state.veg[i]&&F.state.veg[i].lock));wpiAge('plot',rl);wpiAge('bed',vl);
+  const nb=vl.filter(x=>x).length,np=rl.filter(x=>x).length;F.wood({fence:nb?.5+.5*Math.min(4,nb)/4:0,hut:np?.5+.5*Math.min(3,np)/3:0});};
+ const woodTools=()=>{const t=F.state.tools;F.wood({weir:t.gate?0:1,poles:t.scare?0:1,compost:t.compost?0:1});};
+ /* กลุ่มของรวมแยกตามคีย์ (ลูกของ par · keep = ไม่ถูก K.bake ของ par รวมไป) → K.bake ต่อคีย์ + ใส่ shader ไม้ */
+ const wGrp=(G,par,n)=>{const k=FB.WOOD[n];if(!k||!WU[k])return null;if(!G[k]){const x=new T.Group();x.name='h2wood:'+k;x.userData.keep=1;par.add(x);G[k]=x;}return G[k];};
+ const wBake=G=>Object.keys(G).forEach(k=>{const x=G[k];x.userData.keep=0;K.bake(x).forEach(me=>{if(!me.geometry.attributes.windW)FB.woodify(me.material,WU[k]);});});
+ const wMats=new Map(),wInst=(ims,k)=>{if(!ims||!WU[k])return;ims.forEach(im=>{const m0=im.material;if(!m0||!m0.isMeshStandardMaterial||m0.emissiveMap||!m0.map)return;const key=m0.uuid+k;let m=wMats.get(key);
+   if(!m){m=m0.clone();FB.woodify(m,WU[k]);wMats.set(key,m);}im.material=m;});};
  F.plots.forEach(p=>{p.c=[p.x,.06,p.z];p.pin=[p.x,1.25,p.z];});F.beds.forEach(p=>{p.c=[p.x,.14,p.z];p.pin=[p.x,1.0,p.z];});
  /* ---- พื้นดิน ---- */
  const gm=(x,z)=>K.ss(.42,.64,K.fbm(x*.25+3,z*.25+7));
@@ -345,7 +396,8 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  [[-6.4,-7.4,.5,1],[X0-5.4,-7.0,.42,2],[-8.9,2.2,.6,3],[7.9,-2.9,.5,5],[9.6+GX,7.6+GZ,.6,7],[-7.6,-18.4,.7,9],[4.5,11.5,.5,4],[-5,19,.45,8],[11.5,-9,.6,6],[8,-17.5,.5,10],[13,14.5,.4,11],[-9,10.5,.55,12]].forEach(q=>ins('nat',q[3]%3==0?'rock_c':'rock_a',q[0],hf(q[0],q[1])-.03,q[1],q[3]*1.7,q[3]%3==0?q[2]/.75:q[2]/.5));
  /* MAP3 จุดพักข้างทาง (เจ้าของ 19:16 ไม่ให้โล่ง): แคร่ + โอ่ง + ตะกร้า + กล้วย/กองฟาง · LIFE = จุดผีเสื้อ/ใบไม้ร่วง (K.MAP3.life) */
  const LIFE=[];{const lo=P3.lv()>=2;[[-4.2,10.2,.6,0],[8.6,2.4,-1.2,1],[12.4,-14.6,2.4,0],[3.4,17.2,-.4,1],[15.2,-2.2,1.9,0],[-6.2,19.4,.9,1]].forEach((q,i)=>{if((lo&&i%2)||pathD(q[0],q[1])<2.6||!FB.walk(q[0],q[1]))return;const x=q[0],z=q[1],c=Math.cos(q[2]),s=Math.sin(q[2]),at=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
-   ins('prop2','krae',x,0,z,q[2],1);let p=at(1.5,.3);ins('prop','jar',p[0],0,p[1],i,1.2);p=at(-1.4,.6);ins('prop',i%2?'basket_fruit':'basket',p[0],0,p[1],i*2,1.25,1);p=at(-.4,-1.9);
+   (IN['prop2|krae|road']=IN['prop2|krae|road']||[]).push([x,0,z,q[2],1]);let p=at(1.5,.3);   /* FARM35: แคร่จุดพักข้างทาง = คีย์ไม้แยก (ไม่ซ่อมตามเลเวล) */
+   ins('prop','jar',p[0],0,p[1],i,1.2);p=at(-1.4,.6);ins('prop',i%2?'basket_fruit':'basket',p[0],0,p[1],i*2,1.25,1);p=at(-.4,-1.9);
    if(q[3]==0){ins('prop2','banana',p[0],0,p[1],i*1.7,1.05);LIFE.push([p[0],0,p[1],'leaf']);}else{ins('prop2','haystack',p[0],0,p[1],i,.8);p=at(1.2,1.7);ins('prop','kratip',p[0],0,p[1],i,1.2,1);}
    p=at(-1.8,-.8);ins('prop2',i%2?'bush_chaba':'bush_khem',p[0],hf(p[0],p[1])-.02,p[1],i*3,.7,1);LIFE.push([p[0],.35,p[1],'fly']);});
   [[-1.5,12],[2,19.5],[4,-9.5],[11,-17],[16,-21.5],[X0-5.2,ZC+6.6],[GX-2.2,GZ+8.2]].forEach(q=>{if(FB.walk(q[0],q[1]))LIFE.push([q[0],.3,q[1],'fly']);});}
@@ -402,13 +454,13 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  let toolG=null,decoG=null,ghostG=null,lockIM=null;
  /* ป้ายล็อก: ปลดล็อก = กุญแจ/ป้ายเด้งขึ้น (ย่อ-ยืด) แล้วล้มหงายหายไป + ประกาย + ฝุ่น */
  const lPrev={},lAn={},lT=new T.Matrix4(),lR=new T.Matrix4(),lV=new T.Vector3();
- const setLocks=()=>{for(let i=0;i<10;i++){const S=i<4?F.state.rice[i]:F.state.veg[i-4],lk=!!(S&&S.lock);if(lPrev[i]===true&&!lk&&F._live&&lockIM){lAn[i]=K.U.uTime.value;const e=lockIM[0].userData.m0[i].elements;F.fx._unlock(e[12],e[13]+1.0,e[14]);}lPrev[i]=lk;}
+ const setLocks=()=>{woodLocks();for(let i=0;i<10;i++){const S=i<4?F.state.rice[i]:F.state.veg[i-4],lk=!!(S&&S.lock);if(lPrev[i]===true&&!lk&&F._live&&lockIM){lAn[i]=K.U.uTime.value;const e=lockIM[0].userData.m0[i].elements;F.fx._unlock(e[12],e[13]+1.0,e[14]);}lPrev[i]=lk;}
   if(!lockIM)return;lockIM.forEach(im=>{for(let i=0;i<10;i++){if(lAn[i]!=null)continue;im.setMatrixAt(i,lPrev[i]?im.userData.m0[i]:Z4);}im.instanceMatrix.needsUpdate=true;});};
  st.ticks.push(t=>{let any=false;for(const k in lAn){any=true;const i=+k,u=Math.min(1,(t-lAn[k])/1.0);let hop=0,sy=1,sx=1,ang=0,sc=1;
    if(u<.12){sy=1-.3*(u/.12);sx=1+.18*(u/.12);}else if(u<.42){const v=(u-.12)/.3;hop=.42*Math.sin(v*3.14159);sy=1+.25*Math.sin(v*3.14159);sx=1-.1*Math.sin(v*3.14159);}else{const v=(u-.42)/.58;ang=-1.5*v*v;sc=1-smoothstep01((v-.75)/.25);}
    if(lockIM)lockIM.forEach(im=>{lT.copy(im.userData.m0[i]);lT.multiply(lR.makeTranslation(0,hop,0)).multiply(lR.makeRotationX(ang)).scale(lV.set(sx*sc,sy*sc,sx*sc));im.setMatrixAt(i,u>=1?Z4:lT);im.instanceMatrix.needsUpdate=true;});if(u>=1)delete lAn[k];}});
  const smoothstep01=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
- const rebTools=()=>{dropAll(toolG);toolG=null;const pk=PKc&&PKc[S_FARM];if(!pk||!st.scene)return;toolG=new T.Group();toolG.name='h2tools';s.add(toolG);Object.keys(TOOLS).forEach(k=>{if(F.state.tools[k])TOOLS[k].forEach(q=>P3.put(toolG,pk,q[0],q[1],q[2],q[3],q[4],q[5],{night}));});if(!F.state.tools.basket)P3.put(toolG,pk,'granary',X0+4.5,0,FZ0-3.5,-.35,1,{night});K.bake(toolG);K.r.shadowMap.needsUpdate=true;};
+ const rebTools=()=>{dropAll(toolG);toolG=null;const pk=PKc&&PKc[S_FARM];if(!pk||!st.scene)return;toolG=new T.Group();toolG.name='h2tools';s.add(toolG);const WG={};Object.keys(TOOLS).forEach(k=>{if(F.state.tools[k])TOOLS[k].forEach(q=>P3.put(wGrp(WG,toolG,q[0])||toolG,pk,q[0],q[1],q[2],q[3],q[4],q[5],{night}));});if(!F.state.tools.basket)P3.put(wGrp(WG,toolG,'granary')||toolG,pk,'granary',X0+4.5,0,FZ0-3.5,-.35,1,{night});K.bake(toolG);wBake(WG);woodTools();K.r.shadowMap.needsUpdate=true;};
  const rebDeco=()=>{dropAll(decoG);decoG=null;dropAll(ghostG);ghostG=null;if(F._lampL){F._lampL.forEach(l=>s.remove(l));F._lampL=null;}const pk=PKc&&PKc[S_DECO];if(!pk||!st.scene)return;decoG=new T.Group();decoG.name='h2deco';s.add(decoG);const lamps=[];
   /* ของใต้ถุน: วัสดุเรืองอ่อน (เหมือนแสงสะท้อนจากลานที่ bake ไว้) ให้อ่านรูปทรงออกในเงาเรือน */
   if(!F._uMat||F._uMat.map!==pk.map){F._uMat=P3.mat(pk,false,night).clone();F._uMat.emissive=new T.Color(1,.93,.8);F._uMat.emissiveMap=pk.map;F._uMat.emissiveIntensity=night?.2:.42;}
@@ -423,13 +475,13 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  F.deco={slots:FB.SLOTS,items:FB.DECO,def:id=>DEF[id]||null,fits:(id,sl)=>{const d=FB.DECO[id],q=slotOf(sl);return !!(d&&q&&d[0].split(' ').indexOf(q.zone)>=0&&d[1]<=q.sz&&!(q.low&&d[3]));},
   set(home){F.state.home=Object.assign({},home||{});rebDeco();},ghost(id,sl){F.state.ghost=id&&sl?[id,sl]:null;rebDeco();}};
  const place=(PK,mode)=>{const g=new T.Group();g.name='h2p';s.add(g);const sg=new T.Group();sg.name='h2ps';g.add(sg);
-  ST.forEach(q=>P3.put(sg,PK[q[0]],q[1],q[2],q[3],q[4],q[5],q[6],{night}));if(PK[S_FARM])HS.forEach(q=>P3.put(sg,PK[S_FARM],q[0],q[1],q[2],q[3],q[4],q[5],{night}));K.bake(sg);
+  wMats.clear();const WG={};ST.forEach(q=>P3.put(wGrp(WG,g,q[1])||sg,PK[q[0]],q[1],q[2],q[3],q[4],q[5],q[6],{night}));if(PK[S_FARM])HS.forEach(q=>P3.put(wGrp(WG,g,q[0])||sg,PK[S_FARM],q[0],q[1],q[2],q[3],q[4],q[5],{night}));K.bake(sg);wBake(WG);
   const dg=new T.Group();dg.name='h2pd';dg.userData.lodHide=2;dg.visible=P3.lv()<2;g.add(dg);
-  const I2=(Lq,par)=>Object.keys(Lq).forEach(k=>{const a=k.split('|'),far=a[0]=='far';P3.inst(par,PK[a[0]],a[1],far&&mode=='lo'?Lq[k].filter((q,i)=>i%2==0):Lq[k],{night,far:far?2.4:0,noShadow:far});});I2(IN,g);I2(IND,dg);
-  if(PK[S_FARM]){Object.keys(HI).forEach(n=>P3.inst(g,PK[S_FARM],n,HI[n],{night}));Object.keys(HID).forEach(n=>P3.inst(dg,PK[S_FARM],n,HID[n],{night}));}
+  const I2=(Lq,par)=>Object.keys(Lq).forEach(k=>{const a=k.split('|'),far=a[0]=='far',wk=FB.WOOD[a.slice(1).join('|')],ims=P3.inst(par,PK[a[0]],a[1],far&&mode=='lo'?Lq[k].filter((q,i)=>i%2==0):Lq[k],{night,far:far?2.4:0,noShadow:far});if(!far&&wk)wInst(ims,wk);});I2(IN,g);I2(IND,dg);
+  if(PK[S_FARM]){Object.keys(HI).forEach(n=>{const k=FB.WOOD_PI[n];if(!k){P3.inst(g,PK[S_FARM],n,HI[n],{night});return;}const R=WPI[k]||(WPI[k]={old:HI[n].map(()=>true),tr:[],m0:[],ims:null}),A=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[],B=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[],C=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[];wInst(A,'old1');wInst(B,'new0');wInst(C,k+'T');R.m0=[];if(A[0])for(let i=0;i<HI[n].length;i++){const m4=new T.Matrix4();A[0].getMatrixAt(i,m4);R.m0.push(m4);}R.ims=[A,B,C];wpiSet(k);});Object.keys(HID).forEach(n=>P3.inst(dg,PK[S_FARM],n,HID[n],{night}));}
   const bl=P3.blobIM(g,ANI.length),bd=P3.blobIM(dg,ANI.length),AL=ANI.map((q,i)=>{const big=q.n=='buffalo',A=P3.animal(q.det?dg:g,PK.anim,q.n,{st,x:q.x,y:hf(q.x,q.z)+(q.y||0),z:q.z,ry:q.ry,s:q.s||1,clip:q.clip,t:i*.9});
     if(!A||!q.r)return A;return P3.roam(A,{home:[q.x,q.z],r:q.r,speed:big?.42:.5,walkScale:big?.55:.8,hf,ok:okA,graze:big?.75:.6,seed:51+i*7,blob:{im:q.det?bd:bl,i,s:big?2.1*(q.s||1):.5}});});
-  lockIM=PK[S_FARM]?P3.inst(g,PK[S_FARM],'lock_sign',F.plots.map(p=>[p.x,p.c[1],p.z+p.d/2-.9,.2,1.25]).concat(F.beds.map(p=>[p.x,p.c[1],p.z+.1,-.15,.9])),{night,noShadow:true}):null;if(lockIM)lockIM.forEach(im=>{im.frustumCulled=false;im.userData.m0=[];for(let i=0;i<10;i++){const m4=new T.Matrix4();im.getMatrixAt(i,m4);im.userData.m0.push(m4);}});
+  lockIM=PK[S_FARM]?P3.inst(g,PK[S_FARM],'lock_sign',F.plots.map(p=>[p.x,p.c[1],p.z+p.d/2-.9,.2,1.25]).concat(F.beds.map(p=>[p.x,p.c[1],p.z+.1,-.15,.9])),{night,noShadow:true}):null;if(lockIM){wInst(lockIM,'lock');}if(lockIM)lockIM.forEach(im=>{im.frustumCulled=false;im.userData.m0=[];for(let i=0;i<10;i++){const m4=new T.Matrix4();im.getMatrixAt(i,m4);im.userData.m0.push(m4);}});
   if(PK[S_FARM]&&PK[S_FARM].models.sheaf){const q=PK[S_FARM].models.sheaf[0],sg2=q.geo.clone(),n=7,R=new Float32Array(n*3),rr=K.rng(41);for(let i=0;i<n*3;i++)R[i]=rr();sg2.setAttribute('aR',new T.InstancedBufferAttribute(R,3));
    sheafIM=new T.InstancedMesh(sg2,sheafMat(P3.mat(PK[S_FARM],false,night)),n);sheafIM.frustumCulled=false;sheafIM.castShadow=false;sheafIM.visible=false;sheafIM.name='h2fx:sheaf';sheafIM.userData.tEnd=-1;g.add(sheafIM);}else sheafIM=null;
   /* ระดับต่ำ (เงา Basic แข็ง/ของเล็กไม่มีเงานุ่ม): เงาวงกลมนุ่มใต้ของหลัก 1 draw */

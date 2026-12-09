@@ -23,7 +23,7 @@ const H=G.HUD={mode:'none',wx:'',hintRaw:'',
    '<div class="abs ctx" id="hudCtx"></div>'+
    '<div class="abs obs hmi" id="hudMore">'+rb('book',T('hud.stamps'),'','','','stamps')+rb('kids',T('hud.friends'),'',child?'<i class="pad">'+ic('lock',13)+'</i>':'','','friends')+rb('wave',T('hud.wave'),'','','','wave')+'</div>'+
    '<div id="dockWrap"><div class="dock"></div><div class="dockrow obs">'+rb('basket',T('hud.bag'),'','','','bag')+rb('shirt',T('hud.dress'),'','','','dress')+'<div class="big">'+rb('ticket',T('hud.map'),'','','','map')+'</div>'+rb('bell',T('hud.settings'),'','','','settings')+rb('more',T('hud.more'),'','','','hmore')+'</div></div>';
-  $('hudName').textContent=name;H.cam();H.hint(H.hintRaw);H.wxBuild();if(keepM){H._mOn=false;clearTimeout(H._mT);H.more(true);}if(keepW){H._wOn=false;clearTimeout(H._wxT);H.wxOpen(true);}requestAnimationFrame(()=>G.P.obstacles());},
+  $('hudName').textContent=name;H.cam();if(G.CW)G.CW.sync();H.hint(H.hintRaw);H.wxBuild();if(keepM){H._mOn=false;clearTimeout(H._mT);H.more(true);}if(keepW){H._wOn=false;clearTimeout(H._wxT);H.wxOpen(true);}requestAnimationFrame(()=>G.P.obstacles());},
  /* คำใบ้: ตัดบรรทัดเฉพาะที่ " · " (แต่ละช่วงไม่ตัดกลางคำ เช่น "เดิน" ไม่ตกบรรทัดเดียว — ตรวจ H1 ข7) */
  hint(t){H.hintRaw=t||'';const e=$('hudHint');if(e)e.innerHTML=t?ic('hand',20)+'<span class="hx">'+((p=>p.length>1?p.map(x=>'<span class="nw">'+x+'</span>').join(' · '):p[0])(G.tr(t).split(' · ')))+'</span>':'';},
  weather(html){H.wx=html;H.wxBuild();},
@@ -49,6 +49,22 @@ const H=G.HUD={mode:'none',wx:'',hintRaw:'',
  /* ภารกิจ "ยายฝากไว้วันนี้" — H1 เป็นภารกิจนำทางในเครื่อง (ไม่มีรางวัล) · รางวัลจริงต้องออกจากเซิร์ฟเวอร์ (H2) */
  quests(){const d=G.S.hub().quests;return [{k:'ticket'},{k:'yai'},{k:'marble'}].map(x=>Object.assign(x,{t:G.T('q.'+x.k),h:G.T('q.'+x.k+'H'),done:!!d[x.k]}));},
  questDone(k){let n=false;G.S.patchHub(h=>{if(!h.quests[k]){h.quests[k]=Date.now();n=true;}});if(n){const q=H.quests().find(x=>x.k==k);G.toast(G.T('hud.qdone',{t:q.t}),2600,'check');G.A.sfx('sfx_bell');if(H.mode!='none')H.show(H.mode);}}};
+/* §23 เดินแล้วจอสะอาด (เจ้าของสั่ง 9 ธ.ค. 17:58) — เริ่มเดิน (แตะพื้น/ลากนิ้ว/คีย์บอร์ด/วิ่งอัตโนมัติไปหมุด) = ซ่อน HUD + หมุด + ป้ายยาย + คำแนะนำแบบเฟด · คงไว้เฉพาะปุ่มสลับมุมกล้อง (.hcam)
+   ซ่อนอยู่: แตะ 1 ครั้ง = โชว์กลับอย่างเดียว ไม่สั่งเดิน (app.js เรียก CW.tap) · หยุดเดิน 1 วิ = โชว์เอง · ซ่อนเมื่อไร = pointer-events none + aria-hidden + inert
+   ซ่อนเฉพาะตอนเดินในฉาก (ฉากมีเมธอด walking()) · แผ่น/หน้าต่าง/ม่าน/มินิเกม/กาชา เปิด = โชว์ทันที · prefers-reduced-motion = ไม่เฟด */
+const CE={},ce=id=>(CE[id]&&CE[id].isConnected)?CE[id]:(CE[id]=document.getElementById(id));   /* L1: เก็บ element ไว้ ไม่ query ทุกเฟรม */
+const CW=G.CW={hidden:false,tapShown:false,w:false,stopAt:0,idleMs:1000,forceRm:false,
+ rm(){return !!(CW.forceRm||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches));},
+ can(){const a=G.app,sc=a&&G.SC&&G.SC[a.state];if(!sc||!sc.walking||H.mode=='none'||a.busy)return false;if(G.sheet&&G.sheet.stack.length)return false;
+  if(G.curtain&&G.curtain.isOn&&G.curtain.isOn())return false;const g=ce('gacha'),l=ce('h2layer'),mg=ce('screen');return !((g&&g.classList.contains('on'))||(l&&l.childElementCount)||(G.FMG&&G.FMG.active&&G.FMG.active())||(mg&&mg.getElementsByClassName('h2mgw').length>0));},
+ sync(on){if(on==null)on=CW.hidden;document.querySelectorAll('#pins,#hud>*:not(.hcam),#screen>.obs').forEach(e=>{if(on){e.setAttribute('aria-hidden','true');e.setAttribute('inert','');}else{e.removeAttribute('aria-hidden');e.removeAttribute('inert');}});},
+ set(on){if(on===CW.hidden)return;CW.hidden=on;CW.stopAt=0;const a=$('app');if(a){a.classList.toggle('cw-rm',CW.rm());a.classList.toggle('cw',on);}CW.sync(on);},
+ tap(){if(!CW.hidden)return false;CW.tapShown=true;CW.set(false);return true;},
+ tick(){let ok=false,w=false;try{ok=CW.can();w=ok&&!!G.SC[G.app.state].walking();}catch(e){}
+  if(!ok){CW.w=false;CW.tapShown=false;if(CW.hidden)CW.set(false);return;}
+  if(w){CW.stopAt=0;if(!CW.w){CW.w=true;CW.tapShown=false;}if(!CW.hidden&&!CW.tapShown)CW.set(true);return;}
+  CW.w=false;CW.tapShown=false;if(!CW.hidden){CW.stopAt=0;return;}
+  const n=performance.now();if(!CW.stopAt)CW.stopAt=n;else if(n-CW.stopAt>=CW.idleMs)CW.set(false);}};
 /* เปลี่ยนภาษากลางฉาก: HUD · หมุด · ป้ายปุ่มตามบริบท เขียนใหม่ (หน้าจอเต็มของฉาก เช่น แผนที่/สร้างตัวละคร จะเปลี่ยนตอนเข้าครั้งหน้า) */
 G.UIACT=G.UIACT||{};G.UIACT['wx-toggle']=()=>H.wxOpen();G.UIACT['hmore']=()=>H.more();
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hudMore,[data-act=hmore]'))H.more(false);if(!e.target.closest('#hudWx,#hudWxP'))H.wxOpen(false);});

@@ -86,7 +86,7 @@ const K5={
   up(a){a.down0=false;},
   draw(a,g){a.items.forEach(it=>{if(!it.on)weed(g,it.x,it.y,a.sz*1.1,1);else{const u=Math.min(1,(a.t-it.t)*2.2);if(u<1){g.globalAlpha=1-u;weed(g,it.x+it.dx*u*a.sz,it.y-u*a.sz*2.4,a.sz*1.1,1-u*.3);g.globalAlpha=1;}}});}},
  bird:{of:6,
-  setup(a){const r=rng(a.seed+7);for(let i=0;i<6;i++)a.items.push({u:.12+r()*.76,v:.18+r()*.64,h:a.tg.kind=='rice'?.75:.35,on:0,t:0,ph:r()*6,dir:r()<.5?-1:1});a.pull=null;a.cans=-9;},
+  setup(a){const r=rng(a.seed+7),rice=a.tg.kind=='rice';for(let i=0;i<6;i++)a.items.push({u:.12+r()*.76,v:rice?.18+r()*.64:.14+r()*.56,h:rice?.75:.35,on:0,t:0,ph:r()*6,dir:r()<.5?-1:1});a.pull=null;a.cans=-9;},   /* FARM35: แปลงผักเล็ก นกไม่ลงแถวชิดตัวหลาน (v ≤ .70) — หัวหลานไม่บังนก */
   step(a){},
   down(a,x,y){const R=a.rope;if(R&&Math.hypot(x-R.x,y-R.y)<a.sz*1.6){a.pull={y0:y};return;}
    let best=null,bd=1e9;a.items.forEach(it=>{if(it.on)return;const d=Math.hypot(x-it.x,y-it.y);if(d<bd){bd=d;best=it;}});if(best&&bd<a.sz*1.3)K5.bird.scare(a,best);},

@@ -41,9 +41,9 @@ G.SC.minigame={enter(p){const ret=location.origin+location.pathname+'#ret=villag
 function input(){const el=$('gl');let d=null;
  el.addEventListener('pointerdown',e=>{G.A.unlock();if(d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false,t:performance.now()};el.setPointerCapture(e.pointerId);});
  el.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];
-  if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;sc&&sc.drag&&sc.drag(0,0,'start',e);}
+  if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;sc&&sc.drag&&sc.drag(0,0,'start',e);}
   if(d.drag){sc&&sc.drag&&sc.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
- const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else sc.tap&&sc.tap(e.clientX,e.clientY,e);}d=null;};
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else if(!(G.CW&&G.CW.tap())){if(G.CW)G.CW.tapShown=false;sc.tap&&sc.tap(e.clientX,e.clientY,e);}}d=null;};   /* §23: ซ่อนอยู่ = แตะครั้งแรกโชว์ UI อย่างเดียว ไม่เดิน */
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  $('ui').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||app.busy)return;const w=a.classList.contains('lock')||a.classList.contains('wait');if(w)return;G.act(a.dataset.act,a);});
  document.addEventListener('pointerdown',()=>G.A.unlock(),{once:true});
@@ -61,7 +61,7 @@ const LD={set(f,label){const p=Math.round(f*100);const c=$('ldCloth');if(!c)retu
  const us=()=>{if(!mq||!mq.matches){de.style.removeProperty('--ui-scale');return;}const w=innerWidth,h=innerHeight;
   de.style.setProperty('--ui-scale',Math.max(1.15,Math.min(1.6,1.25+(w-1200)*.35/720,h/640)).toFixed(3));};
  us();addEventListener('resize',us);if(mq&&mq.addEventListener)mq.addEventListener('change',us);}
-G.frame=(d,rd)=>{const sc=G.SC[app.state];if(sc&&sc.frame)try{sc.frame(d,rd==null?d:rd);}catch(e){if(!app.ferr){app.ferr=1;console.error('frame '+app.state,e);}}G.P.frame();};
+G.frame=(d,rd)=>{const sc=G.SC[app.state];if(G.CW)G.CW.tick();if(sc&&sc.frame)try{sc.frame(d,rd==null?d:rd);}catch(e){if(!app.ferr){app.ferr=1;console.error('frame '+app.state,e);}}G.P.frame();};
 /* ---------- บูต ---------- */
 G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.existing();
  const back=/ret=village/.test(location.hash);
