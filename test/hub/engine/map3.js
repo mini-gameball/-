@@ -147,12 +147,13 @@ vColor.rgb=mix(vColor.rgb,m3c,uM3w.x);
   /* ผังชิด: ตำแหน่งที่วาด ≠ กรอบของอ็อบเจกต์ → ไม่คัดทิ้งด้วยกรอบกล้อง (เฉพาะตอนเรนเดอร์ฉากที่ bind และ m>0) */
   const F=T.Frustum&&T.Frustum.prototype;if(F){const io=F.intersectsObject,is=F.intersectsSprite,sp=new T.Sphere();
    /* คัดด้วยทรงกลมที่ย้ายตามกฎเดียวกัน: ชิ้นเล็ก (r≤6) เลื่อนทั้งชิ้นตามจุดกลาง (+1.5) · ชิ้นใหญ่/รวมหลายย่าน เผื่อ 22 ม. · ของทุ่งชิ้นเล็กที่จมมิดแล้ว (m=1) = ไม่วาด */
-   F.intersectsObject=function(o){if(!W.on)return io.call(this,o);let b=o.boundingSphere;if(b===undefined||b===null){const g=o.geometry;if(!g)return true;if(g.boundingSphere===null)g.computeBoundingSphere();b=g.boundingSphere;}else if(b===null)return true;
+   F.intersectsObject=function(o){if(!W.on)return io.call(this,o);let b=o.boundingSphere;if(b===null&&o.computeBoundingSphere){o.computeBoundingSphere();b=o.boundingSphere;}   /* แบบ three: Instanced/Skinned ใช้ทรงกลมรวมทุกชิ้น */
+    if(b===undefined||b===null){const g=o.geometry;if(!g)return true;if(g.boundingSphere===null)g.computeBoundingSphere();b=g.boundingSphere;}
     sp.copy(b).applyMatrix4(o.matrixWorld);const r=sp.radius,c=sp.center,x=c.x,z=c.z,q=W.f(x,z);if(r<=6&&q[2]===1&&W.m>=1&&!o.isSkinnedMesh&&Math.hypot(x,z)<34)return false;c.x=q[0];c.z=q[1];sp.radius=r+(r>6?22:1.5);return this.intersectsSphere(sp);};
    if(is)F.intersectsSprite=function(o){return W.on||is.call(this,o);};}
   W.ok=true;}
  W.cfg=o=>{U.value.y=o.D;U.value.z=o.R;if(o.st)UC.value.set(o.st[0],o.st[1],o.st[2],o.B==null?1.2:o.B);};
- W.set=m=>{W.m=m<0?0:m>1?1:m;W.k=ss(0,.45,W.m);};
+ W.set=m=>{W.m=m<0?0:m>1?1:m;W.k=ss(0,.25,W.m);   /* L3: ของทุ่งจมเร็วขึ้น (ไม่เห็นพุ่มไร้ลำต้นไถลช่วง m≈.3) */};
  W.live=()=>W.m>0&&W.st&&K.st===W.st;
  W.bind=st=>{W.st=st;const s=st.scene;s.onBeforeRender=()=>{U.value.x=W.m;U.value.w=W.k;W.on=W.m>0;};s.onAfterRender=()=>{U.value.x=0;U.value.w=0;W.on=false;};};
  /* จุดผังกว้าง → ตำแหน่งที่วาด ณ m ปัจจุบัน (กฎเดียวกับเชดเดอร์แบบจุดยึด · ไม่จม) → W.o */

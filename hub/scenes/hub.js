@@ -73,12 +73,15 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  /* ผูก K.cut กับวัสดุของกลุ่มที่บังได้ · เรียกซ้ำทุก ~0.5 วิ (ชุดโมเดล hi ของ P3 สตรีมเข้ามา/สลับ LOD = วัสดุใหม่) — ทำก่อนเรนเดอร์ครั้งแรกจึงไม่คอมไพล์ซ้ำ */
  /* MAP3b: ผังชิด ↔ ผังกว้าง — ภาพรวม m=1 (เรือนชิดล้อมราง) · เดิน/ภาพนิ่ง m=0 · ระหว่างเครนลง/ขึ้น เลื่อนนุ่ม ~1.1 วิ (ลดการเคลื่อนไหว = ตัดภาพกลางทาง) · ไม่สร้างอ็อบเจกต์ต่อเฟรม */
  m3x(){const W=K.MAP3&&K.MAP3.W;if(!W||!W.ok||W.st!==HC.st)return;const w=HC.tw;let m=W.m;
-  if(w&&w.cut){const f=Math.min(1,w.t/w.dur),e=M3RM&&M3RM.matches?(f<.5?0:1):ease(Math.min(1,f*1.25));m=w.cut[0]=='over'?1-e:e;}else if(HC.view=='over')m=1;else if(HC.view=='walk'||HC.view=='shot')m=0;
-  if((HC._m3n=(HC._m3n||0)+1)%45==1)W.scan(HC.st.scene);   /* วัสดุเชดเดอร์ของชุดที่สตรีมมาทีหลัง */
-  if(m===W.m&&HC._m3k===HC.st)return;if(HC._m3k!==HC.st)HC._m3L=null;   /* เวทีสร้างใหม่ (K.dispose) → เก็บรายการไฟใหม่ */HC._m3k=HC.st;W.set(m);const st=HC.st,R=H.R;if(R&&R.m3)R.m3.visible=m<1;
+  if(w&&w.cut){if(w.m3a==null)w.m3a=W.m;   /* เลื่อนต่อจากค่าปัจจุบัน (เดินแล้วแตะธงย่านอื่น = คงผังกว้าง · เปลี่ยนทางกลางคันไม่กระโดด) */
+   const f=Math.min(1,w.t/w.dur),to=w.cut[1]=='over'?1:0,e=M3RM&&M3RM.matches?(f<.5?0:1):ease(Math.min(1,f*1.25));m=w.m3a+(to-w.m3a)*e;}else if(HC.view=='over')m=1;else if(HC.view=='walk'||HC.view=='shot')m=0;
+  if((HC._m3n=(HC._m3n||0)+1)%45==1){W.scan(HC.st.scene);if(HC._m3L&&HC._m3k===HC.st&&HC.m3lights())HC._m3d=1;}   /* วัสดุเชดเดอร์ + ไฟจุด ของชุดที่สตรีมมาทีหลัง */
+  if(m===W.m&&HC._m3k===HC.st&&!HC._m3d)return;HC._m3d=0;if(HC._m3k!==HC.st)HC._m3L=null;   /* เวทีสร้างใหม่ (K.dispose) → เก็บรายการไฟใหม่ */HC._m3k=HC.st;W.set(m);const st=HC.st,R=H.R;if(R&&R.m3)R.m3.visible=m<1;
   const sc=st.sun&&st.sun.shadow&&st.sun.shadow.camera;if(sc){const S=37-17*W.m;sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.updateProjectionMatrix();if(K.r)K.r.shadowMap.needsUpdate=true;}
-  if(!HC._m3L){const L=HC._m3L=[];st.scene.updateMatrixWorld();st.scene.traverse(o=>{if(o.isPointLight){const v=o.getWorldPosition(new T.Vector3());L.push(o,o.position.x,o.position.z,v.x,v.z);}});}
-  for(let i=0,L=HC._m3L;i<L.length;i+=5){const o=W.f(L[i+3],L[i+4]);L[i].position.x=L[i+1]+o[0]-L[i+3];L[i].position.z=L[i+2]+o[1]-L[i+4];}},
+  if(!HC._m3L){HC._m3L=[];HC.m3lights();}
+  const v=HC._m3v||(HC._m3v=new T.Vector3());for(let i=0,L=HC._m3L;i<L.length;i++){const l=L[i],P=l.userData.m3P,o=W.f(P[0],P[2]);l.position.copy(l.parent.worldToLocal(v.set(o[0],P[1],o[1])));}},   /* ตำแหน่งโลกที่วาด → พิกัดท้องถิ่นของพ่อแม่ (พ่อแม่หมุน/ย่อได้) */
+ /* ไฟจุดที่อยู่ในฉากตอนนี้ (ของนิ่ง) · ตำแหน่งโลกผังกว้างเก็บครั้งแรกที่เจอ (userData.m3P) · ไฟของกลุ่มที่ถูกทิ้ง (K.release) หลุดจากรายการเอง → คืน true ถ้ารายการเปลี่ยน */
+ m3lights(){const L=HC._m3L,st=HC.st,n0=L.length;let nw=0;L.length=0;st.scene.traverse(o=>{if(!o.isPointLight)return;if(o.userData.m3L!==st){o.userData.m3L=st;o.updateWorldMatrix(true,false);const v=new T.Vector3().setFromMatrixPosition(o.matrixWorld);o.userData.m3P=[v.x,v.y,v.z];nw++;}L.push(o);});return nw>0||L.length!==n0;},
  cutScan(now){const t=performance.now();if(!now&&t-(HC._cs||0)<500)return;HC._cs=t;if(HC.st&&HC.st.scene)K.cut.scan(HC.st.scene,CUTG);},
  /* ค่ากรวยจางตามมุมมอง: over = ลานกลาง · walk = ตัวผู้เล่น */
  cutOf(view){if(view=='over'){const o=ovAt(HC.yaw||0);return {c:[0,.6,.8],r:o.cr,near:0,end:o.ce,on:1,veg:1};}
@@ -233,7 +236,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  ground(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),HC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return null;
   let h=0,p=null;for(let i=0;i<3;i++){const t=(h-o.y)/dir.y;p=o.clone().addScaledVector(dir,t);h=Math.max(0,H.h(p.x,p.z));}return p;},
  act(k,arg){if(k=='zone'){if(HC.view=='tween')return true;HC.craneTo(arg);return true;}
-  if(k=='hub-up'){HC.craneUp();return true;}
+  if(k=='hub-up'){if(HC.view=='tween')return true;HC.craneUp();return true;}   /* MAP3b: กันกดขึ้นซ้ำระหว่างเลื่อน */
   if(k=='map'){HC.toMap();return true;}
   if(k=='wave'){const p=HC.actors.player;if(HC.view=='walk'&&p)K.once(p,'Wave','Idle');else G.toast('ลงไปเดินก่อน แล้วโบกมือทักเพื่อนได้',1800,'wave');return true;}
   if(k=='talk-yai'){K.once(HC.actors.yai,'Beckon','Idle');G.toast('<b>ยาย</b> “ยายกลับไปรอที่บ้านในหมู่บ้านอีสานเด้อ ขึ้นรถไฟที่ช่องตั๋วเลย”',3600,'home');return true;}
