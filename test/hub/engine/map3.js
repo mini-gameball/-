@@ -75,6 +75,103 @@ M.life=(st,o)=>{const S=o.spots||[];if(!S.length||!st||!st.scene)return null;con
     if(a.leaf){const f=Math.min(1,Math.max(0,(u-s[2]*.9)/3));P[j]=q[0]+Math.cos(s[0])*(s[1]*1.6)+Math.sin(ph)*.35;P[j+1]=f>=1||u<s[2]*.9?-9:q[1]+3.1*(1-f)+.05;P[j+2]=q[2]+Math.sin(s[0])*(s[1]*1.6)+Math.cos(ph*.8)*.3;}
     else{const up=Math.sin(Math.min(1,e*1.15)*Math.PI),rr=s[1]+up*(.9+s[3]);P[j]=q[0]+Math.cos(s[0]+up*2.4*(s[2]-.5)*4)*rr+Math.sin(ph)*.12*up;P[j+1]=q[1]+.25+s[2]*.5+up*(1.3+s[3]*.9)+Math.sin(ph*1.7)*.08*up;P[j+2]=q[2]+Math.sin(s[0]+up*2.4*(s[2]-.5)*4)*rr+Math.cos(ph)*.12*up;}}}
   if(any)g.attributes.position.needsUpdate=true;});return L;};
+/* ---------- MAP3b (9 ธ.ค. 2026 · เจ้าของ: ภาพรวมชุมทาง = เรือนชิดล้อมรางแบบเดิม · ลงเดิน = ขยาย 3 เท่า) — K.MAP3.W ----------
+   ฉาก "สร้างครั้งเดียวด้วยผังกว้าง" (ชน/นำทาง/จุดยืน = ผังกว้างเสมอ) · ผังชิด = บิดตำแหน่งตอนวาดในเชดเดอร์ (uM3w.x = m: 0 กว้าง → 1 ชิด) ไม่ย้ายอ็อบเจกต์ ไม่สร้างอะไรต่อเฟรม
+   กฎ (พิกัดโลก · D = ระยะเลื่อนย่าน · แกนกลาง = วงกลมรัศมี R ∪ กรอบสถานี):
+     แกนกลาง = อยู่กับที่ · ย่าน (|x|≥D และ |z|≥D) = เลื่อนเข้าแกนละ D·m ทั้งชิ้น (ชิ้นที่มีจุดยึด: instance/ตัวละคร/โมเดลเดี่ยว ใช้จุดยึดตัดสิน → ไม่บิดรูป · mesh รวม (จุดยึด 0,0) ตัดสินรายจุด)
+     ทุ่งระหว่างย่าน = บีบเข้าแนวแกน + ของจมลงใต้ดิน (uM3w.w) · พื้น (define M3G) = บีบอย่างเดียว ส่วนที่ทับแกนกลางจมหลบ · define M3H = ของทุ่งล้วน (จมเสมอ) · นอกเกาะ (รัศมี 40–46 ขึ้นไป) = ดึงเข้าตามแนวรัศมี D·m แล้วค่อยๆ หมดที่ 150 ม. (ฉากไกลไม่ถูกบีบแบน)
+   ใช้: W.cfg({D,R,st:[ครึ่งกว้าง,z0,z1]}) · W.bind(st) (บิดเฉพาะตอนเรนเดอร์ฉากนี้) · W.set(m) · W.f(x,z)→W.o[0..2] (ตำแหน่งบนจอของจุดผังกว้าง · K.proj ห่อให้แล้ว) · W.scan(scene) (วัสดุเชดเดอร์เขียนเอง) · W.sea(mat) · W.tag(root,'M3G'|'M3H') */
+M.W=(function(){
+ const U={value:new T.Vector4(0,15,7.465,0)},UC={value:new T.Vector4(3.9,-13.7,-6.9,1.2)},W={U,UC,m:0,k:0,on:false,st:null,o:[0,0,0]},SC=T.ShaderChunk;
+ const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+ const PARS=`
+#ifndef M3W_PARS
+#define M3W_PARS
+uniform vec4 uM3w;
+uniform vec4 uM3c;
+vec3 m3P;
+float m3core(vec2 a,float g){return max(uM3w.z+g-length(a),min(min(uM3c.x+g-abs(a.x),a.y-uM3c.y+g),uM3c.z+g-a.y));}
+vec3 m3wf(vec3 p,vec2 a,float pv){
+ float m=uM3w.x,D=uM3w.y,r=length(a);
+ if(r>=150.)return p;
+ #if defined(M3G)||defined(M3H)
+ float B=0.,g=0.;
+ #else
+ float B=pv*uM3c.w,g=pv*1.5;
+ #endif
+ if(m3core(a,g)>0.)return p;
+ vec2 aa=abs(a),k=vec2(aa.x>=D-B?D:aa.x,aa.y>=D-B?D:aa.y),off=-sign(a)*k*m;
+ float t=smoothstep(40.,46.,r);
+ if(t>0.)off=mix(off,-a/r*D*m*(1.-smoothstep(44.,150.,r)),t);
+ p.xz+=off;
+ #ifdef M3G
+ float pen=m3core(a+off,0.);
+ if(pen>0.)p.y-=1.6*smoothstep(0.,.35,pen);
+ #else
+ bool gap=aa.x<D-B||aa.y<D-B;
+ #ifdef M3H
+ gap=true;
+ #endif
+ if(!gap&&pv<.5){vec2 q=aa-D;float l=length(q);gap=l<uM3w.z-.3&&!(a.x>0.&&a.y>0.&&q.x>4.9&&q.y>2.&&l>5.6);}
+ if(gap)p.y-=uM3w.w*10.*(1.-smoothstep(34.5,38.,length(a)));
+ #endif
+ return p;}
+#endif
+`,VTX=`
+vec4 m3mv(vec3 p){if(uM3w.x>0.){vec4 q=modelMatrix*vec4(p,1.);return viewMatrix*vec4(m3wf(q.xyz,q.xz,1.),1.);}return modelViewMatrix*vec4(p,1.);}
+`,UN=`
+uniform vec4 uM3w;
+vec2 m3un(vec2 c){float m=uM3w.x,D=uM3w.y,rc=length(c);if(m<=0.||rc<uM3w.z)return c;float e=D*(1.-m),i=1./max(1.-m,.001),rg=rc+D*m;
+ vec2 ac=abs(c),ax=sign(c)*vec2(ac.x>=e?ac.x+D*m:ac.x*i,ac.y>=e?ac.y+D*m:ac.y*i);
+ return mix(ax,c*(1.+D*m*(1.-smoothstep(44.,150.,rg))/rc),smoothstep(40.,46.,mix(length(ax),rg,.5)));}
+`;
+ if(SC&&SC.common!=null&&SC.project_vertex&&SC.project_vertex.indexOf('mvPosition = modelViewMatrix * mvPosition;')>=0&&!SC._m3w){SC._m3w=1;
+  SC.common=PARS+SC.common;
+  SC.project_vertex=SC.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',`if(uM3w.x>0.){vec4 m3q=modelMatrix*mvPosition;float m3v=0.;
+#ifdef USE_INSTANCING
+vec2 m3a=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz;
+#else
+vec2 m3a=modelMatrix[3].xz;if(dot(m3a,m3a)<1e-4){m3a=m3q.xz;m3v=1.;}
+#endif
+m3P=m3wf(m3q.xyz,m3a,m3v);mvPosition=viewMatrix*vec4(m3P,1.);}else mvPosition = modelViewMatrix * mvPosition;
+#if defined(M3C)&&defined(USE_COLOR)
+vColor.rgb=mix(vColor.rgb,m3c,uM3w.x);
+#endif`);
+  if(SC.color_pars_vertex!=null)SC.color_pars_vertex+='\n#ifdef M3C\nattribute vec3 m3c;\n#endif';   /* M3C: สีพื้นชุดผังชิด (attribute m3c) ผสมตาม m */
+  SC.worldpos_vertex+='\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nif(uM3w.x>0.)worldPosition.xyz=m3P;\n#endif';
+  /* ทุกวัสดุได้ uniform ร่วม: ค่าปริยายของ onBeforeCompile + ห่อของที่ตั้งเอง (คีย์โปรแกรมคงตามโค้ดชั้นใน) · K.cut: จุดตัดใช้ตำแหน่งที่บิดแล้ว */
+  const put=sh=>{sh.uniforms.uM3w=U;sh.uniforms.uM3c=UC;},DF=function(sh){put(sh);};
+  Object.defineProperty(T.Material.prototype,'onBeforeCompile',{configurable:true,get(){return this._m3obc||DF;},
+   set(f){if(typeof f!='function'){this._m3obc=undefined;return;}const w=function(sh,r){f.call(this,sh,r);put(sh);if(sh.vertexShader&&sh.vertexShader.indexOf('vCutW=(modelMatrix*cw).xyz;')>=0)sh.vertexShader=sh.vertexShader.replace('vCutW=(modelMatrix*cw).xyz;','vCutW=(modelMatrix*cw).xyz;if(uM3w.x>0.)vCutW=m3P;');};
+    w.toString=()=>'/*m3w*/'+f.toString();this._m3obc=w;}});
+  /* ผังชิด: ตำแหน่งที่วาด ≠ กรอบของอ็อบเจกต์ → ไม่คัดทิ้งด้วยกรอบกล้อง (เฉพาะตอนเรนเดอร์ฉากที่ bind และ m>0) */
+  const F=T.Frustum&&T.Frustum.prototype;if(F){const io=F.intersectsObject,is=F.intersectsSprite,sp=new T.Sphere();
+   /* คัดด้วยทรงกลมที่ย้ายตามกฎเดียวกัน: ชิ้นเล็ก (r≤6) เลื่อนทั้งชิ้นตามจุดกลาง (+1.5) · ชิ้นใหญ่/รวมหลายย่าน เผื่อ 22 ม. · ของทุ่งชิ้นเล็กที่จมมิดแล้ว (m=1) = ไม่วาด */
+   F.intersectsObject=function(o){if(!W.on)return io.call(this,o);let b=o.boundingSphere;if(b===undefined||b===null){const g=o.geometry;if(!g)return true;if(g.boundingSphere===null)g.computeBoundingSphere();b=g.boundingSphere;}else if(b===null)return true;
+    sp.copy(b).applyMatrix4(o.matrixWorld);const r=sp.radius,c=sp.center,x=c.x,z=c.z,q=W.f(x,z);if(r<=6&&q[2]===1&&W.m>=1&&!o.isSkinnedMesh&&Math.hypot(x,z)<34)return false;c.x=q[0];c.z=q[1];sp.radius=r+(r>6?22:1.5);return this.intersectsSphere(sp);};
+   if(is)F.intersectsSprite=function(o){return W.on||is.call(this,o);};}
+  W.ok=true;}
+ W.cfg=o=>{U.value.y=o.D;U.value.z=o.R;if(o.st)UC.value.set(o.st[0],o.st[1],o.st[2],o.B==null?1.2:o.B);};
+ W.set=m=>{W.m=m<0?0:m>1?1:m;W.k=ss(0,.45,W.m);};
+ W.live=()=>W.m>0&&W.st&&K.st===W.st;
+ W.bind=st=>{W.st=st;const s=st.scene;s.onBeforeRender=()=>{U.value.x=W.m;U.value.w=W.k;W.on=W.m>0;};s.onAfterRender=()=>{U.value.x=0;U.value.w=0;W.on=false;};};
+ /* จุดผังกว้าง → ตำแหน่งที่วาด ณ m ปัจจุบัน (กฎเดียวกับเชดเดอร์แบบจุดยึด · ไม่จม) → W.o */
+ W.f=(x,z,m)=>{const o=W.o;o[0]=x;o[1]=z;o[2]=0;if(m==null)m=W.m;if(m<=0)return o;const D=U.value.y,R=U.value.z,c=UC.value,r=Math.hypot(x,z);
+  if(r>=150||r<R||(Math.abs(x)<c.x&&z>c.y&&z<c.z))return o;const ax=Math.abs(x),az=Math.abs(z);const t=ss(40,46,r),g=t>0?D*m*(1-ss(44,150,r))/r:0;o[0]=x-(1-t)*Math.sign(x)*Math.min(ax,D)*m-t*x*g;o[1]=z-(1-t)*Math.sign(z)*Math.min(az,D)*m-t*z*g;o[2]=ax<D||az<D?1:0;return o;};
+ /* วัสดุเชดเดอร์เขียนเอง (ป้ายหมอก/แสง · ควัน · ใบไม้ · หิ่งห้อย · ฝน): ใส่การบิดครั้งเดียวต่อวัสดุ */
+ const A='vec4 mv=modelViewMatrix*vec4(p,1.);',B2='gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);';
+ const one=o=>{const m=o.material;if(!m||!m.isShaderMaterial||m.userData.m3w)return;m.userData.m3w=1;const v=m.vertexShader;if(v.indexOf(A)<0&&v.indexOf(B2)<0)return;
+  m.vertexShader=PARS+VTX+v.replace(A,'vec4 mv=m3mv(p);').replace(B2,'gl_Position=projectionMatrix*m3mv(p);');m.needsUpdate=true;};
+ W.scan=sc=>{if(sc&&W.ok)sc.traverse(one);};
+ /* ผิวน้ำ (K.sea3): ผืนน้ำอยู่กับที่ แต่อ่านความลึก/ฟองจากพิกัดผังกว้างของจุดนั้น */
+ W.sea=m=>{if(!m||!W.ok||m.userData.m3w||!m.isShaderMaterial||m.fragmentShader.indexOf('void main(){vec2 p=vW.xz;')<0)return;m.userData.m3w=1;
+  m.fragmentShader=UN+m.fragmentShader.replace('void main(){vec2 p=vW.xz;','void main(){vec2 p=m3un(vW.xz);');m.uniforms.uM3w=U;m.needsUpdate=true;};
+ /* ติด define ให้วัสดุของ mesh ใต้ root (พื้น = M3G · ของทุ่งล้วน = M3H) — วัสดุที่ไม่มี onBeforeCompile ของตัวเองถูก clone ก่อน (กันกระทบ mesh อื่นที่ใช้วัสดุร่วม) */
+ W.tag=(root,d)=>{if(root&&W.ok)root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.material||Array.isArray(o.material)||o.material.isShaderMaterial)return;let m=o.material;if(m.userData.m3d===d)return;
+   if(!m._m3obc){m=o.material=m.clone();}m.defines=Object.assign({},m.defines);m.defines[d]=1;m.userData.m3d=d;m.needsUpdate=true;});};
+ /* K.proj (หมุด/ป้ายบนจอ): จุดผังกว้าง → ตำแหน่งที่วาดจริงขณะผังชิด */
+ if(K.proj&&!K.proj._m3){const pj=K.proj;K.proj=(x,y,z)=>{if(W.live()){const o=W.f(x,z);return pj(o[0],y,o[1]);}return pj(x,y,z);};K.proj._m3=1;}
+ return W;})();
 /* แผนที่ใหญ่: เพดานการค้นเส้นทางของ K.NAV (เดิม 60000 ช่อง พอสำหรับฉาก ~40 ม.) → 400000 · ห่อที่ตัว nav ของฉาก ไม่แก้ engine/collide.js */
 M.nav=N=>{if(N&&!N._m3){N._m3=1;const a=N.astar;N.astar=function(s,g,thr,mx){return a.call(this,s,g,thr,Math.max(mx||0,400000));};}return N;};
 /* ---------- ตำแหน่งที่บันทึกจากรุ่นผังเดิม → โลกใหม่ (หรือจุดเกิดถ้าไม่อยู่ในที่เดินได้) ---------- */

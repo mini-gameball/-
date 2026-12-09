@@ -5,16 +5,14 @@
    งบ: ≤120 draw call (วัดจริงใน tests/run_h1.py) · ตัวละครเต็ม ≤6 · เงาเรนเดอร์ครั้งเดียว (ของที่ขยับใช้เงาวงกลม)
    COLL (4 ธ.ค.): เดินด้วย K.NAV (engine/collide.js) — ชนอาคาร/ต้นไม้/รั้ว/ของ + เดินอ้อม + ปลายทางในสิ่งกีดขวาง = จุดใกล้สุด · ตัวละครอื่น = วงชนยืนนิ่ง · ขอบ r≤18.5 + น้ำ (H.h<-.22) */
 (function(){
-const T=THREE,G=window.G,H=window.HUB;
+const T=THREE,G=window.G,H=window.HUB,M3RM=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
 const ZN={north:'ย่านเหนือ',isan:'ย่านอีสาน',central:'ย่านกลาง',south:'ย่านใต้'},ZS={north:'ร้านผ้า แต่งตัว',isan:'ทางไปบ้านยาย',central:'ตลาดริมคลอง',south:'จอหนัง มินิเกม'};
-const TG=[0,.2,1.2],OVR={cam:SCcamAt(0,60,110,TG),pitch:58,fov:62};   /* MAP3: กล้องภาพรวมถอย 37 → 72 และเงยขึ้น 38° → 44° (โลกเดิน ±33.5 · ย่านหลังทั้งสองอยู่ในจอ) */
+const TG=[0,.2,1.2],OVR={cam:SCcamAt(0,38,37,TG),pitch:31.5,fov:62};   /* MAP3b (เจ้าของ 9 ธ.ค.): ภาพรวม = ผังชิดแบบเดิม → กล้องกลับระยะเดิม (37 ม. เงย 38°) · ผังกว้างใช้ตอนเดินเท่านั้น (K.MAP3.W) */
 /* ภาพรวมแยกตามมุมหมุน (P1 รอบ 2): el = มุมเงยของกล้องจากลาน · dist = ระยะ · pitch = ก้มของสายตา · cr/ce = กรวยจางของที่บังลาน (รัศมีที่ลาน / ส่วนของเส้นที่จาง)
    หมุนระหว่างแฉก = ผสมเชิงเส้นของสองแฉกข้างเคียง */
 /*  0° เดิม (เห็นขอบฟ้า) · 90/180/270° เงยขึ้น 8–9° → ต้นไม้/สถานีหน้ากล้องเลื่อนลงใต้ลาน (เทียบภาพ shots_p1r2/sheet_*_hub.png) */
-/* MAP3 รอบ 2 (เจ้าของ 8 ธ.ค.): ภาพรวมถอยสูง เห็นเรือน 4 ภาคครบในจอเดียว — มุมเงย 60° · ระยะคำนวณจากสัดส่วนจอ (ovDist: แนวตั้ง 390x844 ≈ 110 · แนวนอน ≈ 70) */
-const OVY=[{el:60,dist:110,pitch:58,cr:8.5,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8},{el:60,dist:110,pitch:58,cr:9,ce:.8}];
-const ovDist=()=>{const asp=(window.K&&K.W&&K.H)?K.W/K.H:.46;return Math.max(70,12.5+27/(Math.tan(31*Math.PI/180)*asp));};
-const ovAt=yaw=>{const a=((yaw%360)+360)%360/90,i=Math.floor(a)%4,j=(i+1)%4,f=a-Math.floor(a),A=OVY[i],B=OVY[j],o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*f;o.dist=ovDist();return o;};
+const OVY=[{el:38,dist:37,pitch:31.5,cr:8.5,ce:.8},{el:46,dist:36,pitch:38.5,cr:9,ce:.8},{el:47,dist:36,pitch:39,cr:9,ce:.8},{el:46,dist:36,pitch:38.5,cr:9,ce:.8}];
+const ovAt=yaw=>{const a=((yaw%360)+360)%360/90,i=Math.floor(a)%4,j=(i+1)%4,f=a-Math.floor(a),A=OVY[i],B=OVY[j],o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*f;return o;};
 /* กล้องเครนตามย่าน (P1 รอบ 2 จากข้อเสนอ P3b): back = ถอยเข้าหาลาน · side = เบี่ยงตามแนวราง · h = สูง · ahead/lookH = จุดมองหน้าตัวละคร · fov
    มุมก้ม ~21° เห็นเรือนทั้งหลังถึงสันหลังคา · ของที่บังระหว่างกล้องกับตัวละคร/ชิดกล้องจางด้วย K.cut
    ตัวละครอยู่ ~70% ของความสูงจอ (เท้าพ้นแถบปุ่มล่าง) · สันหลังคาอยู่ใต้แถบบน (จอ 390x844 · shots_p1r2/sheet_e5.png แบบ A)
@@ -73,6 +71,14 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   await HC.cast();HC.cutScan(true);HC.navInit();
   K.r.shadowMap.needsUpdate=true;HC.ready=true;return st;},
  /* ผูก K.cut กับวัสดุของกลุ่มที่บังได้ · เรียกซ้ำทุก ~0.5 วิ (ชุดโมเดล hi ของ P3 สตรีมเข้ามา/สลับ LOD = วัสดุใหม่) — ทำก่อนเรนเดอร์ครั้งแรกจึงไม่คอมไพล์ซ้ำ */
+ /* MAP3b: ผังชิด ↔ ผังกว้าง — ภาพรวม m=1 (เรือนชิดล้อมราง) · เดิน/ภาพนิ่ง m=0 · ระหว่างเครนลง/ขึ้น เลื่อนนุ่ม ~1.1 วิ (ลดการเคลื่อนไหว = ตัดภาพกลางทาง) · ไม่สร้างอ็อบเจกต์ต่อเฟรม */
+ m3x(){const W=K.MAP3&&K.MAP3.W;if(!W||!W.ok||W.st!==HC.st)return;const w=HC.tw;let m=W.m;
+  if(w&&w.cut){const f=Math.min(1,w.t/w.dur),e=M3RM&&M3RM.matches?(f<.5?0:1):ease(Math.min(1,f*1.25));m=w.cut[0]=='over'?1-e:e;}else if(HC.view=='over')m=1;else if(HC.view=='walk'||HC.view=='shot')m=0;
+  if((HC._m3n=(HC._m3n||0)+1)%45==1)W.scan(HC.st.scene);   /* วัสดุเชดเดอร์ของชุดที่สตรีมมาทีหลัง */
+  if(m===W.m&&HC._m3k===HC.st)return;if(HC._m3k!==HC.st)HC._m3L=null;   /* เวทีสร้างใหม่ (K.dispose) → เก็บรายการไฟใหม่ */HC._m3k=HC.st;W.set(m);const st=HC.st,R=H.R;if(R&&R.m3)R.m3.visible=m<1;
+  const sc=st.sun&&st.sun.shadow&&st.sun.shadow.camera;if(sc){const S=37-17*W.m;sc.left=-S;sc.right=S;sc.top=S;sc.bottom=-S;sc.updateProjectionMatrix();if(K.r)K.r.shadowMap.needsUpdate=true;}
+  if(!HC._m3L){const L=HC._m3L=[];st.scene.updateMatrixWorld();st.scene.traverse(o=>{if(o.isPointLight){const v=o.getWorldPosition(new T.Vector3());L.push(o,o.position.x,o.position.z,v.x,v.z);}});}
+  for(let i=0,L=HC._m3L;i<L.length;i+=5){const o=W.f(L[i+3],L[i+4]);L[i].position.x=L[i+1]+o[0]-L[i+3];L[i].position.z=L[i+2]+o[1]-L[i+4];}},
  cutScan(now){const t=performance.now();if(!now&&t-(HC._cs||0)<500)return;HC._cs=t;if(HC.st&&HC.st.scene)K.cut.scan(HC.st.scene,CUTG);},
  /* ค่ากรวยจางตามมุมมอง: over = ลานกลาง · walk = ตัวผู้เล่น */
  cutOf(view){if(view=='over'){const o=ovAt(HC.yaw||0);return {c:[0,.6,.8],r:o.cr,near:0,end:o.ce,on:1,veg:1};}
@@ -189,7 +195,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  walkHint(){const t='แตะพื้นเพื่อเดิน · ลากเพื่อหันกล้อง';if(K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);},
  craneUp(){HC.c3drop();HC.walk=null;HC.mark.visible=false;const yaw=HC.yaw;HC.zone=null;
   HC.tw={t:0,dur:1.3,cut:['walk','over'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:HC.overCam(yaw),l1:HC.overLook(yaw),f0:HC.st.cam.fov,f1:OVR.fov,s0:1,s1:1.3,done:()=>{HC.view='over';HC.placeOver();G.HUD.show('hub');HC.pins();HC.weather(true);G.HUD.hint('ปัดหมุนชุมทาง · แตะธงย่านเพื่อลงไปเดิน');}};HC.view='tween';G.HUD.ctx(null);},
- frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.ovLod(HC.view=='over'||HC.view=='shot'&&false);HC.yard().tick(d,HC.view!='shot');HC.bt().tick(d);HC.trainEv();if(HC.view!='shot')HC.amb().tick(d);   /* HATBUG: เวลาแอนิเมชัน (d) ไม่ใช่ rd → วงจรตรงกับคลิปแม้เครื่องช้า */HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
+ frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.m3x();HC.ovLod(HC.view=='over'||HC.view=='shot'&&false);HC.yard().tick(d,HC.view!='shot');HC.bt().tick(d);HC.trainEv();if(HC.view!='shot')HC.amb().tick(d);   /* HATBUG: เวลาแอนิเมชัน (d) ไม่ใช่ rd → วงจรตรงกับคลิปแม้เครื่องช้า */HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
   if(HC.view=='shot'){K.cut.off();HC.shotFn&&HC.shotFn(rd);return;}
   {const w=HC.tw;if(w&&w.cut)K.cut.set(HC.cutMix(HC.cutOf(w.cut[0]),HC.cutOf(w.cut[1]),ease(Math.min(1,w.t/w.dur))));else if(w)K.cut.off();else K.cut.set(HC.cutMix(HC.cutOf(HC.view),HC.cutOf(HC.view),0));}
   if(HC.tw){const w=HC.tw;w.t+=rd;const f=Math.min(1,w.t/w.dur),e=ease(f);const c=w.c0.clone().lerp(w.c1,e);c.y+=Math.sin(f*Math.PI)*(w.c1.y<w.c0.y?2.5:1.2);

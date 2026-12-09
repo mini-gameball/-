@@ -82,8 +82,9 @@ H.h=(X,Z)=>{if(coreAt(X,Z))return hO(X,Z);const q=inv(X,Z),rq=Math.hypot(q[0],q[
  /* ทุ่งกากบาทฝั่งทะเล (ใต้/ตะวันออก): กลางทุ่งถมเป็นสันทรายให้ถนนไปถึงหาด (ขอบสองข้างคงระดับเดิมต่อกับย่าน) → ชายฝั่งโค้ง ไม่เป็นเส้นตรงตัดทุ่ง */
  if(q[2]<0&&h<.02){const ax=Math.abs(X)-D3,u=(ax<0?X:Z)/D3,al=ax<0?Math.abs(Z)-D3:ax,f=1-u*u;h+=(.02-h)*f*f*K.ss(21,15,al);}return h;};
 const paddy=(x,z)=>((x*.7+z*.3)%3+3)%3<.13||((z*.7-x*.3)%2.6+2.6)%2.6<.13;
+let ROAD3=false;
 const cO=(x,z,h)=>{const r=Math.hypot(x,z)/KR,a=angOf(x,z),n=K.fbm(x*.35,z*.35),n2=K.noise(x*1.7,z*1.7),n3=K.fbm(x*.6+4,z*.6+9),wet=K.wet?.78:1;let c;
- const road=false;   /* MAP3: ถนนสี่ทิศเดิมย้ายไปกลางทุ่งกากบาท (H.PATHS3) */
+ const road=ROAD3&&(Math.abs(x)<1.05||Math.abs(z)<1.05)&&r>RT+1&&r<17;   /* MAP3: ถนนสี่ทิศเดิมย้ายไปกลางทุ่งกากบาท (H.PATHS3) · MAP3b: สีชุดผังชิด (ROAD3) ยังมีถนนเดิม */
  if(r<6.3){c=K.mix(0x99592f,0x76462a,n*1.2-.2);c=K.mix(c,0xb8845a,K.ss(.5,.72,n3)*.4);if(Math.hypot(x-.3,z-2.9)<1.7)c=K.mix(c,0xba8656,.5);const tr=Math.hypot(x+.6,z+1);if(tr<2.4)c=K.mix(c,0x5e3a24,K.ss(2.4,.7,tr)*.5);if(r>5.6)c=K.mix(c,0x7f8a40,K.ss(5.6,6.3,r)*K.ss(.4,.6,n3)*.7);}
  else if(Math.abs(r-RT)<1.05){c=K.mix(0x6a6058,0x8a7e70,n2);if(Math.abs(Math.abs(r-RT)-.56)<.14)c=K.mix(c,0x5c4638,.6);}
  else if(road){c=K.mix(0xb48e5e,0x9a7448,n2*.8);const o=Math.min(Math.abs(x),Math.abs(z));if(Math.abs(o-.5)<.13)c=K.mix(c,0x7a583a,.45);}
@@ -163,7 +164,7 @@ H.farTex=N=>{const c=document.createElement('canvas');c.width=c.height=N;const g
  g.strokeStyle='rgba(30,50,30,.2)';g.lineWidth=.4*k;for(let rr=29;rr<74;rr+=3.1){g.beginPath();for(let a=94;a<=176;a+=2){const q=pol(a,rr+Math.sin(a*.21+rr)*1.2);a==94?g.moveTo(X(q[0]),X(q[1])):g.lineTo(X(q[0]),X(q[1]));}g.stroke();}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.flipY=false;return t;};
 /* ---------- สร้างฮับ ---------- */
-H.build=async(o)=>{o=o||{};const s=K.scene,R={},CL=K.CELL2;['base','center','isan','north','central','south','far','track','detail'].forEach(k=>{R[k]=new T.Group();R[k].name=k;s.add(R[k]);});
+H.build=async(o)=>{o=o||{};const s=K.scene,R={},CL=K.CELL2;['base','center','isan','north','central','south','far','track','detail','m3'].forEach(k=>{R[k]=new T.Group();R[k].name=k;s.add(R[k]);});
  R.detail.userData.lodHide=2;const EX=[],ems=[],lt=K.night?1.7:1.1;let p;
  /* ----- P3b: โมเดล glb (Blender) — เก็บตำแหน่งไว้ก่อน แล้ววางจริงใน apply() (สลับ LOD ได้ทีหลัง) ----- */
  const st=K.st,ST=[],TRN=[],IN={},IND={};H.p3Mode=null;H.p3cMode=null;
@@ -337,7 +338,7 @@ H.build=async(o)=>{o=o||{};const s=K.scene,R={},CL=K.CELL2;['base','center','isa
    for(let i=0;i<12;i++){const a=(i*30+15)*Math.PI/180,rr=i%2?12.5:23,x=Math.cos(a)*rr,z=-Math.sin(a)*rr;if(free(x,z,.3))LIFE.push([x,.3,z,'fly']);}
    Object.keys(SG).forEach(k=>{const sx=SG[k][0],sz=SG[k][1];LIFE.push([sx*(D3-1.3),0,sz*(D3+4.5),'leaf'],[sx*(D3+10.1),0,sz*(D3-1.3),'leaf']);});}
   /* รอบ 2: แนวพุ่มไม้ราคาถูก (K.shrub2 ~100 สามเหลี่ยม/พุ่ม รวม draw กับย่าน) ตามขอบทุ่งกากบาท + มุมแปลง · กองฟางข้างแปลงนา · ระดับกลาง/ต่ำ = ครึ่งเดียว */
-  {const lv=K.P3.lv(),HG=new T.Group();HG.name='m3hedge';HG.userData.m3=1;R.detail.add(HG);let n=0;const sh2=(x,z,s)=>{if(free(x,z,1.5)){K.shrub2(HG,x,z,s,n++,Math.max(0,H.h(x,z))-.1);}};
+  {const lv=K.P3.lv(),HG=new T.Group();HG.name='m3hedge';HG.userData.m3=1;R.m3.add(HG);   /* MAP3b: ของทุ่งล้วนอยู่กลุ่ม m3 (ซ่อนตอนผังชิด) */let n=0;const sh2=(x,z,s)=>{if(free(x,z,1.5)){K.shrub2(HG,x,z,s,n++,Math.max(0,H.h(x,z))-.1);}};
    Object.keys(SG).forEach(k=>{const sx=SG[k][0],sz=SG[k][1];for(let i=0;i<(lv?2:5);i++){const t=D3+2+i*(lv?9:3.8);sh2(sx*(D3-.4),sz*t,.7+(i%3)*.15);sh2(sx*t,sz*(D3-.4),.65+(i%2)*.2);}});
    H.PLOT3.forEach((P,i)=>{if(lv&&i%2)return;sh2(P[0]+P[2]+.9,P[1]+P[3]+.8,.55);sh2(P[0]-P[2]-.9,P[1]-P[3]-.7,.6);if(!P[4]&&free(P[0]-P[2]-1.6,P[1]+P[3]+.4,1.5))ins2('haystack',P[0]-P[2]-1.6,Math.max(0,H.h(P[0]-P[2]-1.6,P[1]+P[3]+.4)),P[1]+P[3]+.4,i,.7);});}
   /* ก้อนหิน + พุ่มดอกในทุ่ง (สุ่มคงที่ ห่างทาง) · หญ้าทุ่งเป็นหย่อม (ชิดขอบถนนแน่นกว่า = เห็นแนวทางชัด) */
@@ -356,14 +357,21 @@ H.build=async(o)=>{o=o||{};const s=K.scene,R={},CL=K.CELL2;['base','center','isa
   for(let i=0;i<70;i++){const a=i*5.14,q=pol(a,6.05+K.h2(i,2)*.4);if(Math.abs(q[0])<1.2||Math.abs(q[1])<1.2)continue;gp.push([q[0],hO(q[0],q[1])-.02,q[1],.55+K.h2(i,5)*.3,G[i%9]]);}
   for(let i=0;i<260;i++){const a=4+rr()*82,r=17.9+rr()*3.2,q=pol(a,r);if(paddy(q[0],q[1])||!ok(q[0],q[1]))continue;gp.push([q[0],hO(q[0],q[1])-.02,q[1],.5+rr()*.25,[0xc9b85a,0xb8ac50,0xa8b04a][i%3]]);}
   for(let i=0;i<240;i++){const a=96+rr()*80,r=18.3+rr()*4.6,q=pol(a,r);if((r-18)%1.9<.42||Math.floor((r-18)/1.9)%3==2||!ok(q[0],q[1]))continue;gp.push([q[0],hO(q[0],q[1])-.02,q[1],.5+rr()*.25,[0x86a83e,0x93aa40,0xa8b04a][i%3]]);}
-  H.grass=K.grass2(s,mapG(gp).concat(MEADOW),{seed:77});
+  H.grass=K.grass2(s,mapG(gp),{seed:77});H.grassM=K.grass2(R.m3,MEADOW,{seed:79});   /* MAP3b: หญ้าทุ่งแยกชุด (ซ่อนตอนผังชิด) */
   /* ระดับสูง (§15/§16.3): หญ้าแน่นขึ้น ~2.2 เท่าในหย่อมเดิม (P3b ลดจาก 3 เท่า แลกสามเหลี่ยมให้โมเดล glb) — กลุ่มแยก userData.q='high' (K.Q เปิด/ปิดเอง) · InstancedMesh 1 draw */
-  {const hg=new T.Group();hg.name='grassHigh';hg.userData.q='high';s.add(hg);const jr=K.rng(8181),kp=K.rng(6161),g2=[];gp.forEach((q,gi)=>{for(let k=0;k<(gi%4==0?2:1);k++){const x=q[0]+(jr()-.5)*.6,z=q[2]+(jr()-.5)*.6;/* P3d: ชั้นหญ้าเสริมของระดับสูง — ลานกลาง (r<12) เกือบเต็ม รอบนอกบางลง (ลด ~35k สามเหลี่ยม) */if(kp()>(Math.hypot(x,z)<12?.86:.3))continue;if(ok(x,z)&&!pave(x,z)&&Math.abs(Math.hypot(x,z)/KR-RT)>1.3)g2.push([x,hO(x,z)-.02,z,q[3]*(.7+jr()*.5),q[4]]);}});K.grass2(hg,mapG(g2).concat(MEADOW2),{seed:78});}const fl=[];for(let i=0;i<gp.length;i+=17)if(Math.hypot(gp[i][0],gp[i][2])<15)fl.push([gp[i][0]+.12,gp[i][1],gp[i][2]+.08]);{const fr=K.rng(515);for(let i=40;i<gp.length;i+=83){const c=gp[i];if(Math.hypot(c[0],c[2])>15.5)continue;for(let k=0;k<9;k++){const x=c[0]+(fr()-.5)*1.1,z=c[2]+(fr()-.5)*1.1;if(ok(x,z)&&!pave(x,z))fl.push([x,hO(x,z)-.02,z]);}}}K.flowers2(DT,mapG(fl));}
+  {const hg=new T.Group();hg.name='grassHigh';hg.userData.q='high';s.add(hg);const jr=K.rng(8181),kp=K.rng(6161),g2=[];gp.forEach((q,gi)=>{for(let k=0;k<(gi%4==0?2:1);k++){const x=q[0]+(jr()-.5)*.6,z=q[2]+(jr()-.5)*.6;/* P3d: ชั้นหญ้าเสริมของระดับสูง — ลานกลาง (r<12) เกือบเต็ม รอบนอกบางลง (ลด ~35k สามเหลี่ยม) */if(kp()>(Math.hypot(x,z)<12?.86:.3))continue;if(ok(x,z)&&!pave(x,z)&&Math.abs(Math.hypot(x,z)/KR-RT)>1.3)g2.push([x,hO(x,z)-.02,z,q[3]*(.7+jr()*.5),q[4]]);}});K.grass2(hg,mapG(g2),{seed:78});{const hm=new T.Group();hm.name='grassHighM';hm.userData.q='high';R.m3.add(hm);K.grass2(hm,MEADOW2,{seed:80});}}const fl=[];for(let i=0;i<gp.length;i+=17)if(Math.hypot(gp[i][0],gp[i][2])<15)fl.push([gp[i][0]+.12,gp[i][1],gp[i][2]+.08]);{const fr=K.rng(515);for(let i=40;i<gp.length;i+=83){const c=gp[i];if(Math.hypot(c[0],c[2])>15.5)continue;for(let k=0;k<9;k++){const x=c[0]+(fr()-.5)*1.1,z=c[2]+(fr()-.5)*1.1;if(ok(x,z)&&!pave(x,z))fl.push([x,hO(x,z)-.02,z]);}}}K.flowers2(DT,mapG(fl));}
  /* ----- ควันครัว + ใบจามจุรีร่วง (Points: K.Q ปิดเองเมื่อเครื่องช้า) ----- */
  K.rainGround2=(x,z)=>Math.max(H.h(x,z),-.36)+.03;
  K.root=null;K.smoke2(ems.map(v=>[v.x,v.y,v.z,1.1]),{op:K.night?.2:.34});K.leaves2(K.night?12:22,[-.6,.15,-1],[6.6,4.2,6.6]);
  /* ----- รวม mesh ----- */
- H.baked={};Object.keys(R).forEach(k=>{H.baked[k]=K.bake(R[k]).length;});H.baked.train=K.bake(piv).length;H.R=R;K.lodWatch2(K.st);
+ H.baked={};Object.keys(R).forEach(k=>{H.baked[k]=K.bake(R[k]).length;});H.baked.train=K.bake(piv).length;H.R=R;
+ /* MAP3b: ผัง 2 แบบ — ภาพรวม = ผังชิด (บิดตอนวาด K.MAP3.W) · เดิน = ผังกว้าง · พื้น = M3G · ของทุ่งล้วน = M3H */
+ {const W=K.MAP3.W;W.cfg({D:D3,R:RCA,st:[3.9,-13.7,-6.9]});W.bind(st);W.tag(R.base,'M3G');
+  /* สีพื้นชุดผังชิด: จุดในย่าน = สีผังเดิมล้วน (มีถนนสี่ทิศเดิม ไม่ผสมสีทุ่ง) → attribute m3c */
+  R.base.traverse(o=>{const g=o.isMesh&&o.geometry,C=g&&g.attributes.color,P=g&&g.attributes.position;if(!C||!P||o.material.userData.m3d!='M3G'||g.attributes.m3c)return;const A=new Float32Array(C.array);ROAD3=true;
+   for(let i=0;i<P.count;i++){const X=P.getX(i),Z=P.getZ(i);if(coreAt(X,Z)||Math.hypot(X,Z)>40)continue;const q=inv(X,Z);if(q[2]<0)continue;const c=K.col(cO(q[0],q[1],hO(q[0],q[1])));A[i*3]=c.r;A[i*3+1]=c.g;A[i*3+2]=c.b;}
+   ROAD3=false;g.setAttribute('m3c',new T.BufferAttribute(A,3));o.material.defines.M3C=1;o.material.needsUpdate=true;});W.tag(R.m3,'M3H');W.sea(H.sea&&H.sea.material);W.scan(s);}
+K.lodWatch2(K.st);
  /* ----- P3b: วางโมเดล glb · โหลดแรก = ชุด lo (เล็ก) · ระดับสูง/กลางสตรีมชุด hi ทีหลังแล้วสลับ (ไม่นับในโหลดแรก) · ระดับต่ำใช้ lo ตลอด ----- */
  H.p3=await K.P3.live({st,ST,IN,IND,TRN,piv,secS:8,sec:{tree_pine:8,palm_sugar:8,palm_coco:6,tree_rubber:6},on:m=>{H.p3Mode=m;if(H.p3)piv.traverse(x=>{if(x.isMesh)x.castShadow=false;});}});
  /* ----- P3c: ของใหม่สตรีมหลังเล่นได้ (prop2 + far + anim) → วางแล้วทิ้งของโค้ดเดิม (OLD) · สลับ hi/lo ตามระดับ ----- */
