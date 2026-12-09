@@ -73,7 +73,13 @@ const lockT=(until,id)=>'<span class="h2lockt" data-until="'+until+'" data-id="'
 const tg=(txt,cls,icon)=>'<span class="h2tg '+(cls||'')+'">'+(icon?ic(icon,12):'')+txt+'</span>';
 const chip=(txt,act,st)=>'<span class="chip '+(st||'')+'" data-act="'+act+'">'+txt+'</span>';
 const bar=(p,st)=>'<div class="h2bar"'+(st?' style="'+st+'"':'')+'><i style="width:'+Math.max(0,Math.min(100,p||0)).toFixed(0)+'%"></i></div>';
-const ci=(ico,cls,s)=>'<div class="h2ci '+(cls||'')+'">'+ic(ico,s||22)+'</div>';
+/* ช่องไอคอนของชิ้น: ส่ง id มาด้วย = ใช้รูปจริงจาก atlas (ui/item_art.js · GACHAART) · ภาพยังไม่มา = ไอคอนเดิม + data-aid ให้ G.ART.patch ใส่รูปทับในที่
+   โหลดไฟล์รูปเฉพาะตอนวาดหน้าที่มีของ (ร้านของแต่งบ้าน · ผลหีบ · คลัง · ร้านลูกแก้ว) ไม่อยู่ในโหลดแรก */
+const ART_JS=(()=>{try{return new URL('item_art.js',document.currentScript&&document.currentScript.src||location.href).href;}catch(e){return 'ui/item_art.js';}})();
+let artP=null;
+const artWant=()=>{if(artP)return artP;const js=G.ART?Promise.resolve():(G.L&&G.L.script?G.L.script(ART_JS):Promise.reject());artP=js.then(()=>G.ART?G.ART.load():false).catch(()=>false).then(v=>{if(!v)setTimeout(()=>{artP=null;},30000);return v;});return artP;};
+const ci=(ico,cls,s,id)=>{if(!id)return '<div class="h2ci '+(cls||'')+'">'+ic(ico,s||22)+'</div>';const A=G.ART&&G.ART.has&&G.ART.has(id);if(!A)artWant();
+ return '<div class="h2ci '+(cls||'')+(A?' has-art'+(G.ART.full(id)?' art-full':''):'')+'" data-aid="'+E(id)+'">'+ic(ico,s||22)+(A?G.ART.html(id):'')+'</div>';};
 const tkx=(text,icon,cls,sub,act)=>window.tk(text,icon,cls,sub,act);
 const rbx=(icon,label,st,tag,act)=>window.rb(icon,label,st,'',tag,act);
 /* ---------- แผ่น: ใช้ G.sheet ของฮับ · ไม่มี (เกมดีด) = แผ่นสำรองในตัว ---------- */
@@ -186,7 +192,7 @@ V.plv=vm=>{const src=s=>'<div class="h2rowline">'+ic(s.ico,20)+'<span>'+E(s.text
   '<div class="h2s" style="margin-top:12px">'+T('h2.plv.gates')+'</div><div class="h2row" style="gap:2px;margin-top:8px;align-items:flex-start">'+(vm.gates||[]).map(gate).join('')+'</div>'+
   '<div class="h2row" style="gap:8px;margin-top:12px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);border:1px dashed rgba(236,210,138,.45)"><span style="color:#ecd28a">'+ic('gift',22)+'</span><div class="t" style="font-size:11px;line-height:1.4">'+E(vm.note||T('h2.plv.note'))+'</div></div>'};};
 /* ร้านของตกแต่ง */
-V.deco=vm=>{const it=x=>'<div class="h2seed col'+(x.st=='own'?' sel':'')+(x.st=='lock'?' lock':'')+'"'+(x.st=='buy'||x.st=='own'?' data-act="deco-sel:'+x.id+'"':'')+'><div class="h2row" style="gap:8px">'+ci(x.ico,x.tier,22)+'<div style="min-width:0;flex:1"><b>'+E(x.name)+'</b><span class="sd">'+T('h2.tier.'+x.tier)+'</span></div></div>'+
+V.deco=vm=>{const it=x=>'<div class="h2seed col'+(x.st=='own'?' sel':'')+(x.st=='lock'?' lock':'')+'"'+(x.st=='buy'||x.st=='own'?' data-act="deco-sel:'+x.id+'"':'')+'><div class="h2row" style="gap:8px">'+ci(x.ico,x.tier,22,x.id)+'<div style="min-width:0;flex:1"><b>'+E(x.name)+'</b><span class="sd">'+T('h2.tier.'+x.tier)+'</span></div></div>'+
   '<div class="h2row sb" style="min-height:22px">'+(x.st=='own'?tg(T('h2.deco.own'),'ok','check'):x.st=='lock'?tg(T('h2.lvN',{n:x.lv}),'','lock'):x.st=='play'?tg(E(x.tag||T('h2.deco.play')),'','gift'):coin(x.price))+'</div></div>';
  return {title:T('h2.deco.title'),icon:'basket',html:'<div class="t" style="margin-top:2px">'+T('h2.deco.sub')+'</div>'+
   '<div class="h2row wrap" style="gap:7px;margin-top:9px">'+(vm.cols||[]).map(c=>c.soon?'<div class="chip wait">'+ic('sand',14)+E(c.name)+' · '+T('h2.soon')+'</div>':chip(E(c.name),'deco-col:'+c.id,c.sel?'sel':'')).join('')+'</div>'+
@@ -207,7 +213,7 @@ V.mg=vm=>{return {screen:true,html:'<div class="h2mg"><div class="top"><div clas
 /* ร้านลูกแก้ว (ในเกมดีด) */
 const invMeta=x=>{const o=x.o||'shop',fx=x.fx;let m=origin(o);
  if(o=='shop')m+=forever();else if(x.dmax!=null)m+=dur(x.d,x.dmax,fx);return m;};
-V.mgshop=vm=>{const unl=vm.unlimited!==false&&vm.moneyOn!==false;const card=x=>'<div class="h2seed col"><div class="h2row" style="gap:8px">'+ci(x.ico,'mc',22)+'<div style="min-width:0;flex:1"><b>'+E(x.name)+'</b><span class="sd">'+T('h2.tier.'+(x.tone||'c'))+'</span></div></div><div class="h2row wrap" style="gap:4px">'+
+V.mgshop=vm=>{const unl=vm.unlimited!==false&&vm.moneyOn!==false;const card=x=>'<div class="h2seed col"><div class="h2row" style="gap:8px">'+ci(x.ico,'mc',22,x.id)+'<div style="min-width:0;flex:1"><b>'+E(x.name)+'</b><span class="sd">'+T('h2.tier.'+(x.tone||'c'))+'</span></div></div><div class="h2row wrap" style="gap:4px">'+
   (unl?(x.own?tg(T('h2.mgshop.haveN',{n:N(Math.max(1,x.count||1))}),'ok','check')+invMeta(x)+'</div><div class="h2row wrap" style="gap:4px;margin-top:4px"><span class="t" style="font-size:11px">'+T('h2.mgshop.buyMore')+'</span>'+mcoin(x.price):mcoin(x.price)):(x.own?tg(T('h2.deco.own'),'ok','check')+invMeta(x):mcoin(x.price)))+'</div></div>';const nd=vm.need;
  return {title:T('h2.mgshop.title'),icon:'marble',html:'<div class="h2shophd"><div class="t" style="flex:1;min-width:0;line-height:1.4">'+T('h2.mgshop.note')+' <b style="color:#ffe7a8">'+T('h2.mgshop.forever')+'</b> · '+T('h2.mgshop.gacha')+'</div>'+rbx('swap',T('h2.exch'),'','','h2x:buy')+'</div>'+
   '<div class="h2row sb" style="margin-top:8px;gap:8px"><span class="h2s">'+T('h2.cMarble')+'</span><span style="font-size:15px">'+mcoin(vm.m)+'</span></div><div class="h2row sb" style="gap:8px"><span class="t">'+T('h2.cMain')+'</span>'+coin(vm.c)+'</div>'+
@@ -215,7 +221,7 @@ V.mgshop=vm=>{const unl=vm.unlimited!==false&&vm.moneyOn!==false;const card=x=>'
   (nd?'<div class="h2card" style="margin-top:12px"><div class="h2row" style="gap:10px">'+ci('sparkle','mc',24)+'<div style="flex:1;min-width:0"><div class="h2s">'+T('h2.mgshop.short',{n:N(nd.short)})+'</div><div class="t" style="font-size:11px">'+E(nd.label)+'</div></div></div><div style="margin-top:10px">'+tkx(T('h2.mgshop.exbuy',{n:N(nd.cost)}),'swap','',T('h2.mgshop.exbuyNote'),'h2x:need')+'</div></div>':'')};};
 /* ผลกาชา v2 */
 V.gres=vm=>{const lk=vm.lockUntil!=null&&(remain(vm.lockUntil)==null||remain(vm.lockUntil)>0);
- return {title:T('h2.gres.title'),icon:'chest',html:'<div class="h2gres" style="margin-top:6px">'+ci(vm.ico,vm.tier,36)+'<div class="h1">'+E(vm.name)+'</div><div class="h2row wrap" style="gap:6px;justify-content:center">'+tg(T('h2.tier.'+vm.tier))+origin('gacha')+'</div>'+
+ return {title:T('h2.gres.title'),icon:'chest',html:'<div class="h2gres" style="margin-top:6px">'+ci(vm.ico,vm.tier,36,vm.id)+'<div class="h1">'+E(vm.name)+'</div><div class="h2row wrap" style="gap:6px;justify-content:center">'+tg(T('h2.tier.'+vm.tier))+origin('gacha')+'</div>'+
   (vm.dup?'<div class="h2s" style="color:#ffe7a8">'+T('h2.gres.dup',{n:N(vm.dup)})+'</div><div class="t">'+T('h2.gres.dupNote')+'</div>':
    '<div class="t">'+T(vm.inv=='village'?'h2.gres.inVillage':'h2.gres.inMarble')+'</div>'+(lk?lockT(vm.lockUntil,vm.id):'')+
    '<div class="t" style="font-size:11px">'+(vm.dmax!=null?T('h2.gres.dur',{n:vm.dmax}):vm.fx?T('h2.gres.fx',{n:vm.fx}):'')+'</div>')+'</div>'+
@@ -223,7 +229,7 @@ V.gres=vm=>{const lk=vm.lockUntil!=null&&(remain(vm.lockUntil)==null||remain(vm.
   '<div class="h2row" style="justify-content:center;margin-top:12px">'+chip(ic('basket',14)+T('h2.gres.toInv'),'inv-open','')+'</div>'};};
 /* คลังพร้อมที่มา */
 V.inv=vm=>{const row=x=>{const lk=x.lockUntil!=null&&(remain(x.lockUntil)==null||remain(x.lockUntil)>0),o=x.o||'shop';
- return '<div class="h2inv'+(lk?' lockd':'')+'">'+ci(x.ico,'mc',20)+'<div class="nm"><b>'+E(x.name)+'</b><div class="meta">'+(lk?origin(o)+lockT(x.lockUntil,x.id):(x.count>1?tg(T('h2.mgshop.haveN',{n:N(x.count)}),'ok'):'')+invMeta(x)+(x.usable&&!x.using&&o=='shop'?tg(T('h2.inv.ready')):''))+'</div></div>'+
+ return '<div class="h2inv'+(lk?' lockd':'')+'">'+ci(x.ico,'mc',20,x.id)+'<div class="nm"><b>'+E(x.name)+'</b><div class="meta">'+(lk?origin(o)+lockT(x.lockUntil,x.id):(x.count>1?tg(T('h2.mgshop.haveN',{n:N(x.count)}),'ok'):'')+invMeta(x)+(x.usable&&!x.using&&o=='shop'?tg(T('h2.inv.ready')):''))+'</div></div>'+
   (lk?'<button class="h2mini gold" data-act="unlock:'+x.id+'">'+T('h2.inv.unlock')+' '+mcoin(x.unlockCost)+'</button>':x.using?tg(T('h2.inv.using'),'ok','check'):(o!='shop'&&x.dmax!=null&&x.d<x.dmax&&x.repairCost!=null)?'<button class="h2mini wood" data-act="repair:'+x.id+'">'+T('h2.inv.repair')+' '+mcoin(x.repairCost)+'</button>':'')+'</div>';};
  return {title:T('h2.inv.title'),icon:'basket',html:'<div class="h2row wrap" style="gap:7px;margin-top:8px">'+(vm.tabs||[]).map(t=>chip(E(t.label)+' '+t.n,'inv-tab:'+t.k,t.k==vm.tab?'sel':'')).join('')+'</div>'+
   '<div style="margin-top:8px">'+(vm.rows||[]).map(row).join('')+'</div><div class="t" style="font-size:10.5px;margin-top:10px;line-height:1.45">'+T('h2.inv.note')+'</div>'};};
