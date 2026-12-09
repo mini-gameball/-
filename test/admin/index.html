@@ -97,7 +97,15 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
   function errText(e) { var c = String((e && (e.message || e.code)) || e); return /not-admin/.test(c) ? 'บัญชีนี้ไม่ใช่ผู้ดูแล' : /no-user/.test(c) ? 'ไม่พบผู้เล่น' : /need-reason/.test(c) ? 'ต้องใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)' : /bad-amount/.test(c) ? 'จำนวนไม่ถูกต้อง' :
     /bad-start/.test(c) ? 'วันเริ่มต้องเป็นวันจันทร์' : /past/.test(c) ? 'วันเริ่มต้องเป็นวันจันทร์หน้าเป็นต้นไป' : /started/.test(c) ? 'ฤดูเริ่มแล้ว เปลี่ยนวันเริ่มไม่ได้' : 'ทำไม่สำเร็จ: ' + c; }
   function thDay(t) { return new Date(t + 7 * 3600000).toISOString().slice(0, 10); }
-  var RL = { match: 'จบเกม', levelup: 'เลเวลอัป', daily: 'รางวัลรายวัน', link: 'ผูกบัญชี', welcome: 'โบนัสต้อนรับ', buy: 'ซื้อของ', upgrade: 'อัปเกรดเอฟเฟกต์', refill: 'เติมพลังเอฟเฟกต์', ref: 'ชวนเพื่อน', refjoin: 'เพื่อนชวนมา', admin: 'ผู้ดูแลริบ' };
+  var RL = { match: 'จบเกม', levelup: 'เลเวลอัป', daily: 'รางวัลรายวัน', link: 'ผูกบัญชี', welcome: 'โบนัสต้อนรับ', buy: 'ซื้อของ', upgrade: 'อัปเกรดเอฟเฟกต์', refill: 'เติมพลังเอฟเฟกต์', ref: 'ชวนเพื่อน', refjoin: 'เพื่อนชวนมา', admin: 'ผู้ดูแลริบ',
+    // เหรียญออก/เข้า: คีย์ ledger.r จากเซิร์ฟเวอร์ (econ/h2core/exchange/gacha/recover) — ไม่รู้จัก = แสดงคีย์เดิม
+    win: 'ชนะออนไลน์', lvup: 'โบนัสเลเวลอัป (ฟาร์ม)', wage: 'ค่าแรง', sell: 'ขายผลผลิต', quest: 'ภารกิจ', questAll: 'ภารกิจครบวัน',
+    rankWeek: 'รางวัลลีกสัปดาห์', gacha: 'หีบผ้ายาย', gachaX: 'แลกเศษด้าย (หีบผ้ายาย)', unlock: 'ปลดล็อกของจากหีบ',
+    exch: 'แลกเหรียญ', exchBack: 'แลกเหรียญคืน', rent: 'เช่าของ', mlevel: 'อัปเลเวลลูกแก้ว', rush: 'เร่งซ่อม', repair: 'ซ่อมของ',
+    seed: 'ซื้อเมล็ดพันธุ์', plot: 'ซื้อแปลง', tool: 'ซื้อเครื่องมือ', deco: 'ซื้อของตกแต่ง',
+    'migrate-in': 'ย้ายบัญชี (เข้า)', 'migrate-out': 'ย้ายบัญชี (ออก)', 'welcome-dup': 'ตัดโบนัสต้อนรับซ้ำ', 'daycap-cut': 'ตัดส่วนเกินเพดานรายวัน',
+    cap: 'ชนเพดานรายวัน', xp: 'ค่าประสบการณ์', harvest: 'เก็บเกี่ยว', give: 'ส่งของ', donate: 'บริจาค', compost: 'ทำปุ๋ย', decoGet: 'ได้ของตกแต่ง' };
+  function rl(k) { return Object.prototype.hasOwnProperty.call(RL, k) ? RL[k] : k; }
   var ST = { joined: 'กดลิงก์แล้ว', qualified: 'เล่นครบ (+100)', lv: 'ถึง Lv 5 (+200)', cap: 'เกินโควตาเดือน', void: 'ไม่นับ', locked: 'ผู้ชวนถูกล็อก' };
 
   // ---------- เข้าสู่ระบบ ----------
@@ -203,7 +211,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       $('stats').innerHTML = '<table><tr><th>วัน</th><th>ออก (แจก)</th><th>เข้า (ใช้)</th><th>รายละเอียด</th></tr>' + days.map(function (d) {
         var st = r.stats[d] || {}, mi = st.minted || {}, bu = st.burned || {};
         var tm = Object.values(mi).reduce(function (a, b) { return a + b; }, 0), tb = Object.values(bu).reduce(function (a, b) { return a + b; }, 0);
-        var det = Object.keys(mi).map(function (k) { return (RL[k] || k) + ' ' + fmt(mi[k]); }).concat(Object.keys(bu).map(function (k) { return (RL[k] || k) + ' −' + fmt(bu[k]); })).join(' · ');
+        var det = Object.keys(mi).map(function (k) { return rl(k) + ' ' + fmt(mi[k]); }).concat(Object.keys(bu).map(function (k) { return rl(k) + ' −' + fmt(bu[k]); })).join(' · ');
         return '<tr><td class="d">' + sd(d) + '</td><td class="num pos">' + fmt(tm) + '</td><td class="num neg">' + fmt(tb) + '</td><td>' + esc(det) + '</td></tr>';
       }).join('') + '</table>';
       renderSplit(r.split);
@@ -247,7 +255,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       if (e.item) det.push(e.item);
       if (e.why) det.push(e.why);
       if (e.friend) det.push('เพื่อน ' + String(e.friend).slice(0, 8));
-      return '<tr><td class="d">' + dt(e.t) + '</td><td>' + esc(RL[e.r] || e.r) + '</td><td class="num ' + (e.d > 0 ? 'pos' : e.d < 0 ? 'neg' : '') + '">' + (e.d > 0 ? '+' : '') + fmt(e.d) + '</td><td class="num">' + (e.bal == null ? '' : fmt(e.bal)) + '</td><td>' + esc(det.join(' · ')) + '</td></tr>';
+      return '<tr><td class="d">' + dt(e.t) + '</td><td>' + esc(rl(e.r)) + '</td><td class="num ' + (e.d > 0 ? 'pos' : e.d < 0 ? 'neg' : '') + '">' + (e.d > 0 ? '+' : '') + fmt(e.d) + '</td><td class="num">' + (e.bal == null ? '' : fmt(e.bal)) + '</td><td>' + esc(det.join(' · ')) + '</td></tr>';
     }).join('') + '</table>';
     box.innerHTML = head + info + acts +
       '<h3>ผลตรวจย้อนหลัง 14 วัน</h3>' + au +
@@ -299,7 +307,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
     u.ledger.forEach(function (e) {
       var det = [];
       if (e.mode) det.push(e.mode); if (typeof e.sec === 'number') det.push(e.sec + 's'); if (e.won) det.push('ชนะ'); if (e.ref) det.push('อ้างอิง ' + e.ref); if (e.item) det.push(e.item); if (e.why) det.push(e.why); if (e.friend) det.push('เพื่อน ' + e.friend);
-      L.push(dtf(e.t) + ' | ' + (RL[e.r] || e.r) + ' | ' + (e.d > 0 ? '+' : '') + e.d + ' | ' + (e.bal == null ? '' : e.bal) + ' | ' + det.join(', '));
+      L.push(dtf(e.t) + ' | ' + rl(e.r) + ' | ' + (e.d > 0 ? '+' : '') + e.d + ' | ' + (e.bal == null ? '' : e.bal) + ' | ' + det.join(', '));
     });
     return L.join('\n');
   }

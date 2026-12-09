@@ -411,7 +411,7 @@ const sfx=k=>{try{G.A&&G.A.sfx(k);}catch(e){}};
 const buzz=n=>{try{G.A&&G.A.buzz(n);}catch(e){}};
 function setCoins(n){if(typeof n=='number'&&isFinite(n)&&n>=0&&G.acct){G.acct.coins=Math.floor(n);try{G.HUD&&G.HUD.coins();}catch(e){}}}
 /* เหรียญลูกแก้ว (เงิน 2 ชั้น): เก็บใน G.acct.mc.m ให้ HUD สองสกุล (H2-U) อ่าน · ไม่มี HUD สองสกุล = ไม่ทำอะไรเพิ่ม */
-function setMc(n){if(typeof n=='number'&&isFinite(n)&&n>=0&&G.acct&&S.info&&S.info.money){G.acct.mc=Object.assign({},G.acct.mc||{},{m:Math.floor(n)});try{G.HUD&&G.HUD.mc&&G.HUD.mc();}catch(e){}}}
+function setMc(n){if(typeof n=='number'&&isFinite(n)&&n>=0&&G.acct&&S.info&&S.info.money){G.acct.mc=Object.assign({},G.acct.mc||{},{m:Math.floor(n)});try{G.HUD&&G.HUD.mc&&G.HUD.mc();}catch(e){}try{G.HUD&&G.HUD.coins();}catch(e){}}}
 /* เวลาเซิร์ฟเวอร์ (CONTRACT §17.1 ข้อ 2): now จากคำตอบล่าสุด + เวลาที่ผ่านไปในเครื่อง (performance.now) — ใช้แสดงนับถอยหลังเท่านั้น เซิร์ฟเวอร์ตัดสินเอง */
 function stamp(r){if(r&&typeof r.now=='number'&&isFinite(r.now)&&!(S.srv&&r.now<nowS())){S.srv={now:r.now,pt:performance.now()};try{H2U()&&G.H2UI.sync(r.now);}catch(e){}}}   /* ไม่ถอยหลัง (คำตอบที่มาช้ากว่า) */
 /* ตัวช่วยร่วม H2-U (ui/farm_ui.js · G.H2UI) ถ้าฮับโหลดไว้แล้ว: ป้ายที่มาแบบเดียวกับคลัง/ร้าน + นาฬิกาเซิร์ฟเวอร์ร่วม · ไม่มี = ป้ายของไฟล์นี้ (หน้าตาเดียวกับต้นแบบ h2_gres/h2_inv) */
