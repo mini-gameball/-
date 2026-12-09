@@ -22,6 +22,8 @@ const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  load(){let m=null;try{m=G.S.raw(KEY);}catch(e){}C.mode=MODES.indexOf(m)>=0?m:'top';return C.mode;},
  on(){return C.mode!=='top';},
  live(){return !!(C.R&&!C.R.out);},
+ /* §23: กำลังเดินด้วยคันบังคับ/คีย์บอร์ดจริง (ความเร็ว/การเลี้ยวหน่วงนุ่มยังไม่ศูนย์) — นิ้วค้างนิ่ง = ไม่นับ */
+ driving(){const R=C.R;return !!(R&&!R.out&&R.driving&&(Math.abs(R.v)>.06||Math.abs(R.w)>.03));},
  set(m){if(MODES.indexOf(m)<0)return C.mode;C.mode=m;try{G.S.raw(KEY,m);}catch(e){}C.J.on=false;if(G.HUD&&G.HUD.cam)G.HUD.cam();if(C.topHint!=null)C.hint(C.topHint);return m;},
  cycle(){return C.set(MODES[(MODES.indexOf(C.mode)+1)%MODES.length]);},
  /* คำแนะนำล่างตามมุม: ฉากส่งข้อความของมุมสูงมา · tps/fps ใช้ cam3.hint */
@@ -51,7 +53,7 @@ function kbIn(){if(!C.live()||blocked())return null;const f=(KD.f?1:0)-(KD.b?1:0
 const kClear=()=>{for(const k in KD)KD[k]=false;};
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||typing(e.target))return;
  const m=KM[e.code];
- if(m){if(!C.live()||blocked())return;KD[m]=true;KD.shift=e.shiftKey;e.preventDefault();return;}
+ if(m){if(!C.live()||blocked())return;if(!e.repeat&&G.CW)G.CW.tapShown=false;KD[m]=true;KD.shift=e.shiftKey;e.preventDefault();return;}
  if(e.code==='KeyC'&&!e.repeat){if(blocked()||!document.getElementById('hudCam'))return;C.cycle();e.preventDefault();}
  else if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&(KD.f||KD.b||KD.l||KD.r))KD.shift=true;});
 window.addEventListener('keyup',e=>{const m=KM[e.code];if(m)KD[m]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight'||!e.shiftKey)KD.shift=e.shiftKey;});
@@ -81,7 +83,7 @@ const jr=()=>clamp(Math.min(K.W,K.H)*.2,60,104);
 /* มุมต่ำ = หมุดมากองกลางจอตรงที่นิ้วลาก → เริ่มลากบนหมุดก็เดินได้ (ลากเกิน 8px = ลากเดิน ไม่นับเป็นแตะหมุด · แตะเฉยๆ = หมุดทำงานเหมือนเดิม) */
 function pinDrag(){const L=document.getElementById('pins');if(!L||L._c3)return;L._c3=1;let d=null,no=0;
  L.addEventListener('pointerdown',e=>{if(!C.live()||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false};});
- window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;C.drag(0,0,'start',e);}
+ window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;C.drag(0,0,'start',e);}
   if(d.drag){C.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
  const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.drag){C.drag(0,0,'end',e);no=performance.now();}d=null;};
  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);

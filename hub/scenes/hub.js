@@ -223,6 +223,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   else if(Math.hypot(pp.x-yp[0],pp.z-yp[1])<2.8)b={text:'คุยกับยาย',icon:'home',act:'talk-yai'};
   G.HUD.ctx(b);},
  /* ---------- อินพุต ---------- */
+ walking(){return HC.view=='walk'&&(!!HC.walk||!!(K.CAM3&&K.CAM3.driving()));},   /* §23 */
  drag(dx,dy,ph,e){if(HC.view=='walk'&&K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
   if(HC.view=='over'){if(ph=='start'){HC.dragging=true;HC.yawV=0;}if(ph=='move'){const v=-dx*.28;HC.yaw+=v;HC.yawV=v/Math.max(.016,1/60)*.5;}
    if(ph=='end'){HC.dragging=false;HC.yawT=Math.round((HC.yaw+HC.yawV*.22)/90)*90;}return;}

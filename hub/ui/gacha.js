@@ -44,7 +44,7 @@ const TX={
  rCap:['สุ่มได้วันละ {cap} ครั้ง (เวลาไทย)','Up to {cap} pulls a day (Thai time)'],
  rPer:['ในแต่ละระดับ ทุกชิ้นมีโอกาสเท่ากัน','Within a tier, every item has the same chance'],
  /* ผล */
- opening:['เปิดหีบ…','Opening…'],skip:['เปิดทั้งหมด','Reveal all'],
+ opening:['เปิดหีบ…','Opening…'],skip:['เปิดทั้งหมด','Reveal all'],skipFx:['ข้าม','Skip'],fxBest:['ดีที่สุดในชุดนี้','Best in this set'],
  res_l:['ได้ของตำนาน','Legendary!'],res_u:['ได้ของหายากพิเศษ','Ultra rare!'],res_r:['ได้ของหายาก','Rare find'],res_c:['ได้ของจากหีบ','From the chest'],
  isNew:['ใหม่','New'],dupTo:['ซ้ำ · เศษด้าย +{n}','Dup · +{n} threads'],
  whyP:['การันตีครั้งที่ {at}','Pull-{at} guarantee'],whyT:['การันตีชุด 10','10-pull guarantee'],
@@ -110,16 +110,16 @@ const icOf=it=>it&&it.cat&&it.cat!='o'?CAT_IC[it.cat]||'gc_chest':SLOT_IC[it&&it
 /* ---------- ภาพลายผ้า: tiles.jpg + chars.json ของหน้าตัวละคร (โดเมนเดียวกัน · โหลดเมื่อเปิดหีบครั้งแรก) ---------- */
 const CH=C.gachaChars||'../chars/';
 let TILE=null,TILEP=null;
-function loadTiles(){if(TILEP)return TILEP;TILEP=fetch(CH+'chars.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){TILE={map:j.items,url:CH+'tiles.jpg'};const im=new Image();im.src=TILE.url;}return TILE;}).catch(()=>null);return TILEP;}
-const TW=1024,THt=2944;
+function loadTiles(){if(TILEP)return TILEP;TILEP=fetch(CH+'chars.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){TILE={map:j.items,url:CH+'tiles.jpg'};THt=Math.max(2944,j.tilesH|0,...Object.values(j.items).map(v=>v&&v.tile&&v.tile.length==4?v.tile[1]+v.tile[3]:0));/* ความสูง tiles.jpg จริงจาก chars.json (ชุดตำนานต่อแถวท้าย · ไม่ฝังค่า) */const im=new Image();im.onload=()=>{const h=im.naturalHeight|0;if(h&&h!==THt){THt=h;if(S.el&&S.view!='result'){S.keep=true;render();}}};/* ภาพที่ได้จริงตัดสินสุดท้าย (กันแคชเก่า chars.json/tiles.jpg คนละรุ่น) */im.src=TILE.url;}return TILE;}).catch(()=>null);return TILEP;}
+const TW=1024;let THt=2944;   /* 2944 = แผ่นรุ่นก่อนชุดตำนาน (ใช้เมื่อ chars.json ไม่มี tilesH) */
 /* ชุดตำนาน "ทุ่งรวงทองยามเย็น": ยังไม่มีลายจริงใน tiles.jpg → วาดผ้าไหมไล่สีเย็น + รวงข้าวเรขาคณิต + ลูกแก้วเรียงแถว (ตามร่างแนวคิด m2chars) */
 const DUSK=(window.FAB?FAB.enc:(s=>'url("data:image/svg+xml;utf8,'+encodeURIComponent(s)+'")'))("<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#f4c766'/><stop offset='.55' stop-color='#e0874a'/><stop offset='1' stop-color='#7d3e6e'/></linearGradient></defs><rect width='48' height='48' fill='url(#g)'/><path d='M24 6v18M24 10l-5-4M24 14l-5-4M24 18l-5-4M24 10l5-4M24 14l5-4M24 18l5-4' stroke='#fff1c4' stroke-width='1.6' fill='none' opacity='.85'/><path d='M0 34h48' stroke='#ffe3a0' stroke-width='1' opacity='.7'/><circle cx='8' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><circle cx='24' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><circle cx='40' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><path d='M0 46h48' stroke='#ffe3a0' stroke-width='1' opacity='.7'/></svg>");
 function swatch(it,big,dim){
  if(it.cat&&it.cat!='o')return '<i class="gsw t'+it.tr+' nt gk'+it.cat+(dim?' dim':'')+'">'+ic(icOf(it),big?30:20)+'</i>';   /* ลูกแก้ว/เอฟเฟกต์/ของแต่งบ้าน: วงแก้ว/ป้ายไม้ + ไอคอนหมวด */
- const t=TILE&&TILE.map[it.id]&&TILE.map[it.id].tile;let st='';
+ let t=TILE&&TILE.map[it.id]&&TILE.map[it.id].tile;let st='';if(t&&(t.length!=4||t[1]+t[3]>THt))t=null;   /* tile เกินแผ่นที่มีจริง (แคชภาพรุ่นเก่า) = ใช้ภาพสำรอง */
  if(t&&t.length==4){const [x,y,w,h]=t;st='background-image:url('+TILE.url+');background-size:'+(TW/w*100).toFixed(2)+'% '+(THt/h*100).toFixed(2)+'%;background-position:'+(x/(TW-w)*100).toFixed(2)+'% '+(y/(THt-h)*100).toFixed(2)+'%';}
  else if(it.tr=='l')st='background-image:'+DUSK+';background-size:'+(big?'40px':'30px');
- return '<i class="gsw t'+it.tr+(t?'':' nt')+(it.tr=='l'&&!t?' dk':'')+(dim?' dim':'')+'" style="'+st.replace(/"/g,'&quot;')+'">'+(t?'':ic(icOf(it),big?30:20))+'<b class="gsl">'+ic(icOf(it),big?14:11)+'</b></i>';}
+ return '<i class="gsw t'+it.tr+(t?'':' nt')+(it.tr=='l'?(t?' lg':' dk'):'')+(dim?' dim':'')+'" style="'+st.replace(/"/g,'&quot;')+'">'+(t?'':ic(icOf(it),big?30:20))+'<b class="gsl">'+ic(icOf(it),big?14:11)+'</b></i>';}
 const nameOf=it=>esc(it&&it.n?(it.n[lang()]||it.n[0]):it&&it.id||'');
 /* ---------- CSS (ฉีดครั้งเดียว · CSP ฮับอนุญาต style inline) ---------- */
 const CSS=`
@@ -167,6 +167,11 @@ const CSS=`
 /* ลายผ้าชิ้นของ */
 #gacha .gsw{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:9px;flex:none;background:#6a4a30 center/cover;border:2px solid #9a7a48;color:#f6ead0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
 #gacha .gsw.nt{background-color:#5a3a24}#gacha .gsw.tl{border-color:#f4c766}#gacha .gsw.tu{border-color:#ecd28a}#gacha .gsw.tr{border-color:#8aa2bd}
+/* ลายจริงของชุดตำนาน (lg): กรอบทอง-ม่วง 2 ชั้น + แสงไหมกวาดช้าๆ */
+#gacha .gsw.tl.lg{overflow:hidden;box-shadow:0 0 0 1.5px #8a4a9a,0 0 10px rgba(255,214,140,.5),inset 0 0 0 1px rgba(255,240,190,.65)}
+#gacha .gsw.tl.lg:before{content:"";position:absolute;top:0;bottom:0;left:-70%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,244,210,.42),transparent);animation:gcSilk 4.6s ease-in-out infinite;pointer-events:none}
+#gacha .gsw.tl.lg .gsl{right:1px;bottom:1px}
+@keyframes gcSilk{0%,60%{left:-70%}100%{left:140%}}
 #gacha .gsw .gsl{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#3d2616;border:1.5px solid #c9a24a;color:#ffe7a8}
 #gacha .gsw.nt .gsl{display:none}
 #gacha .gsw.dk{color:#fff6d8;text-shadow:0 1px 2px rgba(60,20,30,.8)}#gacha .gsw.dk .ic{filter:drop-shadow(0 1px 1px rgba(60,20,30,.9))}
@@ -288,12 +293,77 @@ const CSS=`
 @media (max-width:380px){#gacha .tkw.ul .tk{font-size:15px}#gacha .tkw.ul .tk .stub{flex-basis:48px}}
 @media (max-height:700px){#gacha .ggrid.one{margin-top:6px}#gacha .ggrid.one .gc{width:124px}#gacha .grh{min-height:46px}#gacha .grh .h{font-size:20px}#gacha .gdet{margin-top:8px;gap:5px}#gacha .gresb{margin-top:8px;gap:8px}}
 #gacha .gmhd{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12.5px;color:#ecd28a;font-weight:600;margin-top:6px}
-@media (prefers-reduced-motion:reduce){#gacha .gc.tl.up .gray,#gacha .gc.tl.up .gfly,#gacha .gc.tu.up .gf:after{animation:none}#gacha .gci{transition-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#gacha .gc.tl.up .gray,#gacha .gc.tl.up .gfly,#gacha .gc.tu.up .gf:after,#gacha .gsw.tl.lg:before{animation:none}#gacha .gsw.tl.lg:before{display:none}#gacha .gci{transition-duration:.01s}}
 @media (orientation:landscape) and (max-height:560px){#gacha .gcols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}#gacha .ghero{height:96px}#gacha .ghero svg{width:156px;height:96px}#gacha .gtop{min-height:50px}#gacha .gcolB>.gcard0:first-child{margin-top:4px}
  #gacha .gbtns{margin-top:10px;gap:10px}#gacha .gcolA .grow{margin-top:10px}#gacha .gwrap{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
 @media (min-width:700px) and (orientation:portrait),(min-width:700px) and (min-height:561px){#gacha .gwrap{left:50%;width:520px;margin-left:-260px}#gacha .gres{left:50%;width:560px;margin-left:-280px}}
 `;
-function injectCss(){if(document.getElementById('gachaCss'))return;const s=document.createElement('style');s.id='gachaCss';s.textContent=CSS;document.head.appendChild(s);}
+const FXCSS=`
+/* ---------- เอฟเฟกต์เปิดหีบ (LEGEND528 · เจ้าของ 9 ธ.ค.) — ไล่ระดับ c < r < u < l · ระดับจากผลเซิร์ฟเวอร์เท่านั้น · transform/opacity ล้วน (ไม่มี canvas/WebGL) ---------- */
+#gacha .ghero:before{content:"";position:absolute;left:50%;top:54%;width:300px;height:210px;margin:-105px 0 0 -150px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side,rgba(255,214,152,.55),rgba(255,180,100,.16) 60%,rgba(255,160,80,0))}
+#gacha .ghero svg{position:relative}
+#gacha .ghero.wait:before{animation:gcPulse 1s ease-in-out infinite}
+#gacha .ghero.wait svg{--a:1.6px;--r:1.3deg;animation:gcRattle .42s ease-in-out infinite}
+@keyframes gcPulse{0%,100%{opacity:.4;transform:scale(.92)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes gcRattle{0%,100%{transform:translate(0,0) rotate(0)}22%{transform:translate(calc(var(--a) * -1),calc(var(--a) * -.45)) rotate(calc(var(--r) * -1))}48%{transform:translate(var(--a),0) rotate(var(--r))}74%{transform:translate(calc(var(--a) * -.55),calc(var(--a) * -.6)) rotate(calc(var(--r) * -.5))}}
+@keyframes gcBump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-10px) scale(1.04,.97)}70%{transform:translateY(2px) scale(.99,1.02)}100%{transform:none}}
+@keyframes gcFlash{0%{opacity:0;transform:scale(.55)}18%{opacity:1}100%{opacity:0;transform:scale(1.35)}}
+@keyframes gcSpk{0%{opacity:0;transform:translate(0,0) scale(.3)}14%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
+@keyframes gcRot{to{transform:rotate(360deg)}}
+@keyframes gcSlit{from{opacity:.35}to{opacity:.95}}
+#gacha .gfxon .grh{min-height:34px}
+#gacha .gfx{--tc:255,206,140;position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px}
+#gacha .gfx.col.kc{--tc:248,236,210}#gacha .gfx.col.kr{--tc:152,192,246}#gacha .gfx.col.ku{--tc:255,214,120}#gacha .gfx.col.kl{--tc:255,204,112}
+#gacha .gfxst{position:relative;width:300px;height:250px;display:grid;place-items:center}
+#gacha .gfxst>i{position:absolute;pointer-events:none;display:block}
+#gacha .gfxg0,#gacha .gfxg1{left:50%;top:54%;width:340px;height:300px;margin:-150px 0 0 -170px;border-radius:50%;opacity:0;transform:scale(.7);transition:opacity .45s,transform .5s cubic-bezier(.3,1.3,.5,1)}
+#gacha .gfxg0{background:radial-gradient(closest-side,rgba(255,206,140,.5),rgba(255,170,90,.15) 60%,rgba(255,160,80,0))}
+#gacha .gfx.go .gfxg0{opacity:1;transform:scale(1);animation:gcPulse .9s ease-in-out infinite}
+#gacha .gfx.col .gfxg0{opacity:0;animation:none}
+#gacha .gfxg1{background:radial-gradient(closest-side,rgba(var(--tc),.55),rgba(var(--tc),.16) 60%,rgba(var(--tc),0))}
+#gacha .gfx.kl .gfxg1{background:radial-gradient(closest-side,rgba(255,244,200,.92),rgba(244,199,102,.6) 28%,rgba(224,135,74,.36) 48%,rgba(152,80,170,.3) 68%,rgba(125,62,110,0))}
+#gacha .gfx.col .gfxg1{opacity:.85;transform:scale(.95)}
+#gacha .gfx.col.ku .gfxg1{opacity:1;transform:scale(1.06)}#gacha .gfx.col.kl .gfxg1{opacity:1;transform:scale(1.1)}
+#gacha .gfx.hush .gfxg1{opacity:.22;transform:scale(.78);transition-duration:.35s}
+#gacha .gfx.burst .gfxg1{opacity:1;transform:scale(1.12)}#gacha .gfx.ku.burst .gfxg1{transform:scale(1.28)}#gacha .gfx.kl.burst .gfxg1{transform:scale(1.5)}
+#gacha .gfxbox{position:relative;width:236px;height:146px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+#gacha .gfxbox svg{display:block;width:236px;height:146px}
+#gacha .gfxbox .cloth{opacity:0;transition:opacity .3s}#gacha .gfx.pop .gfxbox .cloth{opacity:1}
+#gacha .gfxbox .lid{transform-origin:118px 62px;transition:transform .42s cubic-bezier(.3,1.5,.5,1)}
+#gacha .gfx.pop .gfxbox .lid{transform:translateY(-14px) rotate(-15deg)}
+#gacha .gfx.kc{--a:1.4px;--r:1deg}#gacha .gfx.kr{--a:2.4px;--r:1.8deg}#gacha .gfx.ku{--a:3.4px;--r:2.6deg}#gacha .gfx.kl{--a:4.2px;--r:3.2deg}
+#gacha .gfx.go .gfxbox{animation:gcRattle .36s ease-in-out infinite}
+#gacha .gfx.go.kr .gfxbox{animation-duration:.3s}#gacha .gfx.go.ku .gfxbox{animation-duration:.25s}#gacha .gfx.go.kl .gfxbox{animation-duration:.22s}
+#gacha .gfx.go.col.ku .gfxbox{--a:4.4px;--r:3.4deg}#gacha .gfx.go.col.kl .gfxbox{--a:6px;--r:4.4deg}
+#gacha .gfx.still .gfxbox{animation:none}
+#gacha .gfx.still.hush .gfxbox{--a:.7px;--r:.35deg;animation:gcRattle .14s linear infinite}
+#gacha .gfx.still.burst .gfxbox{animation:gcBump .55s ease-out 1}
+#gacha .gfxslit{position:absolute;left:12%;right:12%;top:36%;height:12px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side,rgba(255,250,232,.95),rgba(var(--tc),.75) 45%,rgba(var(--tc),0))}
+#gacha .gfx.go .gfxslit{animation:gcSlit .45s ease-in-out infinite alternate}
+#gacha .gfx.hush .gfxslit{animation:none;opacity:1}#gacha .gfx.pop .gfxslit{animation:none;opacity:0;transition:opacity .3s}
+#gacha .gfxray{left:50%;top:50%;width:540px;height:540px;margin:-270px 0 0 -270px;opacity:0;transform:scale(.25);transition:opacity .45s,transform .8s cubic-bezier(.2,.9,.3,1);-webkit-mask:radial-gradient(circle,#000 10%,transparent 64%);mask:radial-gradient(circle,#000 10%,transparent 64%)}
+#gacha .gfxray:before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(255,230,160,.34) 0 6deg,transparent 6deg 20deg);animation:gcRot 16s linear infinite}
+#gacha .gfx.kl .gfxray:before{background:repeating-conic-gradient(rgba(255,228,152,.5) 0 5deg,transparent 5deg 14deg,rgba(200,140,232,.42) 14deg 19deg,transparent 19deg 28deg);animation-duration:11s}
+#gacha .gfx.burst .gfxray{opacity:.75;transform:scale(.85)}#gacha .gfx.kl.burst .gfxray{opacity:1;transform:scale(1.08)}
+#gacha .gfxfl{left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(255,251,238,.95),rgba(var(--tc),.5) 42%,rgba(var(--tc),0))}
+#gacha .gfx.kc .gfxfl{width:200px;height:200px;margin:-100px 0 0 -100px}
+#gacha .gfx.burst .gfxfl{animation:gcFlash .6s ease-out 1 forwards}#gacha .gfx.kl.burst .gfxfl{animation-duration:.9s}
+#gacha .gfxs{left:50%;top:46%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;opacity:0;background:#fff6d0;box-shadow:0 0 8px 3px rgba(var(--tc),.85)}
+#gacha .gfxs.pu{background:#f6e2ff;box-shadow:0 0 8px 3px rgba(196,128,236,.85)}
+#gacha .gfx.burst .gfxs{animation:gcSpk 1.15s cubic-bezier(.2,.8,.3,1) 1 forwards}
+#gacha .gfx.kl.pop .gfxs{animation:gcSpk 1.15s cubic-bezier(.2,.8,.3,1) 1 forwards,gcTw .5s 1.2s ease-in-out infinite alternate}
+#gacha .gfxf{width:5px;height:5px;border-radius:50%;opacity:0;background:#f2f09a;box-shadow:0 0 7px 3px rgba(226,240,140,.7)}
+#gacha .gfx.pop .gfxf{animation:gcFly 3.2s ease-in-out infinite}
+#gacha .gfxlab{position:relative;margin-top:16px;min-height:52px;text-align:center;font-size:22px;font-weight:800;letter-spacing:.3px;color:rgb(var(--tc));text-shadow:0 2px 0 rgba(40,20,10,.9);opacity:0;transform:translateY(8px) scale(.9);transition:opacity .35s,transform .4s cubic-bezier(.3,1.5,.5,1)}
+#gacha .gfxlab small{display:block;font-size:12px;font-weight:600;color:#e0cfa8;letter-spacing:0;margin-bottom:2px}
+#gacha .gfx.kl .gfxlab{color:#ffd98a;text-shadow:0 2px 0 rgba(40,20,10,.9),0 0 14px rgba(196,120,220,.75)}
+#gacha .gfx.lab .gfxlab{opacity:1;transform:none}
+@media (max-height:620px){#gacha .gfx{min-height:0}#gacha .gfxst{transform:scale(.78);margin:-22px 0}}
+@media (prefers-reduced-motion:reduce){#gacha .ghero.wait svg,#gacha .gfx .gfxbox,#gacha .gfx.still.hush .gfxbox,#gacha .gfx.still.burst .gfxbox{animation:none}
+ #gacha .ghero.wait:before{animation:none;opacity:.8}#gacha .gfx.go .gfxg0{animation:none}#gacha .gfx.go .gfxslit{animation:none;opacity:.6}
+ #gacha .gfxray,#gacha .gfxs,#gacha .gfxf,#gacha .gfxfl{display:none}#gacha .gfxbox .lid,#gacha .gfxlab{transition:opacity .3s}#gacha .gfxlab{transform:none}#gacha .gfxg0,#gacha .gfxg1{transition:opacity .45s}}
+`;
+function injectCss(){if(document.getElementById('gachaCss'))return;const s=document.createElement('style');s.id='gachaCss';s.textContent=CSS+FXCSS;document.head.appendChild(s);}
 /* ---------- หีบไม้ (SVG วาดเอง) ---------- */
 function chestSvg(){return '<svg viewBox="0 0 236 146" aria-hidden="true"><defs><linearGradient id="gcW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8774a"/><stop offset="1" stop-color="#5e3a20"/></linearGradient><radialGradient id="gcIn" cx=".5" cy=".9" r=".7"><stop offset="0" stop-color="#ffe2a0"/><stop offset="1" stop-color="#ffbf70" stop-opacity="0"/></radialGradient>'+
  '<pattern id="gcMud" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#36496a"/><path d="M7 1L13 7L7 13L1 7Z" fill="#e9dcc0" opacity=".9"/><path d="M7 4L10 7L7 10L4 7Z" fill="#8a3c35"/></pattern></defs>'+
@@ -360,7 +430,7 @@ function vMain(){const i=S.info;if(!i)return vLoad();
   return tk(T(label,{p:nf(p)}),k==10?'gc_chest':'coin',k==10?'':'sec sm',T(k==10?'pull10no':'pull1no'),'gc-pull:'+k);};
  const until=i.box&&i.box.to?T('boxOpen',{d:new Date(i.box.to).toLocaleDateString(lang()?'en-GB':'th-TH',{day:'numeric',month:'short'})}):T('boxAlways');
  return topBar()+'<div class="gcols"><div class="gcolA">'+
-  '<div class="ghero'+(open?'':' shut')+'">'+chestSvg()+'</div>'+
+  '<div class="ghero'+(open&&!S.busy?'':' shut')+(open&&S.busy&&S.pend&&S.pend.op!='exchange'?' wait':'')+'">'+chestSvg()+'</div>'+
   (S.unsure?'<div class="gwarn">'+T('unsure')+'<div style="margin-top:8px">'+tk(T('retry'),'sparkle','sm','', 'gc-retry')+'</div></div>':'')+
   (LAND.matches?grow(open):'')+
   (!open?'<div class="gwarn">'+ic('lock',15)+' '+whyText(S.why)+'</div>':'')+
@@ -427,7 +497,7 @@ function card(x,k,one,up){const it=Object.assign({},itemOf(x.id)||{id:x.id,s:'sh
   '<div class="gf"><i class="gtier"></i><i class="gog" title="'+T('origin')+'">'+ic('gc_chest',one?14:10)+'</i>'+(x.new&&locked(x)?'<i class="glk">'+ic('sand',10)+'</i>':'')+swatch(it,one)+'<div class="gnm">'+nameOf(it)+'</div>'+
   (x.new?'<span class="gtg nw">'+T('isNew')+'</span>':'<span class="gtg dp">'+T('dupTo',{n:nf(x.dup)})+'</span>')+(why?'<span class="gwhy">'+why+'</span>':'')+'</div></div>'+fl+'</div>';}
 function best(got){return TIERS.find(t=>got.some(x=>x.tr==t))||'c';}
-function vRes(){const r=S.res,one=r.got.length==1,b=best(r.got),dn=!!r.done;
+function vRes(){const r=S.res;if(r.ph=='chest')return vFx(r);const one=r.got.length==1,b=best(r.got),dn=!!r.done;
  const nN=r.got.filter(x=>x.new).length,dN=r.got.length-nN,left=S.info?Math.max(1,S.info.pity.at-r.pity):0,nL=r.got.filter(x=>x.new&&locked(x)).length;
  const x0=r.got[0],it0=Object.assign({},itemOf(x0.id)||{n:[x0.id,x0.id]},{tr:x0.tr}),ulOne=one&&x0.new&&locked(x0);
  const H=dn?'<div class="h t'+b+'" id="gcH">'+T('res_'+b)+'</div><div class="s" id="gcHs">'+hsub(r)+'</div>':'<div class="h" id="gcH">'+T('opening')+'</div><div class="s" id="gcHs"></div>';
@@ -441,6 +511,42 @@ function vRes(){const r=S.res,one=r.got.length==1,b=best(r.got),dn=!!r.done;
   '<div class="gsum'+(dn?' on':'')+'" id="gcSum">'+sum+'</div></div>'+
   '<div class="gresb'+(dn?' on':'')+'" id="gcResB">'+(ulOne?ulTicket(x0)+'<div class="gnote2" style="margin-top:-4px">'+T('ulWait',{w:waitTxt()})+'</div>':tk(T('doneBtn'),'gc_chest','','','gc-done'))+row+'</div>'+
   (dn?'':'<div class="gskip" id="gcSkip">'+tk(T('skip'),'skip','sec sm','','gc-skip')+'</div>')+'</div>';}
+/* ---------- เอฟเฟกต์เปิดหีบก่อนพลิกการ์ด (LEGEND528 · เจ้าของ 9 ธ.ค.) ----------
+   ระดับ = ระดับสูงสุดของผลจากเซิร์ฟเวอร์ (best(r.got)) เท่านั้น · ไม่มีการเดา/สุ่มในเครื่อง (ตำแหน่งประกายคำนวณจากลำดับ ไม่ใช่สุ่ม)
+   ไล่ระดับ c < r < u < l: เขย่านาน/แรง/ถี่ขึ้น · สีแสงบอกระดับ (ครีม · ฟ้า · ทอง · ทอง-ม่วง) · u = แสงพุ่ง + ประกายทอง ·
+   l = เขย่าแรงสุด → หน่วงเงียบลุ้น (แสงหรี่ ฝาสั่น แสงลอดฝา) → แสงพุ่งทอง-ม่วง + แฟลช + ประกายทอง/ม่วง + หิ่งห้อย
+   สุ่ม 10 ครั้ง: ป้าย "ดีที่สุดในชุดนี้ · <ระดับ>" ก่อนพลิกการ์ด · ปุ่ม "ข้าม" = เปิดการ์ดทั้งหมดทันที · หลังการ์ดยังเหมือนกันทุกใบ
+   prefers-reduced-motion: ไม่เขย่า ไม่มีแสงพุ่ง/ประกาย เหลือแสงจางเปลี่ยนสี + ช่วงสั้นลง · เสียง = G.A.sfx เดิม (tok wood bell stamp) */
+const RM=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+/* มิลลิวินาที: col = แสงเปลี่ยนเป็นสีระดับ · sh = หยุดเขย่า · hush = เงียบลุ้น (ตำนาน) · burst = แสงพุ่ง/ประกาย · pop = ฝาเปิด · lab = ป้ายระดับ · end = ไปหน้าการ์ด · k = เสียงเคาะระหว่างเขย่า */
+const FXT={c:{col:300,sh:560,burst:600,pop:640,lab:460,end:1100,k:1},r:{col:420,sh:860,burst:880,pop:940,lab:600,end:1500,k:2},
+ u:{col:560,sh:1260,burst:1280,pop:1360,lab:760,end:2150,k:3},l:{col:700,sh:1520,hush:1560,burst:2200,pop:2260,lab:2330,end:3650,k:4}};
+const FXR={c:{col:120,sh:0,burst:300,pop:340,lab:200,end:700,k:0},r:{col:160,sh:0,burst:380,pop:420,lab:240,end:850,k:0},
+ u:{col:180,sh:0,burst:460,pop:500,lab:280,end:1000,k:0},l:{col:220,sh:0,burst:620,pop:660,lab:660,end:1450,k:0}};
+function vFx(r){const b=best(r.got),ten=r.got.length>1,n=b=='l'?16:b=='u'?10:b=='r'?6:0,R=b=='l'?128:b=='u'?100:78;
+ const sp=Array.from({length:n},(_,j)=>{const a=j/n*6.2832+(j%2?.22:0),d=R*(.72+.28*((j*5)%4)/3);
+  return '<i class="gfxs'+(b=='l'&&j%3==1?' pu':'')+'" style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d*.78-18)+'px;animation-delay:'+(j%4)*45+'ms"></i>';}).join('');
+ const ff=b=='l'?Array.from({length:8},(_,j)=>'<i class="gfxf" style="left:'+(10+j*11)+'%;top:'+(22+(j*37)%46)+'%;--fx:'+((j%2?1:-1)*(10+j*3))+'px;--fy:'+(-26-j*5)+'px;animation-delay:'+(j*.4).toFixed(1)+'s"></i>').join(''):'';
+ return '<div class="gres gfxon"><div class="grh"><div class="h" id="gcH">'+T('opening')+'</div></div>'+
+  '<div class="gfx k'+b+'" id="gcFx" data-tier="'+b+'"><div class="gfxst"><i class="gfxg0"></i><i class="gfxg1"></i>'+(b=='l'||b=='u'?'<i class="gfxray"></i>':'')+'<i class="gfxfl"></i>'+
+  '<div class="gfxbox">'+chestSvg()+'<i class="gfxslit"></i></div>'+sp+ff+'</div>'+
+  '<div class="gfxlab" id="gcFxLab">'+(ten?'<small>'+T('fxBest')+'</small>':'')+T('tier_'+b)+'</div></div>'+
+  '<div class="gskip" id="gcSkip">'+tk(T('skipFx'),'skip','sec sm','','gc-skip')+'</div></div>';}
+function fxRun(){const r=S.res;if(!r||r.ph!='chest'||!S.el||!$('#gcFx'))return;const b=best(r.got),rm=!!RM.matches,P=(rm?FXR:FXT)[b];
+ const F=S.fx={tier:b,rm:rm,t0:performance.now(),ev:[],P:P};
+ const st=k=>{const e=$('#gcFx');if(!e||S.fx!==F)return;e.classList.add(k);F.ev.push([k,Math.round(performance.now()-F.t0)]);};
+ st('go');
+ for(let j=0;j<P.k;j++)later(()=>{if(S.fx===F)sfx('sfx_tok');},Math.round(P.sh*(j+.4)/P.k));
+ later(()=>st('col'),P.col);
+ later(()=>st('still'),P.sh);
+ if(P.hush)later(()=>st('hush'),P.hush);
+ later(()=>{st('burst');const g=$('.gres');if(g&&(b=='l'||b=='u'))g.classList.add(b=='l'?'glow-l':'glow-u');
+  if(b=='l'){sfx('sfx_stamp');buzz(40);later(()=>sfx('sfx_bell'),180);}else if(b=='u'){sfx('sfx_bell');buzz(15);}else if(b=='r')sfx('sfx_tok');},P.burst);
+ later(()=>{st('pop');sfx('sfx_wood');},P.pop);
+ later(()=>st('lab'),P.lab);
+ later(()=>fxEnd(false),P.end);}
+function fxEnd(skip){const r=S.res;if(!r||r.ph!='chest')return;clearTimers();r.ph='cards';if(S.fx)S.fx.ev.push([skip?'skip':'end',Math.round(performance.now()-S.fx.t0)]);
+ if(S.view!='result'||!S.el)return;render();if(skip)reveal(true);else later(()=>reveal(false),r.got.length==1?160:240);}
 function hsub(r){return TIERS.map(t=>[t,r.got.filter(x=>x.tr==t).length]).filter(x=>x[1]).map(x=>T('tier_'+x[0])+' '+x[1]).join(' · ');}   /* นับตามจริงทุกระดับ */
 function reveal(all){const r=S.res;if(!r)return;const cs=[...S.el.querySelectorAll('.gc')];let k=cs.findIndex(c=>!c.classList.contains('up'));
  const one=c=>{c.classList.add('up');const tr=c.classList.contains('tl')?'l':c.classList.contains('tu')?'u':c.classList.contains('tr')?'r':'c';
@@ -483,7 +589,7 @@ function doPull(k,retry){
  const attempt=()=>call(p).then(r=>{S.pend=null;S.busy=false;S.res=r;stamp(r);setCoins(r.coins);setMc(r.mc);
    i.coins=r.coins;if(typeof r.mc=='number')i.mc=r.mc;i.threads=r.threads;i.pity.n=Math.min(r.pity,i.pity.at-1);i.pity.left=Math.max(1,i.pity.at-r.pity);
    r.got.forEach(x=>{const it=i.items.find(z=>z.id==x.id);if(it)it.own=1;});
-   S.view='result';S.resNew=!S.el;S.unsure=false;render();if(S.el){sfx('sfx_wood');later(()=>reveal(false),r.got.length==1?260:420);}
+   S.view='result';S.resNew=!S.el;S.unsure=false;r.ph='chest';render();if(S.el)fxRun();
    loadInfo().catch(()=>{});},
   e=>{const c=codeOf(e);
    if(CERTAIN.has(c)){S.pend=null;S.busy=false;S.keep=true;render();G.toast&&G.toast(errText(c),2600,'lock');if(c=='coins'||c=='day-cap'||c=='off'||c=='box-closed')loadInfo().then(()=>{S.keep=true;render();},()=>{});return;}
@@ -518,12 +624,12 @@ function open(){
  if(!S.el){S.el=document.createElement('div');S.el.id='gacha';S.el.setAttribute('role','dialog');S.el.setAttribute('aria-label',T('title'));(document.getElementById('ui')||document.body).appendChild(S.el);}
  S.exSel=null;S.arm=null;
  if(S.pend&&!S.busy&&!S.unsure&&S.pend.op!='exchange')S.unsure=true;      /* ค้างคำขอโดยไม่รู้ผล = ให้กดตรวจผล */
- if(S.res&&S.resNew){S.resNew=false;S.view='result';render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));sfx('sfx_wood');later(()=>reveal(false),420);   /* ผลที่มาตอนปิดหีบ */
+ if(S.res&&S.resNew){S.resNew=false;S.view='result';S.res.ph='chest';render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));fxRun();   /* ผลที่มาตอนปิดหีบ */
   return loadInfo().then(()=>S.info,()=>S.info);}
  S.view='load';S.res=null;render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));sfx('sfx_wood');
  return loadInfo().then(()=>{if(S.view!='result')go('main');ensureTick();return S.info;},e=>{const c=codeOf(e);S.why=c;if(S.view=='result')return null;if((S.busy||S.unsure)&&S.info)go('main');else go('err');return null;});}
 /* ปิดหีบ: ไม่ยกเลิกคำขอที่ส่งไปแล้ว (S.busy/S.pend/การลองซ้ำ S.rt คงอยู่) → ผล/สถานะ "ไม่แน่ใจ" แสดงเมื่อเปิดใหม่ */
-function close(){clearTimers();if(S.tick){clearTimeout(S.tick);S.tick=0;}if(!S.el)return;const el=S.el;S.el=null;el.classList.remove('on');setTimeout(()=>el.remove(),230);if(S.view!='result')S.view='load';S.arm=null;}
+function close(){clearTimers();if(S.view=='result'&&S.res&&!S.res.done){S.resNew=true;S.res.ph='chest';}if(S.tick){clearTimeout(S.tick);S.tick=0;}if(!S.el)return;const el=S.el;S.el=null;el.classList.remove('on');setTimeout(()=>el.remove(),230);if(S.view!='result')S.view='load';S.arm=null;}
 const U=G.UIACT=G.UIACT||{};
 U.gacha=()=>{open();};
 U['gc-close']=()=>{if(S.busy){buzz(20);G.toast&&G.toast(T('busyBack'),1800,'lock');return;}close();};
@@ -535,7 +641,7 @@ U['gc-exdo']=()=>armOrRun('x',doEx);
 U['gc-pull']=a=>{if(S.unsure||S.busy)return;const k=a=='10'?10:1;armOrRun(k,()=>doPull(k,false));};
 U['gc-retry']=()=>{if(S.pend)doPull(S.pend.op=='pull10'?10:1,true);else{S.unsure=false;go('main');}};
 U['gc-reload']=()=>{go('load');loadInfo().then(()=>go('main'),()=>go('err'));};
-U['gc-skip']=()=>reveal(true);
+U['gc-skip']=()=>{if(S.res&&S.res.ph=='chest')fxEnd(true);else reveal(true);};   /* ช่วงหีบ: ข้ามเอฟเฟกต์ + เปิดการ์ดทั้งหมด · ช่วงการ์ด: เปิดทั้งหมด */
 U['gc-done']=()=>{clearTimers();S.res=null;S.resNew=false;go('main');};
 U['gc-dress']=()=>{close();setTimeout(()=>{U.dress&&U.dress();},260);};
 U['gc-mine']=()=>{clearTimers();S.res=null;S.resNew=false;go('mine');loadInfo().then(()=>{if(S.view=='mine'){S.keep=true;render();}},()=>{});};

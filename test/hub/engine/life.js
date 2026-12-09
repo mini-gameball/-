@@ -9,6 +9,8 @@
      กะพริบตา = shader บนวัสดุเดิม (บีบช่องตาใน atlas · ไม่เพิ่มสามเหลี่ยม/texture)
    K.play ที่ห่อ: เปลี่ยนท่ายืน/เดิน/วิ่ง ผสม .2–.3 วิ ตามความเร็ว + เดิน↔วิ่ง ต่อจังหวะเท้าเดิม
    ระดับต่ำ (K.Q.tier()=='low') : ปิดของสวมไหว + มองคนใกล้ (เหลือ กะพริบตา หายใจ ย้ายน้ำหนัก ก้าวเท้า)
+   LOD (LIFEPERF 9 ธ.ค.): ตัวที่นอกจอ หรือห่างทั้งกล้องและผู้เล่น > 18 ม. (ระดับต่ำ 12 ม.) = อัปเดต mixer+ชั้นท่าทาง ทุก 3 เฟรม (นอกจอ 4 · ระดับต่ำ +1)
+     โดยสะสม dt (ท่าไม่สะดุดตอนกลับมาใกล้) · ข้ามกะพริบตา + ของสวมไหว · ผู้เล่นทำทุกเฟรมเสมอ · ประเมินใหม่ทุก .25 วิ · ปรับที่ K.LIFE.lod
    ปิดทั้งหมด: K.LIFE.on=false (หรือ ?life=0) · เทสต์อ่าน K.LIFE.log / s.userData.life */
 (function(){
 const T=THREE,K=window.K;if(!K||K.LIFE)return;
@@ -22,7 +24,9 @@ L.noBlink=/^(fit\d_)?(oi|lung)$|^swap4$/;
 L.quiet=()=>!!(window.H1&&/^(opening|create)$/.test(H1.state||''));
 const IDLE=/^(Idle|Idle_Neutral|Pose)$/,LOCO=/^(Walk|Run)$/,HUNCH=/^(Idle|Idle_Neutral|Pose|Walk|Wave|Beckon|Interact|Ring_Bell)$/;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const Q1=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),E=new T.Euler();
+const Q1=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),E=new T.Euler(),FR=new T.Frustum(),M4=new T.Matrix4(),SP=new T.Sphere(),V3=new T.Vector3();
+/* LOD: near = ระยะเต็ม (ม. · จากกล้องหรือผู้เล่น ค่าที่ใกล้กว่า) · lo = ระยะเต็มที่ระดับต่ำ · hy = กันกระพือ · nF/nO = ทุกกี่เฟรม (ไกลในจอ/นอกจอ) · dt = ประเมินใหม่ทุกกี่วิ */
+L.lod={on:true,near:18,lo:12,hy:1.5,nF:3,nO:4,dt:.25};
 const ev=(s,k,i)=>{L.log.push([k,s.userData.name,i==null?0:i,+(K.st?K.st.t:0).toFixed(2)]);if(L.log.length>80)L.log.shift();};
 const low=()=>!!(K.Q&&K.Q.tier&&K.Q.tier()=='low');
 /* แบบยืนพัก: [เอียงสะโพก, หันมอง, ก้ม(+)/เงย(−), แอ่นอก] */
@@ -66,7 +70,11 @@ L.add=function(s){const u=s.userData;if(!L.on||u.life||!u.mx)return;const B={};s
  ['Hips','UpperLegL','UpperLegR','Abdomen','Torso','Chest','Neck','Head','Hat','PropBack','PropWaist'].forEach(n=>{F.J[n]=mk(n);});
  if(!L.noBlink.test(nm))s.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>patchMat(m,F.U));}});
  const rc=u.clips.find(c=>c.name=='Run');if(rc&&u.clips.find(c=>c.name=='Walk')){F.runC=new T.AnimationClip('Run~life',rc.duration,rc.tracks);   /* L3: ใช้ track ร่วมกับ Run (ไม่สำเนาข้อมูล) */}
- const mx=u.mx,up=mx.update.bind(mx);mx.update=function(d){if(!L.on||!s.parent)return up(d);const t0=performance.now();pre(s,F,d);up(d);post(s,F,d);L.ms+=performance.now()-t0;L.n++;return mx;};
+ F.lod=0;F.lc=R()*L.lod.dt;F.ak=Math.floor(R()*3);F.ad=0;   /* LOD: เริ่มสุ่มจังหวะ (ตัวไกลไม่อัปเดตเฟรมเดียวกันหมด) */
+ const mx=u.mx,up=mx.update.bind(mx);mx.update=function(d){if(!L.on||!s.parent)return up(d);
+  if((F.lc-=d)<=0){F.lc=L.lod.dt;lodEval(s,F);}
+  if(F.lod){F.ad+=d;if(++F.ak<F.lod)return mx;d=F.ad;F.ad=0;F.ak=0;}else if(F.ad){d+=F.ad;F.ad=0;F.ak=0;}   /* กลับมาใกล้: ใช้ dt ที่ค้างทั้งหมด (ท่าต่อเนื่อง) */
+  const t0=performance.now();pre(s,F,d);up(d);post(s,F,d);L.ms+=performance.now()-t0;L.n++;return mx;};
  const st=K.st;if(st&&st.mixers&&st.mixers.indexOf(mx)>=0)(st.life=st.life||[]).push(s);};
 /* ทิ้งตัวละคร: ลบออกจากรายการของเวที + หยุดคลิปคู่ผสม — ให้ K.dropChar (world.js) เรียก K.LIFE.drop(st,ตัว) ตอนรวม */
 L.drop=(st,s)=>{st=st||K.st;const a=st&&st.life,i=a?a.indexOf(s):-1;if(i>=0)a.splice(i,1);const F=s&&s.userData&&s.userData.life;if(F&&F.co){try{F.co.stop();}catch(e){}F.co=null;}};
@@ -74,6 +82,13 @@ L.each=f=>{const a=K.st&&K.st.life;if(a)for(let i=a.length-1;i>=0;i--){if(a[i].p
 /* เปิด/ปิดทั้งชั้น (เทสต์/เทียบภาพ): ปิด = คืนน้ำหนักคลิป + คืนมุมกระดูกที่บวกไว้ */
 L.set=on=>{L.on=!!on;if(!L.on)L.each(s=>{const u=s.userData,F=u.life;if(F.co&&F.co.isRunning())F.co.stop();F.b=0;F.cr=0;u.clips.forEach(c=>{const a=u.mx.existingAction(c);if(a)a.weight=1;});F.U.value=0;
   for(const k in F.J){const j=F.J[k];if(j){if(j.has&&j.b.quaternion.equals(j.w))j.b.quaternion.copy(j.base);j.has=false;}}});return L.on;};
+
+/* ---------- LOD: ไกล/นอกจอ → ลดความถี่ (ไม่สร้างอ็อบเจกต์ · ใช้ FR/M4/SP/V3 ร่วม) ---------- */
+function lodEval(s,F){const C=L.lod,cam=K.st&&K.st.cam,p=agentP();if(!C.on||s===p||!cam||F.pin||L.quiet()){F.lod=0;return;}   /* ผู้เล่น · คัตซีน · F.pin (ฉากสั่ง) = เต็มเสมอ */
+ cam.updateMatrixWorld();FR.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ const k=s.scale.y||1;s.getWorldPosition(V3);V3.y+=.9*k;SP.center.copy(V3);SP.radius=1.3*k;const vis=s.visible&&FR.intersectsSphere(SP);
+ let dd=V3.distanceTo(cam.position);if(p&&p.parent){const dp=Math.hypot(p.position.x-s.position.x,p.position.z-s.position.z);if(dp<dd)dd=dp;}
+ const lo=low(),thr=(lo?C.lo:C.near)+(F.lod?-C.hy:C.hy),n=!vis?C.nO:dd>thr?C.nF:0;F.lod=n?n+(lo?1:0):0;}
 
 /* ---------- ก่อน mixer: ความเร็วจริง → จังหวะก้าว (เดิน⇄วิ่งเหยาะ ผสมตามความเร็ว เฟสเท้าล็อกกัน) ----------
    ท่า 'Walk' ของฉาก = คลิป Walk (น้ำหนัก 1−b) + คลิป Run สำเนา (น้ำหนัก b) · b ขึ้นตามความเร็ว · รอบก้าว/วิ = ความเร็ว ÷ ระยะก้าวผสม → เท้าไม่ไถล
@@ -104,8 +119,9 @@ function post(s,F,d){const u=s.userData,n=u.actName||'',J=F.J,R=F.R,old=F.kind==
  const idle=IDLE.test(n),loco=LOCO.test(n),kf=Math.min(1,d*6);F.wI+=((idle?1:0)-F.wI)*kf;F.wL+=((loco?1:0)-F.wL)*kf;F.wH+=((old&&HUNCH.test(n)?1:0)-F.wH)*kf;
  if(F.wI<.004)F.wI=0;if(F.wL<.004)F.wL=0;if(F.wH<.004)F.wH=0;
  /* กะพริบตา (.055 วิ หลับ · ค้าง .045 · .1 วิ ลืม · บางครั้งสองที) */
+ if(F.lod){F.bk=-1;if(F.bt<=0)F.bt=.5;F.U.value=F.hold!=null?F.hold:0;}else{   /* LOD: ไกล/นอกจอ ไม่กะพริบ (ตาเปิด) */
  if(F.bk<0){F.bt-=d;if(F.bt<=0){F.bk=0;F.bd=F.bd?0:(R()<.18?1:0);}}else{F.bk+=d;if(F.bk>(old?.26:.2)){F.bk=-1;F.bt=F.bd?.12:(old?3:2.2)+R()*3.6;}}
- F.U.value=F.hold!=null?F.hold:F.bk<0?0:F.bk<.055?F.bk/.055:F.bk<.1?1:Math.max(0,1-(F.bk-.1)/(old?.16:.1));
+ F.U.value=F.hold!=null?F.hold:F.bk<0?0:F.bk<.055?F.bk/.055:F.bk<.1?1:Math.max(0,1-(F.bk-.1)/(old?.16:.1));}
  /* สลับแบบยืนพักทุก 6–12 วิ (นับเฉพาะตอนยืนพัก) */
  if(idle&&!F.q){F.vt-=d;if(F.vt<=0){const V=VAR[old?'old':'kid'];let i=F.vi;for(let g=0;g<4&&i==F.vi;g++)i=Math.floor(R()*V.length)%V.length;F.vi=i;F.vn++;F.vt=(old?8:6)+R()*6;F.tg=V[i];ev(s,'var',i);
    /* ผู้เล่นยืนนาน: เกาหัว 1 ครั้งเป็นบางรอบ (คลิปเดิม) */
@@ -127,7 +143,7 @@ function post(s,F,d){const u=s.userData,n=u.actName||'',J=F.J,R=F.R,old=F.kind==
  add(J.Neck,-wH*.1+pit*.4+br*.5,yaw*.3,0);
  add(J.Head,-wH*.07+pit*.6-lean*.5,yaw*.38,-bank*.6);
  /* ของสวมไหว: หมวก · ของคาดเอว · ของสะพายหลัง */
- if(!lo){const dd=Math.min(d,.05),a=u.act,bob=wL&&a?Math.sin((a.time/(a.getClip().duration||1))*12.566)*.022*wL*(.5+vn):0,ax=clamp(-F.acc*.016,-.14,.14),az=clamp(F.wy*.03,-.1,.1);
+ if(!lo&&!F.lod){const dd=Math.min(d,.05),a=u.act,bob=wL&&a?Math.sin((a.time/(a.getClip().duration||1))*12.566)*.022*wL*(.5+vn):0,ax=clamp(-F.acc*.016,-.14,.14),az=clamp(F.wy*.03,-.1,.1);
   spring(F.sp.Hat,ax*.6+bob*.5,az*.6,dd,70,10);spring(F.sp.PropWaist,ax+bob,az,dd,46,7);spring(F.sp.PropBack,ax*.8+bob*.8,az*.8,dd,58,8);
   add(J.Hat,F.sp.Hat[0],0,F.sp.Hat[2]);add(J.PropWaist,F.sp.PropWaist[0],0,F.sp.PropWaist[2]);add(J.PropBack,F.sp.PropBack[0],0,F.sp.PropBack[2]);}}
 

@@ -267,7 +267,7 @@ K.ambient=seed=>{const R=K.rng(seed||17),Y={E:{},log:[]};
  Y.poke=(key,g)=>{const e=Y.E[key],a=e&&e.get();if(!a||!a.userData.act||a.userData.actName!==e.idle||(e.on&&!e.on()))return false;
   K.once(a,g||e.gest[Math.floor(R()*e.gest.length)%e.gest.length],e.idle);e.t=nx(e);Y.log.push(key);if(Y.log.length>30)Y.log.shift();return true;};
  Y.tick=d=>{for(const k in Y.E){const e=Y.E[k],a=e.get();if(!a)continue;
-  if(e.near){const w=e.near.who&&e.near.who(),inn=!!w&&Math.hypot(w.position.x-a.position.x,w.position.z-a.position.z)<e.near.r;if(inn&&!e.inN)Y.poke(k,e.near.gest);e.inN=inn;}
+  if(e.near){const w=e.near.who&&e.near.who(),inn=!!w&&Math.hypot(w.position.x-a.position.x,w.position.z-a.position.z)<e.near.r;if(inn&&!e.inN&&!Y.poke(k,e.near.gest)){const F=a.userData.life;if(F)F.far=0;}e.inN=inn;}   /* MARKET36 (ผู้ตรวจ M2): กำลังทำท่าของฉากอยู่ = ถือว่าทักแล้ว K.LIFE ไม่ทัก Wave ซ้อน */
   e.t-=d;if(e.t<=0){if(!Y.poke(k))e.t=1.5;}}};
  return Y;};
 /* HATBUG r3 (§19 ข้อ 8 ท่ากิจกรรม): ทำเป็นชุดแล้วพัก — คลิปงานวน n ครั้ง (reps) → พัก rest วิ (Idle · บางครั้งยืดตัว stretch ครั้งเดียว) → ชุดใหม่

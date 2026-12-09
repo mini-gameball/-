@@ -1,17 +1,20 @@
 /* หมู่บ้านยาย (อีสาน หลังฝน แดดเย็น) — H1: 3 จุด บ้านยาย · ลานดิน (= ประตูเข้าเกมดีดลูกแก้ว) · ตลาดนัด + ป้ายรถ (ออก)
    แตะพื้นเพื่อเดิน · แตะหมุด = เดินไปถึงแล้วเปิดแผ่นของจุดนั้น · ด้ายแดงประชี้ภารกิจถัดไป · ตราเช็คอินแบบตรายาง (สมุดแสตมป์ 20 จังหวัด)
    COLL (4 ธ.ค.): เดินด้วย K.NAV (engine/collide.js) — ชนเรือน/ต้นไม้/รั้ว/ของ + เดินอ้อม (A*) + ปลายทางในสิ่งกีดขวาง = จุดใกล้สุด · ยาย/เด็ก/แม่/พ่อ = วงชนยืนนิ่ง · ขอบโลก/หนอง = VC.ok
-   ตัวสร้างฉาก (VB.build) = P3 ยกระดับได้ · พฤติกรรม (VC) = P1 */
+   ตัวสร้างฉาก (VB.build) = P3 ยกระดับได้ · พฤติกรรม (VC) = P1
+   MARKET36 (9 ธ.ค.): ตลาดนัด = scenes/village_market.js (VMK · โหลดก่อน VB.build) — แม่ = แม่ค้าแผงรับซื้อ (ปากตลาด · ถือพัดสาน) · ลุง = แผงปลาแห้ง/ข้าวสาร (สตรีมทีหลังเหมือนแม่)
+     หมุด/แผ่นตลาดเดิมไม่เปลี่ยน (เดินถึง 14.1,8.5 → เปิด GG.SCR.market · ระบบขายเปิดผ่านการ์ดในแผ่นเมื่อ G.farm.on() เท่านั้น) · แตะพื้นในแผงรับซื้อ = ไปตลาด · เดินผ่าน = VMK.life (หันมอง โบกพัด/กวักมือ) */
 (function(){
 const T=THREE,GG=window.G;const VB=window.VB;
 document.addEventListener('h2-avail',()=>{if(GG.app&&GG.app.state=='village'&&!GG.app.busy&&GG.SC.village.st)GG.SC.village.pins();});   /* H2: สวิตช์ฟาร์มรู้ผลทีหลัง → หมุดทุ่ง/สวนเปลี่ยนตาม */
 /* MAP3 (8 ธ.ค.): พิกัดในไฟล์นี้เขียนเป็น "ผังเดิม" แล้วแปลงด้วย MP/M3 (VB.M · กลุ่มตามชื่อ) → ระยะจุดปลายทางต่อจุด = 3 เท่า · จุดเกิด/ขอบโลก/ความสูง = VB.SPAWN · VB.ok · VB.hf */
 const MP=(x,z,id)=>VB.M(x,z,id),M3=(p,id)=>{const q=VB.M(p[0],p[2],id);return [q[0],p[1],q[1]];};
 const PT={yai:{to:MP(-1.25,.75,'yai'),face:MP(-1.9,-.2,'yai')},marble:{to:MP(2.0,3.2,'yard'),face:MP(2.2,1.6,'yard')},market:{to:MP(4.7,3.5,'market'),face:MP(5.6,4.6,'market')},bus:{to:MP(-4.8,12.0,'bus'),face:MP(-5.6,12.5,'bus')}};
-const NP={yai:MP(-1.9,-.2,'yai'),kidA:MP(1.5,2.6,'yard'),kidB:MP(3.4,1.9,'yard'),pho:MP(2.6,-10.4,'field'),mae:MP(5.1,5.6,'market'),yard:MP(2.2,1.75,'yard')};
+const NP={yai:MP(-1.9,-.2,'yai'),kidA:MP(1.5,2.6,'yard'),kidB:MP(3.4,1.9,'yard'),pho:MP(2.6,-10.4,'field'),mae:MP(5.1,5.6,'market'),yard:MP(2.2,1.75,'yard')},NR={mae:2.5,lung:-1.6};
+const mkSet=()=>{const M=window.VMK;if(!M)return;PT.market.face=M.buy.face;for(const k in M.V){NP[k]=[M.V[k].x,M.V[k].z];NR[k]=M.V[k].ry;}};   /* MARKET36: จุดยืนแม่ค้า/หน้าแผงรับซื้อจากผังตลาด */
 const SPAWN=VB.SPAWN,OFF=new T.Vector3(2.6,13.2,15.2),LOFF=new T.Vector3(0,0,-4.2);
 const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
- async enter(p){VC.look=null;await GG.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e));await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));const st=await VB.build();VC.st=st;VC.A={};VC.walk=null;VC.goal=null;VC._c3g=null;
+ async enter(p){VC.look=null;await GG.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e));await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));await GG.L.script('scenes/village_market.js').catch(e=>console.warn('mk36',e));mkSet();const st=await VB.build();VC.st=st;VC.A={};VC.walk=null;VC.goal=null;VC._c3g=null;
   const prev=K.st;K.st=st;const kids=GG.kids&&GG.kids.length?GG.kids:['keng','fang'];
   const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85}],['yai','fit1_yai',{x:NP.yai[0],z:NP.yai[1],ry:.6,anim:'Idle',h:2.2}],
    ['kidA',kids[0],{x:NP.kidA[0],z:NP.kidA[1],ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:NP.kidB[0],z:NP.kidB[1],ry:-1.7,anim:'Idle',h:1.8}]];   /* HATBUG: kidB เดิม 'Cheer' วนไม่หยุด → ยืนดู + วงจร K.yard */
@@ -21,7 +24,9 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   /* HATBUG r2 (§19 ข้อ 8): ยายเดิม 'Beckon' วนไม่หยุด → ยืน + กวักมือ/โบกเมื่อเข้าฉาก · หลานเดินเข้าใกล้ 3.5 ม. · สุ่ม 8–15 วิ */
   VC.am=K.ambient(37).add('yai',()=>VC.A.yai,{gest:['Beckon','Beckon','Wave'],every:[8,15],near:{r:3.5,gest:'Beckon',who:()=>VC.A.player}});VC.am.poke('yai','Beckon');
   /* HATBUG r3 (§19 ข้อ 8 ท่ากิจกรรม): พ่อขุดดินชุดละ 4–8 จอบ พัก 3–6 วิ · แม่ทำของ (Interact) ชุดละ 3–6 ครั้ง พัก 3–6 วิ (เดิมวนไม่หยุดทั้งคู่) */
-  VC.bt=K.bout(47).add('pho',()=>VC.A.pho,{clip:'Hoe',reps:[4,8],rest:[3,6],stretch:'Pose'}).add('mae',()=>VC.A.mae,{clip:'Interact',reps:[3,6],rest:[3,6]});VC.navInit();GG.L.want('mae',1);VC.lazyMae();
+  VC.bt=K.bout(47).add('pho',()=>VC.A.pho,{clip:'Hoe',reps:[4,8],rest:[3,6],stretch:'Pose'}).add('mae',()=>VC.A.mae,{clip:'Interact',reps:[3,6],rest:[3,6]}).add('lung',()=>VC.A.lung,{clip:'Interact',reps:[2,4],rest:[4,8]});VC.navInit();GG.L.want('mae',1);VC.lazyMae();
+  /* MARKET36: ลุงขายปลาแห้ง (มีในแคชถ้าผ่านชุมทางมา) · ชีวิตในตลาด = เดินผ่านแล้วแม่ค้าหันมอง โบกพัด/กวักมือ */
+  if(window.VMK&&GG.L.has('lung')){GG.L.want('lung',2);VC.lazyNpc('lung');}VC.mk=window.VMK?VMK.life({who:()=>VC.A.player,get:k=>VC.A[k],bt:VC.bt,busy:()=>GG.app.busy}):null;
   VC.mark=new T.Mesh(new T.RingGeometry(.3,.44,28),new T.MeshBasicMaterial({color:K.col(0xffe6a8,0),transparent:true,opacity:.9,depthWrite:false}));VC.mark.rotation.x=-Math.PI/2;VC.mark.visible=false;st.scene.add(VC.mark);
   const pl=VC.A.player;VC.camSnap();
   GG.HUD.show('village');GG.HUD.weather('<div class="wx">'+ic('sun',17)+'บ้านหนองบัว<span class="rg">'+ic('dust',13)+'แดดเย็น หลังฝน</span></div>');
@@ -35,16 +40,18 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(p.back)setTimeout(()=>GG.toast('<b>กลับมาจากลานดินแล้ว</b><br>ยายต้มข้าวโพดไว้ให้ที่บ้าน',3000,'home'),400);
   GG.A.loop('music','music_isan');GG.A.loop('amb','amb_day');},
  /* HATBUG (§19 ข้อ 7): ออก-เข้าหมู่บ้านเร็วระหว่างโหลดแม่ → เดิมสร้างแม่ซ้ำได้ · ผูกกับเวทีตอนเรียก + ตรวจซ้ำหลัง await */
- async lazyMae(){const st=VC.st;try{await GG.L.glb('mae');}catch(e){return;}if(!st||VC.st!==st||VC.A.mae||VC._mae===st)return;VC._mae=st;const prev=K.st;K.st=st;const pr=K.char('mae',{x:NP.mae[0],z:NP.mae[1],ry:2.5,anim:'Idle',h:2.1});K.st=prev;const ch=await pr;if(VC._mae===st)VC._mae=null;
-  if(!ch)return;if(VC.st!==st||VC.A.mae){K.dropChar(ch,st);return;}VC.A.mae=ch;VC.bindAll();},
+ async lazyMae(){return VC.lazyNpc('mae');},
+ /* MARKET36: แบบเดียวกับแม่ (กันสร้างซ้ำ) ใช้ได้ทั้งแม่และลุง · แม่ถือพัดสาน (VMK.fan) */
+ async lazyNpc(k){const st=VC.st;try{await GG.L.glb(k);}catch(e){return;}const F='_n_'+k;if(!st||VC.st!==st||VC.A[k]||VC[F]===st)return;VC[F]=st;const prev=K.st;K.st=st;const pr=K.char(k,{x:NP[k][0],z:NP[k][1],ry:NR[k],anim:'Idle',h:k=='mae'?2.1:2.2});K.st=prev;const ch=await pr;if(VC[F]===st)VC[F]=null;
+  if(!ch)return;if(VC.st!==st||VC.A[k]){K.dropChar(ch,st);return;}VC.A[k]=ch;if(k=='mae'&&window.VMK)VMK.fan(ch);VC.bindAll();},
  /* COLL: ตารางชน/เดินหลบของหมู่บ้าน (สร้างครั้งเดียวตอนเข้าฉาก · ชุดโมเดลสตรีมเข้ามา = K.NAV สร้างใหม่เอง) */
- navInit(){VC.nav=null;if(!K.NAV)return;VC.nav=K.MAP3.nav(K.NAV.build(VC.st,{name:'village',cs:.15,wb:4,x0:-26.5,z0:-35,x1:29.5,z1:43,hf:VB.hf,walk:VC.ok,shapes:VB.NAV||[]}));   /* MAP3: เขตตารางตามโลกใหม่ (VB.WC) */VC.bindAll();},
+ navInit(){VC.nav=null;if(!K.NAV)return;VC.nav=K.MAP3.nav(K.NAV.build(VC.st,{name:'village',cs:.15,wb:4,x0:-26.5,z0:-35,x1:29.5,z1:43,hf:VB.hf,walk:VC.ok,shapes:(VB.NAV||[]).concat(window.VMK&&VMK.NAV||[])}));   /* MAP3: เขตตารางตามโลกใหม่ (VB.WC) */VC.bindAll();},
  bindAll(){const N=VC.nav,A=VC.A;if(!N||!A.player)return;N.bind('player',A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}});
-  ['yai','kidA','kidB','pho','mae'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));},
- exit(){if(K.CAM3)K.CAM3.drop();if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};VC.yd=null;VC.am=null;VC.bt=null;VC.nav=null;GG.A.stop('amb');},
+  ['yai','kidA','kidB','pho','mae','lung'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));},
+ exit(){if(K.CAM3)K.CAM3.drop();if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};VC.yd=null;VC.am=null;VC.bt=null;VC.mk=null;VC.nav=null;GG.A.stop('amb');},
  pins(){const sel=VC.questGoal();GG.P.set([{id:'yai',xyz:M3([-3.4,5.4,-2.9],'yai'),icon:'home',text:'บ้านยาย',cls:sel=='yai'?'sel':'',act:'go:yai'},
   {id:'marble',xyz:M3([2.2,1.2,1.6],'yard'),icon:'marble',text:'ลานดิน',sub:'ดีดลูกแก้ว',cls:sel=='marble'?'sel':'',act:'go:marble'},
-  {id:'market',xyz:M3([5.6,2.4,4.6],'market'),icon:'stall',text:'ตลาดนัด',act:'go:market'},
+  {id:'market',xyz:window.VMK?VMK.buy.pin:M3([5.6,2.4,4.6],'market'),icon:'stall',text:'ตลาดนัด',act:'go:market'},   /* MARKET36: หมุดเดิมย้ายไปอยู่เหนือแผงรับซื้อ */
   ...(GG.farm&&GG.farm.on&&GG.farm.on()?[{id:'field',xyz:M3([-.9,2.0,-8.8],'field'),icon:'rice',text:GG.T('h2c.toField'),act:'farm:field'},{id:'garden',xyz:M3([2.2,1.9,8.4],'garden'),icon:'sprout',text:GG.T('h2c.toGarden'),act:'farm:garden'}]:
    [{id:'field',xyz:M3([-.9,2.0,-8.8],'field'),icon:'rice',text:'ทุ่งนา',cls:'lock',sub:'เร็วๆ นี้',act:'soon:ทุ่งนา'}]),   /* H2: ทุ่ง/สวนเปิดเมื่อเซิร์ฟเวอร์เปิด (G.farm.on · acct/farm_api.js) */
   {id:'bus',xyz:M3([-5.6,2.6,12.5],'bus'),icon:'ticket',text:'ป้ายรถ',sub:'กลับชุมทาง',act:'go:bus'},
@@ -57,7 +64,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
  /* ขอบโลก + หนอง (เรือน/ของทุกชิ้น = collider ของ K.NAV) */
  ok(x,z){return VB.ok(x,z);},   /* MAP3: ขอบโลก (วงรีเหลี่ยม VB.WC) + หนอง */
- frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;if(VC.yd)VC.yd.tick(d,true);if(VC.am)VC.am.tick(d);if(VC.bt)VC.bt.tick(d);const p=VC.A.player;if(!p)return;const w=VC.walk;
+ frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;if(VC.yd)VC.yd.tick(d,true);if(VC.am)VC.am.tick(d);if(VC.bt)VC.bt.tick(d);if(VC.mk)VC.mk.tick(d);const p=VC.A.player;if(!p)return;const w=VC.walk;
   if(VC.nav){const pa=VC.nav.bind('player',p);if(!w&&pa.path)VC.nav.stop(pa);const ev=VC.nav.update(pa,rd);if(w&&ev){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}}   /* COLL: เดินตามเส้นทาง + ชน (ยืนอยู่ก็ถูกสัตว์/ตัวละครดันเบาๆ) */
   else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
    if(dd<.08){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}
@@ -73,6 +80,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(VC._c3g){const q=PT[VC._c3g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])>2.2)VC._c3g=null;}},
  c3near(){const p=VC.A.player;if(!p||!VC.st||GG.app.busy||GG.sheet.stack.length)return;for(const g of ['yai','marble','market']){const q=PT[g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])<1.0){if(VC._c3g!==g){VC._c3g=g;VC.arrive(g);}return;}}},
  drag(dx,dy,ph,e){if(K.CAM3)K.CAM3.drag(dx,dy,ph,e);},
+ walking(){return !!VC.walk||!!(K.CAM3&&K.CAM3.driving());},   /* §23 */
  arrive(g){const P=PT[g],p=VC.A.player;p.rotation.y=Math.atan2(P.face[0]-p.position.x,P.face[1]-p.position.z);
   if(g=='yai'){GG.HUD.questDone('yai');K.once(VC.A.yai,'Wave','Idle');GG.sheet.open('yai',GG.SCR.yai(),{title:'บ้านยาย',icon:'home',onClose:()=>VC.pins()});}
   if(g=='marble'){GG.HUD.questDone('marble');K.once(p,'Wave','Idle');GG.sheet.open('marble',GG.SCR.marble(),{title:'ลานดิน',icon:'marble'});GG.HUD.ctx({text:'เล่นดีดลูกแก้ว',icon:'marble',act:'play-marble'});}
@@ -80,7 +88,8 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(g=='bus')GG.go('map',{label:['ป้ายรถ','ticket','หมู่บ้าน → ชุมทาง']});
   VC.pins();},
  tap(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),VC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
-  const pt=o.clone().addScaledVector(dir,(0-o.y)/dir.y);if(!VC.ok(pt.x,pt.z)){GG.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}VC.walkTo(pt.x,pt.z);},
+  const pt=o.clone().addScaledVector(dir,(0-o.y)/dir.y);if(window.VMK&&(VMK.buy.ray(ray.ray)||VMK.buy.hit(pt.x,pt.z))){VC.act('go','market');return;}   /* MARKET36: แตะแผงรับซื้อ (หลังคา/ป้าย/โต๊ะ/แม่ค้า/พื้นในแผง) = ไปตลาด (เหมือนแตะหมุด) */
+  if(!VC.ok(pt.x,pt.z)){GG.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}VC.walkTo(pt.x,pt.z);},
  act(k,arg){if(k=='go'){const P=PT[arg];VC.walkTo(P.to[0],P.to[1],arg);return true;}
   if(k=='farm'){GG.SC.farm.go(arg);return true;}   /* H2: village → farm (ม่านทอ) */
   if(k=='soon'){GG.toast('<b>'+arg+'</b> · อาชีพแรกจะเปิดในรุ่นถัดไป',2000,'lock');return true;}

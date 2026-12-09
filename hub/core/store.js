@@ -19,6 +19,7 @@ var KEYS={
  'mgb.snd':"เสียง all|amb|off (ค่าเริ่มต้น all)",
  'hub.v1':'สถานะฮับ JSON {seenOpening, lang:th|en, profile:{done,b,k,band,name,nameBad?:{n,why:bad|taken,t}}, quests, stamps}',
  'h2.v1':'H2 UI เท่านั้น JSON {seenTut, mgSeen:{plant,water,weed,bird,harvest}, lastVisit(ms เวลาเซิร์ฟเวอร์)} — ไม่มีสถานะเกม (CONTRACT §17.2)',
+ 'h2.deco.v1':'ของแต่งบ้านยายที่วางไว้ (ภาพอย่างเดียว · CONTRACT §20) JSON {v:1, u:uid|null, h:{slot:id}} — ไม่ใช่สิทธิ์/เหรียญ · เซิร์ฟเวอร์ตัดสินเสมอ · ปิดสวิตช์ H2/เปลี่ยนบัญชี = ล้าง (ui/deco_cache.js)',
  'hub.cam':'มุมกล้องตอนเดิน top|tps|fps (engine/cam3.js · ค่าเริ่ม top = มุมสูงเดิม)',
  'hub.sync':'คิวซิงก์ JSON [{op:check|name|band|av, data, t, uid?, n?, at?, e?}] — งานที่เซิร์ฟเวอร์ยังไม่รับ (ฟังก์ชันยังไม่ deploy/ออฟไลน์) · uid = บัญชีเจ้าของ (ผูกตอนล็อกอินแรกถ้าเกิดก่อนรู้ uid) · n/at/e = ครั้งที่ล้ม/เวลาลองใหม่/รหัสผิดพลาด'
 };
