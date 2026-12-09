@@ -114,12 +114,23 @@ function loadTiles(){if(TILEP)return TILEP;TILEP=fetch(CH+'chars.json',{credenti
 const TW=1024;let THt=2944;   /* 2944 = แผ่นรุ่นก่อนชุดตำนาน (ใช้เมื่อ chars.json ไม่มี tilesH) */
 /* ชุดตำนาน "ทุ่งรวงทองยามเย็น": ยังไม่มีลายจริงใน tiles.jpg → วาดผ้าไหมไล่สีเย็น + รวงข้าวเรขาคณิต + ลูกแก้วเรียงแถว (ตามร่างแนวคิด m2chars) */
 const DUSK=(window.FAB?FAB.enc:(s=>'url("data:image/svg+xml;utf8,'+encodeURIComponent(s)+'")'))("<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#f4c766'/><stop offset='.55' stop-color='#e0874a'/><stop offset='1' stop-color='#7d3e6e'/></linearGradient></defs><rect width='48' height='48' fill='url(#g)'/><path d='M24 6v18M24 10l-5-4M24 14l-5-4M24 18l-5-4M24 10l5-4M24 14l5-4M24 18l5-4' stroke='#fff1c4' stroke-width='1.6' fill='none' opacity='.85'/><path d='M0 34h48' stroke='#ffe3a0' stroke-width='1' opacity='.7'/><circle cx='8' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><circle cx='24' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><circle cx='40' cy='40' r='3' fill='#9fe0e6' stroke='#fff6d8' stroke-width='.8'/><path d='M0 46h48' stroke='#ffe3a0' stroke-width='1' opacity='.7'/></svg>");
+/* ---------- รูปจริงของชิ้น (GACHAART · ui/item_art.js + atlas assets/gacha/) — โหลดตอนเปิดหีบครั้งแรก ไม่อยู่ในโหลดแรกของฮับ ----------
+   ภาพยังไม่มา/โหลดไม่ได้/แคชเก่าไม่มีไฟล์ = ช่องเดิม (ไอคอนหมวด/ลายผ้า) · มาทีหลัง = G.ART.patch ใส่รูปทับช่องที่มี data-aid ในที่ (ไม่วาดหน้าใหม่) */
+const ART_JS=(()=>{try{return new URL('item_art.js',document.currentScript&&document.currentScript.src||location.href).href;}catch(e){return 'ui/item_art.js';}})();
+let ARTP=null;
+function loadArt(){if(ARTP)return ARTP;
+ const js=window.G.ART?Promise.resolve():(G.L&&G.L.script?G.L.script(ART_JS):new Promise((res,rej)=>{const s=document.createElement('script');s.src=ART_JS;s.onload=res;s.onerror=rej;document.head.appendChild(s);}));
+ ARTP=js.then(()=>G.ART?G.ART.load():false).catch(()=>false).then(v=>{if(!v)ARTP=null;else if(S.el)G.ART.patch(S.el);return v;});return ARTP;}
+const artOk=id=>!!(G.ART&&G.ART.has&&G.ART.has(id));
+const aid=it=>it&&typeof it.id=='string'?' data-aid="'+esc(it.id)+'"':'';
+const artIn=it=>artOk(it.id)?G.ART.html(it.id):'';
+const artCls=it=>artOk(it.id)?' has-art'+(G.ART.full(it.id)?' art-full':''):'';
 function swatch(it,big,dim){
- if(it.cat&&it.cat!='o')return '<i class="gsw t'+it.tr+' nt gk'+it.cat+(dim?' dim':'')+'">'+ic(icOf(it),big?30:20)+'</i>';   /* ลูกแก้ว/เอฟเฟกต์/ของแต่งบ้าน: วงแก้ว/ป้ายไม้ + ไอคอนหมวด */
+ if(it.cat&&it.cat!='o')return '<i class="gsw t'+it.tr+' nt gk'+it.cat+artCls(it)+(dim?' dim':'')+'"'+aid(it)+'>'+ic(icOf(it),big?30:20)+artIn(it)+'</i>';   /* ลูกแก้ว/เอฟเฟกต์/ของแต่งบ้าน: รูปจริง · สำรอง = วงแก้ว/ป้ายไม้ + ไอคอนหมวด */
  let t=TILE&&TILE.map[it.id]&&TILE.map[it.id].tile;let st='';if(t&&(t.length!=4||t[1]+t[3]>THt))t=null;   /* tile เกินแผ่นที่มีจริง (แคชภาพรุ่นเก่า) = ใช้ภาพสำรอง */
  if(t&&t.length==4){const [x,y,w,h]=t;st='background-image:url('+TILE.url+');background-size:'+(TW/w*100).toFixed(2)+'% '+(THt/h*100).toFixed(2)+'%;background-position:'+(x/(TW-w)*100).toFixed(2)+'% '+(y/(THt-h)*100).toFixed(2)+'%';}
  else if(it.tr=='l')st='background-image:'+DUSK+';background-size:'+(big?'40px':'30px');
- return '<i class="gsw t'+it.tr+(t?'':' nt')+(it.tr=='l'?(t?' lg':' dk'):'')+(dim?' dim':'')+'" style="'+st.replace(/"/g,'&quot;')+'">'+(t?'':ic(icOf(it),big?30:20))+'<b class="gsl">'+ic(icOf(it),big?14:11)+'</b></i>';}
+ return '<i class="gsw t'+it.tr+(t?'':' nt')+(it.tr=='l'?(t?' lg':' dk'):'')+artCls(it)+(dim?' dim':'')+'" style="'+st.replace(/"/g,'&quot;')+'"'+aid(it)+'>'+(t?'':ic(icOf(it),big?30:20))+'<b class="gsl">'+ic(icOf(it),big?14:11)+'</b>'+artIn(it)+'</i>';}   /* ชุดหมวดของ (ถือ/หมวก/รองเท้า) + ชุดที่ยังไม่มีลาย: รูปจริงจาก atlas ทับ · ชุดผ้า (เสื้อ/กางเกง/ผ้า) ใช้ลายผ้าเดิม */
 const nameOf=it=>esc(it&&it.n?(it.n[lang()]||it.n[0]):it&&it.id||'');
 /* ---------- CSS (ฉีดครั้งเดียว · CSP ฮับอนุญาต style inline) ---------- */
 const CSS=`
@@ -175,6 +186,14 @@ const CSS=`
 #gacha .gsw .gsl{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#3d2616;border:1.5px solid #c9a24a;color:#ffe7a8}
 #gacha .gsw.nt .gsl{display:none}
 #gacha .gsw.dk{color:#fff6d8;text-shadow:0 1px 2px rgba(60,20,30,.8)}#gacha .gsw.dk .ic{filter:drop-shadow(0 1px 1px rgba(60,20,30,.9))}
+/* รูปจริง (GACHAART): จานครีมอุ่นรองรูป · กรอบสีตามระดับเดิม · เอฟเฟกต์ = ภาพฉากเต็มช่อง · ลูกแก้ว = เต็มวง */
+#gacha .gsw.has-art{background:radial-gradient(circle at 50% 38%,#fffaf0,#f1e3c3 58%,#dcc394)!important;color:transparent;overflow:hidden}
+#gacha .gsw.has-art>.ic,#gacha .gsw.has-art>.gsl{display:none}
+#gacha .gsw .iart{position:absolute;inset:4%;pointer-events:none}
+#gacha .gsw.art-full .iart{inset:0;border-radius:inherit}
+#gacha .gsw.gkm.has-art{background:#6b5038!important}#gacha .gsw.gkm .iart{inset:0;border-radius:50%}
+#gacha .ggrid.one .gf .gsw.has-art{width:86%}#gacha .gf .gog,#gacha .gf .glk{z-index:2}
+#gacha .gc.tl .gf .gsw.has-art,#gacha .gc.tu .gf .gsw.has-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 2px 6px rgba(90,50,20,.35)}
 /* หน้าอัตรา */
 #gacha .gsec{margin-top:12px}
 #gacha .gsech{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:700;padding:0 2px 6px;border-bottom:1.5px dashed rgba(236,210,138,.35)}
@@ -619,7 +638,7 @@ function doUnlock(id){if(S.ubusy)return;const x=mineOf(id)||(S.res&&S.res.got.fi
    done();G.toast&&G.toast(T('e_unsureU'),3200,'lock');});
  attempt();}
 function open(){
- injectCss();loadTiles().then(()=>{if(S.el&&S.view!='result'){S.keep=true;render();}});
+ injectCss();loadTiles().then(()=>{if(S.el&&S.view!='result'){S.keep=true;render();}});loadArt();   /* รูปจริง: มาเมื่อไรใส่ทับในที่ (ไม่รอ ไม่บล็อกหน้า) */
  try{G.sheet&&G.sheet.closeAll();}catch(e){}
  if(!S.el){S.el=document.createElement('div');S.el.id='gacha';S.el.setAttribute('role','dialog');S.el.setAttribute('aria-label',T('title'));(document.getElementById('ui')||document.body).appendChild(S.el);}
  S.exSel=null;S.arm=null;
