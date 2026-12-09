@@ -8,10 +8,12 @@ for f in ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png
     if os.path.exists(os.path.join(site, f)): shutil.copy(os.path.join(site, f), www)
 shutil.copytree(os.path.join(site, 'flags'), os.path.join(www, 'flags'))
 if os.path.isdir(os.path.join(site, 'chars')): shutil.copytree(os.path.join(site, 'chars'), os.path.join(www, 'chars'))   # v5.26: หน้าตัวละครโหลด chars/ (ต้องฝังในแอป ไม่งั้นขึ้น 'โหลดไม่สำเร็จ')
-hub_ui = os.path.join(site, os.path.dirname(page), 'hub', 'ui')   # v5.28: หน้าต่าง "แลกเหรียญ" โหลด hub/ui/* จากโดเมนเดียวกัน (addons/h2money.html) — ไม่ฝัง = กดแลกเหรียญในแอปแล้วไม่เปิด
-os.makedirs(os.path.join(www, 'hub', 'ui'))
-for f in ['strings_h2.js', 'icons.js', 'farm_ui.js', 'exchange.js', 'ui.css', 'h2.css']:
-    shutil.copy(os.path.join(hub_ui, f), os.path.join(www, 'hub', 'ui', f))
+hub_src = os.path.join(site, os.path.dirname(page), 'hub')   # v5.28.5: ฝังฮับ "ปิดเทอมที่บ้านยาย" ทั้งโฟลเดอร์ (เจ้าของสั่ง 9 ธ.ค.) — ปุ่ม/การ์ด "ไปหมู่บ้าน" (hub/) และหน้าต่างแลกเหรียญ (hub/ui/*) ใช้ได้ในแอป
+shutil.copytree(hub_src, os.path.join(www, 'hub'))
+hp = os.path.join(www, 'hub', 'index.html'); hs = io.open(hp, encoding='utf-8').read()
+hi = hs.find('<head>'); assert hi >= 0, 'hub: no <head>'
+hs = hs[:hi + 6] + '\n<script src="../app-shell.js"></script>' + hs[hi + 6:]   # ล็อกอิน Google แบบ native + UA ไม่มี wv เหมือนหน้าเกม
+io.open(hp, 'w', encoding='utf-8').write(hs)
 shutil.copy('app-web/app-shell.js', www)
 p = os.path.join(www, 'index.html'); s = io.open(p, encoding='utf-8').read()
 i = s.find('<head>'); assert i >= 0, 'no <head>'
