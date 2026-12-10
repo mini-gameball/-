@@ -52,12 +52,7 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 #bStk{right:calc(64px + var(--sar));bottom:calc(18px + var(--sab))}
 #bBell{right:calc(10px + var(--sar));top:calc(8px + var(--sat))}
 /* ---------- แถบแรง (§21) ---------- */
-#pow{position:absolute;right:calc(16px + var(--sar));top:36%;width:26px;height:min(250px,34vh);border-radius:13px;background:rgba(46,29,18,.82);border:1.5px solid var(--brass);overflow:hidden}
-#pow i{position:absolute;left:3px;right:3px;bottom:3px;height:0;border-radius:10px;background:rgba(233,196,106,.38);transition:background .12s}
-#pow .tk{position:absolute;left:-2px;right:-2px;bottom:10%;height:3px;background:#fff6d8;box-shadow:0 0 3px rgba(0,0,0,.6)}
-#pow.armed i{background:linear-gradient(0deg,#e9c46a,#f3d27a 60%,#ffe7a8)}
 #pow.armed .tk{display:none}
-#powl{position:absolute;right:calc(50px + var(--sar));top:calc(36% + min(250px,34vh) - 24px);font-size:12px;background:rgba(46,29,18,.82);padding:3px 9px;border-radius:10px;border:1px solid rgba(201,162,74,.5);white-space:nowrap}
 #powl.armed{color:#ffe3a3}
 /* แผ่นลาก (จอแนวนอน/คอม) */
 #pad{position:absolute;right:calc(70px + var(--sar));bottom:calc(16px + var(--sab));width:120px;height:120px;border-radius:50%;border:2px dashed rgba(255,246,216,.55);background:radial-gradient(circle,rgba(46,29,18,.35),rgba(46,29,18,.12));touch-action:none}
@@ -107,10 +102,6 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 .note{font-size:12px;color:#e8d6b4;opacity:.85;margin-top:6px;line-height:1.45}
 .acts{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 /* หน้าเริ่ม (ล็อบบี้) */
-#lobby{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(54px + var(--sat)) 16px calc(26px + var(--sab));pointer-events:none}
-#lobby .top{pointer-events:auto}
-#lobby .bot{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
-#lobby .bot .row{justify-content:center}
 #capChip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;background:rgba(46,29,18,.8);border:1px solid rgba(201,162,74,.6);border-radius:14px;padding:3px 10px}
 /* สติกเกอร์ */
 #stkTray{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -131,8 +122,6 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
  #score{top:calc(6px + var(--sat))}#round{top:calc(34px + var(--sat))}#timer{top:calc(56px + var(--sat))}
  .card{bottom:calc(64px + var(--sab));left:auto;right:calc(16px + var(--sar));transform:none;width:300px}
  #next{left:auto;right:calc(80px + var(--sar));transform:none;bottom:calc(14px + var(--sab))}
- #pow{top:24%;height:min(200px,44vh)}#powl{top:calc(24% + min(200px,44vh) - 24px)}
- #lobby{padding-top:calc(14px + var(--sat));flex-direction:row;align-items:flex-end}
  #sheet .in{max-height:92vh}
 }
 @media (prefers-reduced-motion:reduce){.fade,#sheet .in,#toast,#loading,.stkpop{transition:none!important}}
@@ -151,3 +140,133 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 .coinc b{font-size:13px;font-weight:600}.coinc small{font-size:11px;opacity:.8}
 .coinc.on{border-color:var(--brass);box-shadow:0 0 0 2px rgba(233,196,106,.45)}
 .coinc.lock img{opacity:.75}
+
+/* ===== B8e: หน้าตา/การใช้งานแบบเกมดีดลูกแก้ว (modal การ์ดไม้ .card ของเกมดีด) — เมนูหลัก · แผ่นทุกหน้า · ปุ่มแบ่งช่อง ===== */
+:root{--gold:#fbbf24;--txt:#fdebd0}
+.mc,#sheet .in{border-radius:18px;padding:14px;background:linear-gradient(160deg,rgba(74,38,12,.93),rgba(35,16,4,.95));border:1px solid rgba(255,200,120,.45);box-shadow:0 10px 30px rgba(0,0,0,.6);color:var(--txt)}
+.mc h2,#sheet .sh-t h2{margin:0 0 2px;font-size:18px;color:#fcd34d;text-align:center;font-weight:700}
+.mc .sub,#sheet .sub{font-size:11.5px;text-align:center;opacity:.8;margin-bottom:4px}
+.mc .sec,#sheet .sec{margin-top:10px;margin-bottom:0;font-size:inherit;color:inherit}
+.sec-t{font-size:11.5px;color:var(--gold);font-weight:600;margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.sec-t .mgb-ic{flex:none}
+.seg{display:flex;gap:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opt,#sheet .chip,#sheet .row[data-group] .chip{flex:1;min-height:44px;padding:5px 4px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:var(--txt);font-size:12.5px;line-height:1.2;text-align:center;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.opt small,#sheet .chip small{display:block;font-size:9.5px;opacity:.7}
+.opt .mgb-ic{display:block}
+.opt.sel,.opt.on,#sheet .chip.on{background:rgba(251,191,36,.22);border-color:var(--gold);color:#fff}
+#sheet .row[data-group]{flex-wrap:nowrap}
+.btn-main{width:100%;margin-top:12px;min-height:46px;padding:9px;border-radius:12px;border:1px solid #ffe1a6;background:linear-gradient(#d6873b,#8c4711);color:#fff;font-weight:700;font-size:15.5px;
+ display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 0 #4a2306}
+.btn-main:active{transform:translateY(2px);box-shadow:0 1px 0 #4a2306}
+.btn-main[disabled]{opacity:.5;filter:grayscale(.4);pointer-events:none}
+.btn-sub{width:100%;margin-top:6px;min-height:44px;padding:7px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--txt);font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px}
+.btn-sub:active{background:rgba(255,255,255,.08)}
+.btn-sub[disabled]{opacity:.45}
+.mrow{display:flex;gap:6px}.mrow>*{flex:1;min-width:0}
+.op-hint{font-size:11.5px;opacity:.7;padding:4px 0;line-height:1.4}
+.op-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 6px 5px 9px;border-radius:9px;background:rgba(0,0,0,.25);margin-bottom:5px;font-size:13.5px;min-height:44px}
+.op-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op-row .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#a8a29e}.op-row .dot.online{background:#22c55e}.op-row .dot.ingame{background:#facc15}
+.op-mini{min-height:36px;padding:5px 11px;border-radius:9px;border:1px solid #ffe1a6;background:linear-gradient(#d6873b,#8c4711);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap}
+.op-mini:disabled,.op-mini[disabled]{opacity:.45;filter:grayscale(.4)}
+.op-mini.ghost{background:transparent;border-color:rgba(255,255,255,.25);color:var(--txt);font-weight:400}
+.op-chip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 10px;border-radius:20px;background:rgba(251,191,36,.2);border:1px solid var(--gold);color:#fff;font-size:12.5px;margin:0 5px 5px 0}
+.op-in{display:flex;gap:6px}.op-in input{flex:1;min-width:0;min-height:40px;padding:7px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font-family:inherit;font-size:14px;-webkit-user-select:text;user-select:text}
+.stand{display:flex;align-items:baseline;justify-content:center;gap:6px;font-size:15px;font-weight:600;color:#fff}
+details.rules{margin-top:10px;font-size:12px;background:rgba(0,0,0,.2);border-radius:10px;padding:6px 10px}
+details.rules summary{cursor:pointer;color:var(--gold);font-weight:600;min-height:28px;line-height:28px}
+details.rules ol{padding-left:18px;margin-top:4px;line-height:1.5;opacity:.9}
+/* แผ่น = modal การ์ดกลางจอ (เกมดีด .modal) */
+#sheet{inset:0;align-items:center;padding:14px calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
+#sheet .in{width:min(400px,100%);max-height:calc(100% - 4px);border-radius:18px;transform:none;opacity:0;transition:opacity .15s;padding:12px 14px 14px}   /* ไม่ย่อขนาดตอนเปิด: ปุ่มต้องสูง ≥ 44px ตั้งแต่เฟรมแรก */
+#sheet.open .in{transform:none;opacity:1}
+/* B8e-HAND hooks: แผ่นที่ปิดแล้ว (opacity 0) ยังรับนิ้ว/คลิก → ลากทอยกลางจอไม่ติดหลังเคยเปิดแผ่น + กดปุ่มที่มองไม่เห็นได้ (เช่น "ออกจากเกม") · ซ่อนหลังจางเสร็จ */
+#sheet:not(.open) .in{visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+#sheet:not(.open) .in,#sheet:not(.open) .in *{pointer-events:none!important}   /* ผลตรวจ R1 H1: ไม่รับนิ้วทันทีที่ปิด (ระหว่างจาง 0.15 วิ ด้วย) */
+/* B8e-HAND hooks: จอนอน ปุ่ม "เริ่มเกม" (#mmenu .btn-main sticky z-index 2) ลอยทับแผ่น/ฉากมืด → ชั้นเมนูหลักอยู่ใต้แผ่นเสมอ */
+#lobby{z-index:0}
+#scrim{background:rgba(0,0,0,.42)}
+.sh-t{position:relative;justify-content:center;margin-bottom:4px;min-height:32px}
+.sh-t h2{flex:none;padding:0 40px}
+.sh-x{position:absolute;right:-8px;top:-6px;width:44px;height:44px}
+#sheet .acts{gap:8px}
+/* เมนูหลัก: การ์ดเดียวกับหน้าตั้งค่าเกมดีด · แนวตั้ง = ชิดล่าง (เห็นเด็กๆ ในลานด้านบน) · แนวนอน = ชิดขวา */
+#lobby{position:absolute;inset:0;padding:0;display:block;pointer-events:none}
+#mmenu{position:absolute;left:50%;bottom:calc(8px + var(--sab));transform:translateX(-50%);width:min(400px,calc(100vw - 16px));max-height:calc(100% - 96px - var(--sat) - var(--sab));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;padding:12px 12px 12px}
+#mmenu h2{font-size:20px}
+body.land #mmenu{left:auto;right:calc(8px + var(--sar));top:calc(8px + var(--sat));bottom:calc(8px + var(--sab));transform:none;width:min(390px,52vw);max-height:none}
+#lobby .bk{position:absolute;left:calc(10px + var(--sal));top:calc(8px + var(--sat));display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 12px 4px 6px;border-radius:22px;background:rgba(0,0,0,.42);border:1px solid rgba(255,225,166,.45);color:#fff;font-size:13px;pointer-events:auto}
+/* แถบการ์ดลาน (settings_visual ของเกมดีด) */
+.ln-strip{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:2px 2px 6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
+.ln-strip::-webkit-scrollbar{display:none}
+.ln-card{position:relative;flex:0 0 clamp(118px,calc((100% - 16px) / 2.6),150px);scroll-snap-align:start;display:flex;flex-direction:column;padding:0;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.16);background:rgba(0,0,0,.3);text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.ln-card .ph{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#3a2410;pointer-events:none}
+.ln-card .ph.ic{display:grid;place-items:center}
+.ln-card b{font-size:12.5px;font-weight:600;padding:4px 7px 0;color:#fdebd0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-card small{font-size:9.5px;opacity:.7;padding:0 7px 5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln-card.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(251,191,36,.35),0 3px 8px rgba(0,0,0,.35)}
+.ln-card.sel::after{content:'';position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%233b2412' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+/* ผล / คู่มือ */
+#over .rr{min-height:40px}
+#over .sub{margin-top:-2px}
+.gd{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.45}
+.gd:last-child{border-bottom:0}
+.gd svg{flex:none;width:64px;height:64px;border-radius:10px;background:rgba(0,0,0,.25)}
+.gd b{color:#fcd34d;font-weight:600}
+@media (orientation:landscape) and (max-height:500px){
+ #sheet .in{max-height:calc(100% - 4px)}
+ .btn-main{margin-top:8px;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){#sheet .in{transition:none!important}}
+/* เมนูหลักแบบกะทัดรัด (ฉากยังเห็นด้านบน ≥ 1/3 จอแนวตั้ง) */
+#mmenu .sub{margin-bottom:0}
+#mmenu .sec{margin-top:7px}
+#mmenu .sec-t{margin-bottom:3px}
+#mmenu .opt{flex-direction:row;gap:4px;min-height:44px;padding:3px 4px;font-size:12.5px}
+#mmenu .opt .mgb-ic{width:22px;height:22px}
+#mmenu .opt small{display:inline;font-size:10.5px;margin-left:2px}
+#mmenu .btn-main{margin-top:10px}
+#mmenu .mrow .btn-sub{flex-direction:column;gap:0;font-size:11.5px;padding:3px 2px;min-height:48px;line-height:1.2}
+#mmenu .mrow .btn-sub .mgb-ic{width:20px;height:20px}
+.ln-card{flex-basis:clamp(100px,calc((100% - 16px) / 3.1),132px)}
+.ln-card .ph{aspect-ratio:16/9}
+.ln-card b{font-size:12px;padding-top:3px}
+.ln-card small{display:none}
+body.land .ln-card small,.mc .ln-card.sel small{display:block}
+#mmenu .ln-card small{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ #mmenu{padding:8px 10px 10px}
+ #mmenu h2{font-size:16px}
+ #mmenu .sub{display:none}
+ #mmenu .sec{margin-top:5px}
+ #mmenu .ln-card{flex-basis:96px}
+ #mmenu .ln-card b{font-size:11px}
+ #mmenu .btn-main{position:sticky;bottom:0;z-index:2;margin-top:8px;box-shadow:0 3px 0 #4a2306,0 -6px 10px rgba(35,16,4,.85)}
+}
+/* B8e (เจ้าของ 18:19): แถบแรงแนวนอนแบบเกมดีด (#power-wrap/#power-track/#power-fill/#power-txt) — กลางล่าง · ขีด 10% · ก่อนพร้อมสีจาง · ข้อความใต้/เหนือแถบ (§21 เดิม) */
+#pow{position:absolute;left:50%;right:auto;top:auto;bottom:calc(var(--sab) + 60px);transform:translateX(-50%);width:min(56vw,240px);height:6px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.28);overflow:hidden}
+#pow i{position:absolute;left:0;top:0;bottom:0;right:auto;width:0;height:100%!important;border-radius:0;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);filter:saturate(.35) brightness(.85);transition:none}
+#pow.armed i{background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);filter:none}
+#pow .tk{position:absolute;left:10%;right:auto;top:0;bottom:0;width:2px;height:auto;background:rgba(255,255,255,.85);box-shadow:none}
+#pow.armed .tk{display:none}
+#powl{position:absolute;left:50%;right:auto;top:auto;bottom:calc(var(--sab) + 68px);transform:translateX(-50%);font-size:11px;background:none;border:0;padding:0;border-radius:0;text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.6);white-space:nowrap;color:#fdebd0}
+#powl.armed{color:#fff}
+@media (orientation:landscape) and (max-height:500px){
+ #pow{top:auto;height:6px;bottom:calc(var(--sab) + 70px)}
+ #powl{top:auto;bottom:calc(var(--sab) + 78px)}
+}
+/* ผลตรวจ R1 L4 (§19.6): จอแนวตั้งทุกขนาดเห็นฉากด้านบน ≥ 25% · เนื้อหาล้น = เลื่อนในการ์ด ปุ่มเริ่มติดล่าง */
+body:not(.land) #mmenu{max-height:calc(75% - 8px - var(--sab))}
+body:not(.land) #mmenu .btn-main{position:sticky;bottom:0;z-index:2;box-shadow:0 3px 0 #4a2306,0 -6px 10px rgba(35,16,4,.85)}
+@media (orientation:portrait) and (max-height:700px){
+ #mmenu{padding:8px 10px 10px}
+ #mmenu h2{font-size:17px}
+ #mmenu .sub{display:none}
+ #mmenu .sec{margin-top:5px}
+ #mmenu .ln-card{flex-basis:92px}
+ #mmenu .ln-card b{font-size:11px}
+ #mmenu .btn-main{margin-top:7px}
+ #mmenu .mrow .btn-sub{min-height:44px;margin-top:5px}
+}
