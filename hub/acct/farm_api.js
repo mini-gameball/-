@@ -54,6 +54,7 @@ const stats={calls:0,retries:0,replays:0,healed:0,netFail:0,log:[]};
 function applyMe(me){if(!me||typeof me!='object')return;const old=S.me;S.me=me;
  const c0=old&&old.coins,m0=old&&old.mc&&old.mc.m;
  if(typeof me.coins=='number'&&G.acct){G.acct.coins=me.coins;}
+ if(me.mc&&typeof me.mc.m=='number'&&G.acct){G.acct.mc=Object.assign({},G.acct.mc||{},{m:me.mc.m});}
  if(c0!==me.coins||m0!==(me.mc&&me.mc.m)){emit('h2-money');if(G.HUD&&G.HUD.coins)try{G.HUD.coins();}catch(e){}}}
 function applyPlots(list){if(!Array.isArray(list))return;list.forEach(p=>{if(p&&p.id)S.plots[p.id]=p;});}
 function onRes(fn,d,r){if(!r||typeof r!='object')return;syncClock(r.now);if(r.replay)stats.replays++;
@@ -158,8 +159,10 @@ function exView(r){if(!r)return null;const same=S.exLast&&S.exLast.reset===r.res
 function ownCount(o){if(!o||typeof o!='object')return 0;if(typeof o.count=='number')return o.count;return Array.isArray(o.copies)?o.copies.reduce((a,q)=>a+(q&&q.rt?0:(q&&q.n)||1),0):1;}
 const M=G.money=Object.assign(G.money||{},{
  on:()=>S.avail.money===true,
- bal(){const me=S.me,gm=S.getMe;const c=me&&typeof me.coins=='number'?me.coins:(G.acct?G.acct.coins:null);
-  const m=me&&me.mc&&typeof me.mc.m=='number'?me.mc.m:gm&&gm.mc&&typeof gm.mc.m=='number'?gm.mc.m:null;return {c:c==null?null:c,m:M.on()?m:null};},
+ /* ยอดแสดง = G.acct (เจ้าของค่าล่าสุด: applyMe + gacha/แลก/wallet อัปเดตที่นี่) ก่อน · S.me/getMe เป็นแค่ตัวสำรอง (อาจเก่า → HUD ค้างยอดเดิมหลังสุ่มกาชา) */
+ bal(){const me=S.me,gm=S.getMe,A=G.acct;const num=v=>typeof v=='number'&&isFinite(v);
+  const c=A&&num(A.coins)?A.coins:me&&num(me.coins)?me.coins:null;
+  const m=A&&A.mc&&num(A.mc.m)?A.mc.m:me&&me.mc&&num(me.mc.m)?me.mc.m:gm&&gm.mc&&num(gm.mc.m)?gm.mc.m:null;return {c:c,m:M.on()?m:null};},
  async info(g){const r=await call('exchange',{op:'info',g:g||'m'});const v=exView(r);if(v)v.now=r.now;return v;},
  async buy(g,n,rid){return ex('buy',g,n,rid);},
  async sell(g,n,rid){return ex('sell',g,n,rid);},

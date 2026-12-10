@@ -6,7 +6,6 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://*.googleapis.com https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://accounts.google.com https://apis.google.com">
 <title>ผู้ดูแล · เกมดีดลูกแก้ว</title>
-<!-- v5.25 (M1-CS): แท็บรายงาน · ตรวจชื่อ · คำขอลบบัญชี · บังคับเปลี่ยนชื่อ/ตั้งช่วงอายุ/ลบบัญชี (ยืนยัน 2 ครั้ง) ในหน้าผู้ใช้ -->
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif;background:#1c0e04;color:#fdebd0;font-size:14px;line-height:1.45}
@@ -50,7 +49,6 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
 </style>
 </head>
 <body>
-<script>if (window.top !== window.self) { document.documentElement.style.display = 'none'; }   /* รอบ 2 (ส2): กันฝังหน้าแอดมินใน iframe (meta CSP ตั้ง frame-ancestors ไม่ได้) */</script>
 <header><h1>🛡️ ผู้ดูแล · เกมดีดลูกแก้ว</h1><div class="me" id="me">กำลังเชื่อมต่อ...</div></header>
 <main>
   <div id="gate" class="card" style="display:none"></div>
@@ -58,7 +56,6 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
     <div class="tabs">
       <button class="tab on" data-v="sum">ภาพรวม</button><button class="tab" data-v="sus">น่าสงสัย</button>
       <button class="tab" data-v="find">ค้นหา</button><button class="tab" data-v="ban">ถูกระงับ</button>
-      <button class="tab" data-v="rep">รายงาน <span class="pill" id="rep-n" style="display:none"></span></button><button class="tab" data-v="nm">ตรวจชื่อ</button><button class="tab" data-v="dq">คำขอลบบัญชี <span class="pill" id="dq-n" style="display:none"></span></button>
     </div>
     <section id="v-sum">
       <div class="card"><div class="row"><label>วันที่ตรวจ <input type="date" id="day"></label><button class="b" id="load">ดูผล</button><button class="b" id="run">ตรวจวันนี้ตอนนี้</button></div>
@@ -75,17 +72,6 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
     <section id="v-sus" style="display:none"><div class="card list" id="sus"></div></section>
     <section id="v-find" style="display:none"><div class="card"><div class="row"><input id="q" placeholder="ชื่อผู้เล่น หรือ UID" style="flex:1"><button class="b" id="go">ค้นหา</button></div></div></section>
     <section id="v-ban" style="display:none"><div class="card list" id="bans"></div></section>
-    <!-- v5.25 (M1-CS) รายงานผู้เล่น · ตรวจชื่อ · คำขอลบบัญชีจากหน้าเว็บ -->
-    <section id="v-rep" style="display:none"><div class="card"><div class="row"><button class="b" id="rep-load">โหลดรายงาน</button><label class="muted"><input type="checkbox" id="rep-all"> รวมเรื่องที่ปิดแล้ว</label></div>
-      <div class="muted" style="margin-top:6px">เรียงตามจำนวนผู้รายงานที่ต่างกัน · "รอตรวจ" = ระบบซ่อนชื่อ/ระงับเชิญอัตโนมัติแล้ว (ผู้รายงาน ≥ 3 บัญชีอายุ ≥ 24 ชม. ใน 24 ชม.) ยกเลิกได้ · ทุกการกระทำบันทึกใน adminLog · ตั้งเป้าตรวจภายใน 24 ชม.</div></div>
-      <div class="card list" id="rep"></div></section>
-    <section id="v-nm" style="display:none"><div class="card"><div class="row"><button class="b" id="nm-run">ตรวจชื่อผู้เล่นทั้งหมด (อ่านอย่างเดียว)</button></div>
-      <div class="muted" style="margin-top:6px">ใช้ตัวกรองชื่อเดียวกับตอนตั้งชื่อ · ไม่แก้ข้อมูลเอง — กด "บังคับเปลี่ยนชื่อ" ทีละคน (ไม่ลบบัญชี เหรียญ/ของอยู่ครบ ชื่อเดิมถูกแบน ผู้เล่นเห็น "ผู้เล่น#xxxx" จนตั้งชื่อใหม่)</div></div>
-      <div class="card list" id="nm"></div></section>
-    <section id="v-dq" style="display:none"><div class="card"><div class="row"><button class="b" id="dq-load">โหลดคำขอ</button><label class="muted"><input type="checkbox" id="dq-all"> รวมที่ปิดแล้ว</label></div>
-      <div class="muted" style="margin-top:6px">ลบได้เมื่อหลักฐานตรงอย่างน้อย 3 ข้อ และอย่างน้อย 1 ข้อเดายาก (ยอดเหรียญใกล้เคียง ±10% · ไอเทมที่ซื้อ · เวลาแมตช์ล่าสุด) · ชื่อเล่นอย่างเดียวไม่ใช่หลักฐาน ·
-        สงสัย (ถูกระงับ/เพิ่งกู้บัญชี/ขอซ้ำหลายที่) = ขอข้อมูลเพิ่ม ไม่ลบ · ห้ามคัดลอกคำขอไปแชต/อีเมลส่วนตัว</div></div>
-      <div class="card list" id="dq"></div></section>
     <section id="user" class="card"></section>
   </div>
 </main>
@@ -108,10 +94,18 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
   function dt(t) { if (!t) return '-'; var x = new Date(+t + 7 * 3600e3); return p2(x.getUTCDate()) + '/' + p2(x.getUTCMonth() + 1) + ' ' + p2(x.getUTCHours()) + ':' + p2(x.getUTCMinutes()) + ':' + p2(x.getUTCSeconds()); }   // เวลาไทย สั้น
   function msg(t) { var m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(function () { m.style.opacity = 0; }, 2600); }
   function call(n, d) { return fns.httpsCallable(n, { timeout: 120000 })(d || {}).then(function (r) { return r.data; }); }
-  function errText(e) { var c = String((e && (e.message || e.code)) || e); if (/changed/.test(c)) return 'ชื่อนี้เปลี่ยนเจ้าของระหว่างตรวจ — ไม่ได้ลบ · โหลดรายการใหม่แล้วตรวจอีกครั้ง'; if (/confirm/.test(c)) return 'ข้อความยืนยันไม่ตรง — ไม่ได้ลบ'; if (/\bself\b/.test(c)) return 'ทำกับบัญชีตัวเองไม่ได้'; if (/no-req/.test(c)) return 'ไม่พบคำขอ'; if (/bad-op/.test(c)) return 'เซิร์ฟเวอร์ยังไม่รองรับ (ยังไม่ได้ deploy Functions 5.25)'; return /not-admin/.test(c) ? 'บัญชีนี้ไม่ใช่ผู้ดูแล' : /no-user/.test(c) ? 'ไม่พบผู้เล่น' : /need-reason/.test(c) ? 'ต้องใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)' : /bad-amount/.test(c) ? 'จำนวนไม่ถูกต้อง' :
+  function errText(e) { var c = String((e && (e.message || e.code)) || e); return /not-admin/.test(c) ? 'บัญชีนี้ไม่ใช่ผู้ดูแล' : /no-user/.test(c) ? 'ไม่พบผู้เล่น' : /need-reason/.test(c) ? 'ต้องใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)' : /bad-amount/.test(c) ? 'จำนวนไม่ถูกต้อง' :
     /bad-start/.test(c) ? 'วันเริ่มต้องเป็นวันจันทร์' : /past/.test(c) ? 'วันเริ่มต้องเป็นวันจันทร์หน้าเป็นต้นไป' : /started/.test(c) ? 'ฤดูเริ่มแล้ว เปลี่ยนวันเริ่มไม่ได้' : 'ทำไม่สำเร็จ: ' + c; }
   function thDay(t) { return new Date(t + 7 * 3600000).toISOString().slice(0, 10); }
-  var RL = { match: 'จบเกม', levelup: 'เลเวลอัป', daily: 'รางวัลรายวัน', link: 'ผูกบัญชี', welcome: 'โบนัสต้อนรับ', buy: 'ซื้อของ', upgrade: 'อัปเกรดเอฟเฟกต์', refill: 'เติมพลังเอฟเฟกต์', ref: 'ชวนเพื่อน', refjoin: 'เพื่อนชวนมา', admin: 'ผู้ดูแลริบ' };
+  var RL = { match: 'จบเกม', levelup: 'เลเวลอัป', daily: 'รางวัลรายวัน', link: 'ผูกบัญชี', welcome: 'โบนัสต้อนรับ', buy: 'ซื้อของ', upgrade: 'อัปเกรดเอฟเฟกต์', refill: 'เติมพลังเอฟเฟกต์', ref: 'ชวนเพื่อน', refjoin: 'เพื่อนชวนมา', admin: 'ผู้ดูแลริบ',
+    // เหรียญออก/เข้า: คีย์ ledger.r จากเซิร์ฟเวอร์ (econ/h2core/exchange/gacha/recover) — ไม่รู้จัก = แสดงคีย์เดิม
+    win: 'ชนะออนไลน์', lvup: 'โบนัสเลเวลอัป (ฟาร์ม)', wage: 'ค่าแรง', sell: 'ขายผลผลิต', quest: 'ภารกิจ', questAll: 'ภารกิจครบวัน',
+    rankWeek: 'รางวัลลีกสัปดาห์', gacha: 'หีบผ้ายาย', gachaX: 'แลกเศษด้าย (หีบผ้ายาย)', unlock: 'ปลดล็อกของจากหีบ',
+    exch: 'แลกเหรียญ', exchBack: 'แลกเหรียญคืน', rent: 'เช่าของ', mlevel: 'อัปเลเวลลูกแก้ว', rush: 'เร่งซ่อม', repair: 'ซ่อมของ',
+    seed: 'ซื้อเมล็ดพันธุ์', plot: 'ซื้อแปลง', tool: 'ซื้อเครื่องมือ', deco: 'ซื้อของตกแต่ง',
+    'migrate-in': 'ย้ายบัญชี (เข้า)', 'migrate-out': 'ย้ายบัญชี (ออก)', 'welcome-dup': 'ตัดโบนัสต้อนรับซ้ำ', 'daycap-cut': 'ตัดส่วนเกินเพดานรายวัน',
+    cap: 'ชนเพดานรายวัน', xp: 'ค่าประสบการณ์', harvest: 'เก็บเกี่ยว', give: 'ส่งของ', donate: 'บริจาค', compost: 'ทำปุ๋ย', decoGet: 'ได้ของตกแต่ง' };
+  function rl(k) { return Object.prototype.hasOwnProperty.call(RL, k) ? RL[k] : k; }
   var ST = { joined: 'กดลิงก์แล้ว', qualified: 'เล่นครบ (+100)', lv: 'ถึง Lv 5 (+200)', cap: 'เกินโควตาเดือน', void: 'ไม่นับ', locked: 'ผู้ชวนถูกล็อก' };
 
   // ---------- เข้าสู่ระบบ ----------
@@ -133,7 +127,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
         return;
       }
       $('gate').style.display = 'none'; $('app').style.display = '';
-      loadList(); loadRank(); loadReports(true); loadDelReq(true);
+      loadList(); loadRank();
     }).catch(function (e) { $('gate').style.display = ''; $('gate').innerHTML = '<b>ต่อเซิร์ฟเวอร์ไม่ได้</b><p class="muted">' + esc(errText(e)) + '</p>'; });
   });
 
@@ -141,9 +135,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
   document.querySelectorAll('.tab').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
-      ['sum', 'sus', 'find', 'ban', 'rep', 'nm', 'dq'].forEach(function (v) { $('v-' + v).style.display = v === b.dataset.v ? '' : 'none'; });
-      if (b.dataset.v === 'rep' && !repLoaded) loadReports();
-      if (b.dataset.v === 'dq' && !dqLoaded) loadDelReq();
+      ['sum', 'sus', 'find', 'ban'].forEach(function (v) { $('v-' + v).style.display = v === b.dataset.v ? '' : 'none'; });
       $('user').style.display = 'none';
     };
   });
@@ -219,7 +211,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       $('stats').innerHTML = '<table><tr><th>วัน</th><th>ออก (แจก)</th><th>เข้า (ใช้)</th><th>รายละเอียด</th></tr>' + days.map(function (d) {
         var st = r.stats[d] || {}, mi = st.minted || {}, bu = st.burned || {};
         var tm = Object.values(mi).reduce(function (a, b) { return a + b; }, 0), tb = Object.values(bu).reduce(function (a, b) { return a + b; }, 0);
-        var det = Object.keys(mi).map(function (k) { return (RL[k] || k) + ' ' + fmt(mi[k]); }).concat(Object.keys(bu).map(function (k) { return (RL[k] || k) + ' −' + fmt(bu[k]); })).join(' · ');
+        var det = Object.keys(mi).map(function (k) { return rl(k) + ' ' + fmt(mi[k]); }).concat(Object.keys(bu).map(function (k) { return rl(k) + ' −' + fmt(bu[k]); })).join(' · ');
         return '<tr><td class="d">' + sd(d) + '</td><td class="num pos">' + fmt(tm) + '</td><td class="num neg">' + fmt(tb) + '</td><td>' + esc(det) + '</td></tr>';
       }).join('') + '</table>';
       renderSplit(r.split);
@@ -249,9 +241,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       (u.ban ? '<div class="bad" style="margin-top:4px">ระงับเมื่อ ' + dt(u.ban.t) + ' · เหตุผล: ' + esc(u.ban.reason) + '</div>' : '');
     var acts = '<div class="card" style="margin-top:8px"><div class="row">' + (u.ban ? '<button class="b green" id="unlock">🔓 ปลดล็อก</button>' : '<input id="why" placeholder="เหตุผลที่ล็อก (ผู้เล่นจะเห็น)" style="flex:1"><button class="b red" id="lock">🔒 ล็อกบัญชี</button>') + '</div>' +
       '<div class="row" style="margin-top:6px"><input id="amt" type="number" min="1" placeholder="จำนวนเหรียญ" style="width:130px"><input id="why2" placeholder="เหตุผลที่ริบ" style="flex:1"><button class="b" id="revoke">➖ ริบเหรียญ</button></div>' +
-      '<div class="row" style="margin-top:6px"><button class="b" id="copy">📋 คัดลอกรายงานหลักฐาน</button><button class="b" id="dl">⬇️ ดาวน์โหลดรายงาน</button></div>' +
-      '<div class="row" style="margin-top:6px"><button class="b" id="cs-rename">บังคับเปลี่ยนชื่อ</button><select id="cs-age"><option value="">ตั้งช่วงอายุ...</option><option value="u13">ต่ำกว่า 13 (ผู้ปกครองแจ้ง)</option><option value="t13_19">13–19</option><option value="a20">20+</option><option value="unknown">ไม่ระบุ</option></select>' +
-      '<button class="b red" id="cs-erase">ลบบัญชี (ยืนยัน 2 ครั้ง)</button></div></div>';
+      '<div class="row" style="margin-top:6px"><button class="b" id="copy">📋 คัดลอกรายงานหลักฐาน</button><button class="b" id="dl">⬇️ ดาวน์โหลดรายงาน</button></div></div>';
     var au = u.audits.length ? '<table><tr><th>วัน</th><th>คะแนน</th><th>เหตุผล</th></tr>' + u.audits.map(function (x) { return '<tr><td class="d">' + sd(x.day) + '</td><td>' + x.score + '</td><td>' + x.reasons.map(function (y) { return esc(y.t); }).join(' · ') + '</td></tr>'; }).join('') + '</table>' : '<div class="muted">ไม่เคยติดผลตรวจใน 14 วัน</div>';
     var sh = u.shared.length ? u.shared.map(function (x) { return '<span class="pill lnk" data-uid="' + esc(x.uid) + '" style="cursor:pointer">' + esc(x.name || x.uid.slice(0, 8)) + ' · ' + fmt(x.coins) + ' เหรียญ · ' + x.gm + ' เกม</span>'; }).join('') : '<span class="muted">ไม่มี</span>';
     var rf = (u.referral ? '<div>ถูกชวนโดย UID <span class="pill lnk" data-uid="' + esc(u.referral.by) + '" style="cursor:pointer">' + esc(u.referral.by.slice(0, 10)) + '…</span> เมื่อ ' + dt(u.referral.t) + (u.referral.void ? ' <span class="bad">(โมฆะ: ' + esc(u.referral.void) + ')</span>' : '') + '</div>' : '') +
@@ -265,7 +255,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       if (e.item) det.push(e.item);
       if (e.why) det.push(e.why);
       if (e.friend) det.push('เพื่อน ' + String(e.friend).slice(0, 8));
-      return '<tr><td class="d">' + dt(e.t) + '</td><td>' + esc(RL[e.r] || e.r) + '</td><td class="num ' + (e.d > 0 ? 'pos' : e.d < 0 ? 'neg' : '') + '">' + (e.d > 0 ? '+' : '') + fmt(e.d) + '</td><td class="num">' + (e.bal == null ? '' : fmt(e.bal)) + '</td><td>' + esc(det.join(' · ')) + '</td></tr>';
+      return '<tr><td class="d">' + dt(e.t) + '</td><td>' + esc(rl(e.r)) + '</td><td class="num ' + (e.d > 0 ? 'pos' : e.d < 0 ? 'neg' : '') + '">' + (e.d > 0 ? '+' : '') + fmt(e.d) + '</td><td class="num">' + (e.bal == null ? '' : fmt(e.bal)) + '</td><td>' + esc(det.join(' · ')) + '</td></tr>';
     }).join('') + '</table>';
     box.innerHTML = head + info + acts +
       '<h3>ผลตรวจย้อนหลัง 14 วัน</h3>' + au +
@@ -289,13 +279,6 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       if (!confirm('ริบ ' + fmt(n) + ' เหรียญจาก "' + (u.name || u.uid) + '"?\nเหตุผล: ' + r)) return;
       call('adminRevoke', { uid: u.uid, amount: n, reason: r }).then(function (x) { msg('ริบแล้ว ' + fmt(x.took) + ' เหรียญ'); openUser({ uid: u.uid }); }).catch(function (e) { msg(errText(e)); });
     };
-    $('cs-rename').onclick = function () { csRename(u.uid, u.name, function () { openUser({ uid: u.uid }); }); };
-    $('cs-age').onchange = function () {
-      var b = $('cs-age').value; if (!b) return;
-      if (!confirm('ตั้งช่วงอายุของ "' + (u.name || u.uid) + '" เป็น ' + b + '?')) { $('cs-age').value = ''; return; }
-      call('adminSafety', { op: 'setAge', uid: u.uid, b: b }).then(function () { msg('ตั้งช่วงอายุแล้ว'); }).catch(function (e) { msg(errText(e)); });
-    };
-    $('cs-erase').onclick = function () { csErase(u.uid, u.name, null, function () { box.style.display = 'none'; loadList(); }); };
     $('copy').onclick = function () { var t = report(u); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { msg('คัดลอกรายงานแล้ว'); }, function () { msg('คัดลอกไม่ได้ — ใช้ปุ่มดาวน์โหลดแทน'); }); };
     $('dl').onclick = function () {
       var b = new Blob([report(u)], { type: 'text/plain;charset=utf-8' }), a2 = document.createElement('a');
@@ -303,104 +286,6 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
       setTimeout(function () { URL.revokeObjectURL(a2.href); }, 2000);
     };
   }
-
-  // ==================== v5.25 (M1-CS) รายงาน · ตรวจชื่อ · คำขอลบบัญชี ====================
-  var repLoaded = false, dqLoaded = false;
-  var RR = { name: 'ชื่อไม่เหมาะสม', behavior: 'พฤติกรรม/รังแก', cheat: 'โกง', contact: 'ขอข้อมูลส่วนตัว/ชวนออกนอกแอป', other: 'อื่นๆ' };
-  var RS = { new: 'ใหม่', hold: 'รอตรวจ (อัตโนมัติแล้ว)', closed: 'ปิดแล้ว' };
-  function badge(id, n) { var e = $(id); if (!e) return; e.style.display = n ? '' : 'none'; e.textContent = n || ''; }
-  function csRename(uid, name, done) {
-    if (!confirm('บังคับเปลี่ยนชื่อ "' + (name || uid) + '"?\n- ชื่อเดิมถูกปล่อยและแบน (ไม่มีใครตั้งชื่อนี้ได้อีก)\n- ผู้เล่นเห็นชื่อแทน "ผู้เล่น#xxxx" จนกว่าจะตั้งชื่อใหม่\n- ไม่ลบบัญชี เหรียญ/ของอยู่ครบ')) return;
-    call('adminSafety', { op: 'resolve', uid: uid, action: 'rename' }).then(function () { msg('สั่งเปลี่ยนชื่อแล้ว'); if (done) done(); }).catch(function (e) { msg(errText(e)); });
-  }
-  // ลบบัญชี: ยืนยันครั้งที่ 1 = พิมพ์ชื่อผู้เล่นให้ตรง · ครั้งที่ 2 = พิมพ์ "ลบถาวร" (เซิร์ฟเวอร์ตรวจทั้งสองอย่างซ้ำ)
-  function csErase(uid, name, req, done) {
-    var want = name || uid;
-    var c1 = prompt('ลบบัญชีถาวร (เหรียญ ของ แรงค์ เพื่อน ชื่อ และบัญชีเข้าสู่ระบบ — ย้อนกลับไม่ได้)\n\nยืนยันครั้งที่ 1: พิมพ์ชื่อผู้เล่นให้ตรงทุกตัว\n' + want);
-    if (c1 == null) return;
-    if (c1 !== want) { msg('ชื่อไม่ตรง — ไม่ได้ลบ'); return; }
-    var c2 = prompt('ยืนยันครั้งที่ 2: พิมพ์คำว่า ลบถาวร');
-    if (c2 == null) return;
-    if (c2 !== 'ลบถาวร') { msg('ไม่ได้พิมพ์ "ลบถาวร" — ไม่ได้ลบ'); return; }
-    var p = req ? call('adminSafety', { op: 'delReqDecide', id: req, action: 'erase', confirmNick: c1, uid: uid }) : call('adminSafety', { op: 'erase', uid: uid, confirm: c1, confirm2: c2 });   // รอบ 2 (ค3): ส่ง uid ที่เห็นตอนตรวจ — ชื่อย้ายเจ้าของ = เซิร์ฟเวอร์ปฏิเสธ
-    p.then(function (r) { msg(r && r.auth ? 'ลบบัญชีแล้ว (รวมบัญชีเข้าสู่ระบบ)' : 'ลบข้อมูลแล้ว · บัญชีเข้าสู่ระบบจะลบซ้ำอัตโนมัติรอบงานรายวัน'); if (done) done(); }).catch(function (e) { msg(errText(e)); });
-  }
-  function loadReports(quiet) {
-    call('adminSafety', { op: 'reports', st: $('rep-all').checked ? 'all' : 'open' }).then(function (r) {
-      repLoaded = true;
-      badge('rep-n', r.rows.filter(function (x) { return x.st !== 'closed'; }).length);
-      $('rep').innerHTML = r.rows.length ? r.rows.map(function (x) {
-        var rs = Object.keys(x.r || {}).map(function (k) { return esc(RR[k] || k) + ' ' + x.r[k]; }).join(' · ');
-        var mod = (x.mod.nh ? '<span class="pill" style="background:#78350f">ซ่อนชื่ออยู่</span>' : '') + (x.mod.nf ? '<span class="pill">สั่งเปลี่ยนชื่อแล้ว</span>' : '') +
-          (x.mod.mute > Date.now() ? '<span class="pill" style="background:#78350f">ระงับเชิญถึง ' + dt(x.mod.mute) + '</span>' : '') + (x.ban ? '<span class="pill" style="background:#7f1d1d">ถูกระงับบัญชี</span>' : '');
-        var items = (x.items || []).map(function (i) { return '<div class="muted">' + dt(i.t) + ' · ' + esc(RR[i.reason] || i.reason) + ' · ชื่อตอนนั้น "' + esc(i.n) + '"' + (i.rid ? ' · ห้อง ' + esc(String(i.rid).slice(0, 10)) : '') + '</div>'; }).join('');
-        return '<div class="it" data-uid="' + esc(x.uid) + '" style="cursor:default;flex-direction:column"><div><span class="sc ' + (x.who >= 3 ? 'high' : 'mid') + '">' + x.who + ' คน</span> <span class="n">' + esc(x.name || '(ไม่มีชื่อ)') + '</span> ' +
-          '<span class="pill">' + esc(RS[x.st] || x.st) + '</span>' + mod + '</div><div class="r">' + rs + ' · ล่าสุด ' + dt(x.t) + '</div>' + items +
-          '<div class="row" style="margin-top:6px">' +
-          ['close:ปิดเรื่อง', 'rename:บังคับเปลี่ยนชื่อ', (x.mod.nh ? 'unhide:เลิกซ่อนชื่อ' : 'hide:ซ่อนชื่อ'), 'mute1:ระงับเชิญ 1 วัน', 'mute7:ระงับเชิญ 7 วัน', (x.mod.mute > Date.now() ? 'unmute:เลิกระงับเชิญ' : ''), 'lock:ระงับบัญชี', 'open:ดูบัญชี']
-            .filter(Boolean).map(function (a) { var p = a.split(':'); return '<button class="b' + (p[0] === 'lock' ? ' red' : '') + '" data-act="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>';
-      }).join('') : '<div class="muted">ไม่มีรายงาน' + ($('rep-all').checked ? '' : 'ที่รอตรวจ') + '</div>';
-      $('rep').querySelectorAll('[data-act]').forEach(function (b) {
-        b.onclick = function () {
-          var uid = b.closest('[data-uid]').dataset.uid, a = b.dataset.act, row = r.rows.filter(function (x) { return x.uid === uid; })[0] || {};
-          if (a === 'open') return openUser({ uid: uid });
-          if (a === 'rename') return csRename(uid, row.name, function () { loadReports(); });
-          var d = { op: 'resolve', uid: uid, action: a };
-          if (a === 'mute1' || a === 'mute7') { d.action = 'mute'; d.days = a === 'mute1' ? 1 : 7; }
-          if (a === 'lock') { var why = prompt('เหตุผลที่ระงับบัญชี (ผู้เล่นจะเห็น)', 'รายงานจากผู้เล่น: ' + Object.keys(row.r || {}).map(function (k) { return RR[k] || k; }).join(', ')); if (!why || why.trim().length < 3) return; d.note = why.trim(); }
-          else if (!confirm((b.textContent) + ' — "' + (row.name || uid) + '"?')) return;
-          call('adminSafety', d).then(function () { msg('เรียบร้อย'); loadReports(); }).catch(function (e) { msg(errText(e)); });
-        };
-      });
-    }).catch(function (e) { if (!quiet) msg(errText(e)); else $('rep').innerHTML = '<div class="muted">' + esc(errText(e)) + '</div>'; });
-  }
-  $('rep-load').onclick = function () { loadReports(); };
-  $('rep-all').onchange = function () { loadReports(); };
-  $('nm-run').onclick = function () {
-    var b = $('nm-run'); b.disabled = true; b.textContent = 'กำลังตรวจ...';
-    call('adminSafety', { op: 'sweep' }).then(function (r) {
-      $('nm').innerHTML = '<div class="muted">ตรวจ ' + fmt(r.scanned) + ' ชื่อ · ไม่ผ่านตัวกรอง ' + r.rows.length + '</div>' + r.rows.map(function (x) {
-        return '<div class="it" data-uid="' + esc(x.uid) + '" style="cursor:default"><div style="flex:1"><span class="n">' + esc(x.name) + '</span> <span class="muted">หมวด ' + esc(x.cats.join(', ')) + '</span></div>' +
-          '<button class="b" data-act="rename">บังคับเปลี่ยนชื่อ</button><button class="b" data-act="open">ดูบัญชี</button></div>';
-      }).join('');
-      $('nm').querySelectorAll('[data-act]').forEach(function (bt) {
-        bt.onclick = function () { var it = bt.closest('[data-uid]'), uid = it.dataset.uid; if (bt.dataset.act === 'open') return openUser({ uid: uid }); csRename(uid, it.querySelector('.n').textContent, function () { it.remove(); }); };
-      });
-    }).catch(function (e) { msg(errText(e)); }).then(function () { b.disabled = false; b.textContent = 'ตรวจชื่อผู้เล่นทั้งหมด (อ่านอย่างเดียว)'; });
-  };
-  var DQS = { new: 'ใหม่', need: 'ขอข้อมูลเพิ่มแล้ว', rej: 'ปฏิเสธ', done: 'ลบแล้ว' };
-  function loadDelReq(quiet) {
-    call('adminSafety', { op: 'delReqList', st: $('dq-all').checked ? 'all' : 'open' }).then(function (r) {
-      dqLoaded = true;
-      badge('dq-n', r.rows.filter(function (x) { return x.st === 'new'; }).length);
-      $('dq').innerHTML = r.rows.length ? r.rows.map(function (x) {
-        var m = x.match;
-        // รอบ 2 (ผลตรวจ ค3): แยก "เดายาก" (นับเป็นหลักฐานหลัก) กับ "คู่แข่ง/คนรู้จักรู้ได้" (ตรงอย่างเดียวไม่พอ)
-        var mm = m ? '<div class="r">บัญชีที่ชื่อนี้ (UID ' + esc(String(m.uid).slice(0, 8)) + '…)</div>' +
-          '<div class="r"><b>เดายาก:</b> เหรียญ ' + fmt(m.coins) + ' (ยอมรับ ±10% = ' + fmt(m.coins * 0.9) + '–' + fmt(m.coins * 1.1) + ') · สร้างบัญชีเดือน ' + esc(m.created ? new Date(m.created + 7 * 3600e3).toISOString().slice(0, 7) : '-') + ' · Lv ' + m.lv + ' · ' + fmt(m.gm) + ' เกม</div>' +
-          '<div class="r muted"><b>คู่แข่ง/คนรู้จักรู้ได้ (ตรงอย่างเดียวไม่พอ):</b> ไอเทม ' + esc((m.inv || []).join(', ') || '-') + ' · ธง ' + esc(m.cc || '-') +
-          (m.lastMatch ? ' · แมตช์ล่าสุด ' + dt(m.lastMatch.t) + ' ' + esc(m.lastMatch.mode) : '') + '</div>' +
-          ((m.ban || m.recover || x.dup || x.q || x.ov) ? '<div class="r bad">ระวัง: ' + [m.ban ? 'ถูกระงับ' : '', m.recover ? 'เคยกู้บัญชี (ยึดบัญชี?)' : '', x.dup ? 'มีคำขอชื่อนี้ซ้ำหลายครั้ง' : '', x.q && !x.ov ? 'ส่งตอนคำขอล้น' : '', x.ov === 'name' ? 'ส่งตอนคำขอเต็ม (ช่องสำรองของชื่อที่มีจริง)' : '', x.ov === 'over' ? 'ส่งตอนคำขอเต็ม (คิวสำรอง · ไม่มีชื่อนี้ตอนส่ง)' : ''].filter(Boolean).join(' · ') + ' → ขอข้อมูลเพิ่ม ไม่ลบ</div>' : '')
-          : '<div class="r bad">ไม่พบบัญชีชื่อนี้ (ตอบ "ไม่พบ/ข้อมูลไม่ตรง" ไม่แยกแยะ)</div>';
-        return '<div class="it" data-id="' + esc(x.id) + '" style="cursor:default;flex-direction:column"><div><b>' + esc(x.nick) + '</b> <span class="pill">' + (x.who === 'parent' ? 'ผู้ปกครอง' : 'เจ้าของ') + '</span> <span class="pill">' + esc(DQS[x.st] || x.st) + '</span> <span class="muted">รหัสคำขอ ' + esc(x.id) + ' · ' + dt(x.t) + '</span></div>' +
-          '<div class="r">หลักฐาน: ' + (x.proofs || []).map(function (p, i) { return (i + 1) + ') ' + esc(p); }).join(' · ') + '</div>' + (x.contact ? '<div class="muted">ช่องทางตอบกลับ: ' + esc(x.contact) + '</div>' : '') + mm +
-          (x.st === 'new' || x.st === 'need' ? '<div class="row" style="margin-top:6px"><button class="b" data-act="need">ขอข้อมูลเพิ่ม</button><button class="b" data-act="reject">ปฏิเสธ</button>' + (m ? '<button class="b red" data-act="erase">ลบบัญชี (ยืนยัน 2 ครั้ง)</button><button class="b" data-act="open">ดูบัญชี</button>' : '') + '</div>' : '') + '</div>';
-      }).join('') : '<div class="muted">ไม่มีคำขอ</div>';
-      $('dq').querySelectorAll('[data-act]').forEach(function (b) {
-        b.onclick = function () {
-          var id = b.closest('[data-id]').dataset.id, x = r.rows.filter(function (y) { return y.id === id; })[0], a = b.dataset.act;
-          if (a === 'open') return openUser({ uid: x.match.uid });
-          if (a === 'erase') return csErase(x.match.uid, x.nick, id, function () { loadDelReq(); });
-          var note = '';
-          if (a === 'need') { note = prompt('ข้อความถึงผู้ขอ (เห็นในหน้าตรวจสถานะ · ไม่บอกว่าข้อไหนไม่ตรง)', 'ข้อมูลยังไม่พอยืนยันว่าเป็นเจ้าของบัญชี กรุณาส่งคำขอใหม่พร้อมรายละเอียดเพิ่ม เช่น ยอดเหรียญโดยประมาณ หรือไอเทมที่ซื้อ'); if (note == null) return; }
-          else if (!confirm('ปฏิเสธคำขอของ "' + x.nick + '"?')) return;
-          call('adminSafety', { op: 'delReqDecide', id: id, action: a, note: note }).then(function () { msg('เรียบร้อย'); loadDelReq(); }).catch(function (e) { msg(errText(e)); });
-        };
-      });
-    }).catch(function (e) { if (!quiet) msg(errText(e)); else $('dq').innerHTML = '<div class="muted">' + esc(errText(e)) + '</div>'; });
-  }
-  $('dq-load').onclick = function () { loadDelReq(); };
-  $('dq-all').onchange = function () { loadDelReq(); };
   window.__report = function (u) { return report(u); };
   function report(u) {
     var w = u.wallet, a = u.acct || {}, L = [];
@@ -422,7 +307,7 @@ code{font-size:12px;background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;
     u.ledger.forEach(function (e) {
       var det = [];
       if (e.mode) det.push(e.mode); if (typeof e.sec === 'number') det.push(e.sec + 's'); if (e.won) det.push('ชนะ'); if (e.ref) det.push('อ้างอิง ' + e.ref); if (e.item) det.push(e.item); if (e.why) det.push(e.why); if (e.friend) det.push('เพื่อน ' + e.friend);
-      L.push(dtf(e.t) + ' | ' + (RL[e.r] || e.r) + ' | ' + (e.d > 0 ? '+' : '') + e.d + ' | ' + (e.bal == null ? '' : e.bal) + ' | ' + det.join(', '));
+      L.push(dtf(e.t) + ' | ' + rl(e.r) + ' | ' + (e.d > 0 ? '+' : '') + e.d + ' | ' + (e.bal == null ? '' : e.bal) + ' | ' + det.join(', '));
     });
     return L.join('\n');
   }

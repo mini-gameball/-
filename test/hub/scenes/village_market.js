@@ -8,6 +8,9 @@
    ชน: VMK.NAV (กล่อง/วงกลมพิกัดโลก) → village.js ต่อท้าย VB.NAV ตอนสร้าง K.NAV · ของ glb (instance/put) ได้รูปทรงอัตโนมัติจาก collide.js
    ชีวิต: VMK.life() — แม่ค้า/พ่อค้าเห็นผู้เล่นเดินผ่าน (≤ 4.3 ม. = เดินกลางทางเดินก็เห็น) → พักงาน หันตัวมอง + โบกพัด/กวักมือ 1 ครั้ง → หันกลับทำงานต่อ · ต้องเดินออก > 6.5 ม. และห่างครั้งก่อน ≥ 20 วิ จึงทักซ้ำ
      (แบบเดียวกับ K.MAP3.life · ไม่มีรางวัล ไม่มีปุ่ม ไม่มีเสียงใหม่) · แม่ถือพัดสาน (ของถือ 1 ชิ้นที่ PropHand · §19 ข้อ 7) */
+/* CAREERS B2 (10 ธ.ค. 2026): แผงอาชีพ 2 แผง — (1) ร้านตัดชุด = แผง 'cloth' เดิมฝั่งตะวันออกท้ายตลาด (id/ตำแหน่ง/ผังเดิม · เปลี่ยนจากโมเดลแผงผลไม้ stall_b เป็นโครงไม้ไผ่ผ้าใบ + จักรเย็บผ้า ผ้าพับ หุ่นลองเสื้อ ราวเสื้อ)
+     (2) แผงส้มตำของหลาน = VMK.J (ลานหน้าตลาดฝั่งทางเข้า 17.6,16.4 · นอก VMK.S → เทสต์ MARKET36 6 แผงเดิมไม่เปลี่ยน) — SPEC §5: แผงในตลาดห่างแผงรับซื้อ+ร้านตัดชุด ≥ 3 เท่าไม่ได้ → ใช้ลานหน้าตลาด
+     จุดยึดให้ทีมอาชีพ: VMK.JA = {cook:{stall,vendor,queue[4],stand,counter}, tailor:{stall,npc,stand,counter}} (พิกัดโลก) · ของทั้งหมด atlas เดิม → K.bake รวมเข้ากลุ่ม vil/detail (ไม่เพิ่ม draw) */
 (function(){
 'use strict';
 const T=THREE,PI=Math.PI;
@@ -27,7 +30,9 @@ const S=VMK.S=[
  {id:'craft',x:12.3,z:-1.3,ry:R90,kind:'tarp',tarp:0x3f7fc0,goods:'craft',sign:'basket'},
  {id:'fish',x:18.5,z:5.7,ry:-R90,kind:'tarp',tarp:0xd8782e,goods:'fish',sign:'fish',v:'lung'},
  {id:'veg',x:18.5,z:2.0,ry:-R90,kind:'zinc',goods:'veg',sign:'chili'},
- {id:'cloth',x:18.5,z:-1.7,ry:-R90,kind:'glb',model:'stall_b',sign:'cloth'}];
+ {id:'cloth',x:18.5,z:-1.7,ry:-R90,kind:'tarp',tarp:0x2f7f78,goods:'tailor',sign:'shirt'}];   /* B2: ร้านตัดชุด (เดิม glb stall_b ของผลไม้ + ป้ายผ้า) */
+/* B2: แผงอาชีพนอกแถวตลาด (ลานหน้าตลาด) — สร้างด้วยโครงเดียวกับ S แต่ไม่อยู่ใน S */
+const SJ=VMK.J=[{id:'somtam',x:17.6,z:16.4,ry:-R90,kind:'tarp',tarp:0x4f9a52,goods:'somtam',sign:'somtam',open:1}];
 const W=2.5,D=1.5,HF=2.2,HB=1.95,TY=.78,SC=1.2;   /* กว้าง ลึก สูงชายคาหน้า/หลัง ความสูงโต๊ะ (ขนาดจริง) · SC = สเกลโลก (ตัวละครผู้ใหญ่สูง 2.1–2.2 · ของ instance ในหมู่บ้าน ×1.25) */
 const lw=(s,lx,lz)=>{const c=Math.cos(s.ry),n=Math.sin(s.ry);return [s.x+lx*c+lz*n,s.z-lx*n+lz*c];};   /* พิกัดในแผง → โลก (เหมือน rotation.y) */
 VMK.lw=lw;
@@ -68,7 +73,14 @@ const PIC={
   F.strip([[-.5,.34],[-.4,.72],[0,.86],[.4,.72],[.5,.34]],.06,0x8a5e2a);},
  mango:(F)=>{F.ell(0,-.1,.52,.68,-.5,0xf0b030);F.ell(-.12,.05,.26,.36,-.5,0xf6cc56);F.tri([[.22,.52],[.7,.78],[.45,.42]],0x5c9a36);F.strip([[.12,.5],[.24,.66]],.04,0x5a4020);},
  cloth:(F)=>{const C=[0xc8342c,0xf2ead8,0x3a64a8];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const x=-.6+i*.4,y=-.6+j*.4;F.poly([[x,y],[x+.4,y],[x+.4,y+.4],[x,y+.4]],C[(i+j)%2?(i%2?2:1):0]);}
-  F.poly([[-.6,.6],[.6,.6],[.6,.66],[-.6,.66]],0x7a2a20);}};
+  F.poly([[-.6,.6],[.6,.6],[.6,.66],[-.6,.66]],0x7a2a20);},
+ /* B2: ครกไม้ + สาก + มะละกอ + พริก (แผงส้มตำ) · เสื้อลายมัดหมี่ + เข็มด้าย (ร้านตัดชุด) — ภาพล้วน ไม่มีตัวอักษร */
+ somtam:(F)=>{F.ell(.42,.2,.26,.42,-.35,0x6a9e3a);F.ell(.36,.28,.1,.18,-.35,0x8cbc54);F.strip([[.52,.6],[.6,.74]],.04,0x5a4020);
+  F.poly([[-.72,.18],[.12,.18],[.02,-.62],[-.62,-.62]],0x8a5634);F.poly([[-.78,.26],[.18,.26],[.18,.16],[-.78,.16]],0x6a3e22);F.ell(-.3,.21,.36,.05,0,0x3a2414);
+  F.strip([[-.18,.12],[-.02,.52],[.12,.86]],.11,0xc89a60,.7);F.strip([[-.62,-.78],[-.36,-.66],[-.1,-.8]],.09,0xc8352a,.3);},
+ shirt:(F)=>{F.poly([[-.36,.6],[-.78,.34],[-.62,.08],[-.42,.2],[-.42,-.72],[.42,-.72],[.42,.2],[.62,.08],[.78,.34],[.36,.6],[.14,.46],[-.14,.46]],0x3a4f9a);
+  [[-.2,.1],[.2,.1],[0,-.2],[-.2,-.5],[.2,-.5]].forEach(q=>F.poly([[q[0],q[1]+.11],[q[0]+.09,q[1]],[q[0],q[1]-.11],[q[0]-.09,q[1]]],0xf0e2b8));F.poly([[-.42,-.6],[.42,-.6],[.42,-.72],[-.42,-.72]],0xb8342c);
+  F.strip([[.56,-.2],[.86,-.86]],.035,0x8a8a92);F.strip([[.56,-.2],[.5,-.02],[.66,.02],[.7,-.3]],.02,0xc8352a);}};
 /* วาดภาพลงระนาบ (cx,cy,cz) หันหน้า ry · s = ครึ่งขนาด */
 const drawPic=(b,kind,cx,cy,cz,s,ry)=>{const c=Math.cos(ry),n=Math.sin(ry),P=(u,v)=>[cx+u*s*c,cy+v*s,cz-u*s*n],put=(a,b2,c2,col)=>{const L=lin(col);b.tri(P(...a),P(...b2),P(...c2),9,[.5,.5],[.5,.5],[.5,.5],[L,L,L]);};
  const F={tri:(q,col)=>put(q[0],q[1],q[2],col),poly:(q,col)=>{for(let i=1;i<q.length-1;i++)put(q[0],q[i],q[i+1],col);},
@@ -112,6 +124,34 @@ const greens=(p,x,y,z,ry,n,seed)=>{const R=K.rng(seed||5);for(let i=0;i<n;i++){c
 const bananas=(p,x,y,z,seed)=>{const R=K.rng(seed||9);rod(p,[x,y+.2,z],[x,y-.3,z],.014,0x6a5a30);for(let t=0;t<3;t++)for(let i=0;i<6;i++){const a=i/6*6.283+t*.5+R()*.3,rr=.055,yy=y-.02-t*.1,m=K.c2(.018,.014,.15,t==2?0xb8c050:0xe6c44a,CL().white,x+Math.cos(a)*rr,yy,z+Math.sin(a)*rr,p,5,{lo:.75,hi:1.1});
   m.rotation.z=-Math.cos(a)*.55;m.rotation.x=Math.sin(a)*.55;}};
 const pumpkin=(p,x,z,y,s)=>{const m=K.s2(.13*s,0xd27a2c,x,y+.09*s,z,p,9,6,{lo:.75,hi:1.05});m.scale.y=.7;K.c2(.012,.016,.05,0x6a7a3a,CL().white,x,y+.18*s,z,p,5);};
+/* ---------- B2: ของประกอบอาชีพ (atlas · ขนาดจริงในพิกัดแผง) ---------- */
+/* จักรเย็บผ้ามือหมุน (สีดำเรียบ คาดเส้นทอง · ไม่มีโลโก้/ตัวอักษร) — ฐานไม้ · แท่น · เสา · แขน · หัวจักร · เข็ม · มือหมุน */
+const sewing=(g,d,x,y,z)=>{const p=new T.Group();p.position.set(x,y,z);p.rotation.y=-.12;g.add(p);const BK=0x1e1e24,SV=0xb8bcc0;
+ K.b2(.46,.05,.24,0x7a4a2c,CL().plankH,0,.025,0,p,{lo:.75,hi:1});K.b2(.4,.04,.18,BK,CL().white,0,.07,0,p,{lo:.6,hi:1});K.b2(.075,.18,.1,BK,CL().white,.14,.17,0,p,{lo:.6,hi:1.05});
+ K.b2(.33,.065,.085,BK,CL().white,-.01,.285,0,p,{lo:.75,hi:1.1});K.b2(.08,.15,.095,BK,CL().white,-.165,.23,0,p,{lo:.7,hi:1.05});K.b2(.3,.008,.088,0xc8a040,CL().white,-.01,.262,0,p,{lo:1,hi:1});
+ K.c2(.005,.005,.075,SV,CL().white,-.165,.118,.03,p,4);K.b2(.025,.01,.035,SV,CL().white,-.165,.096,.03,p);
+ K.c2(.068,.068,.026,0x2a2a32,CL().white,.205,.2,0,p,14,{rz:R90,lo:.8,hi:1.05});K.c2(.01,.01,.06,0x8a5a34,null,.235,.245,.05,p,5,{rx:R90});K.s2(.016,0x8a5a34,.235,.245,.085,p,5,4);
+ K.b2(.22,.004,.15,0x3a4f9a,CL().white,-.13,.093,.02,d,{ry:.2});};
+/* ผ้าพับซ้อน (สีตามลำดับจากล่างขึ้นบน) */
+const stack=(g,x,y,z,cols,ry)=>{cols.forEach((h,i)=>K.b2(.27-(i%2)*.02,.036,.2,h,CL().weave,x+(i%2?.012:-.01),y+.018+i*.038,z,g,{ry:(ry||0)+(i%3-1)*.05,lo:.8,hi:1.05,u0:.1,u1:.4,v0:.1,v1:.4}));};
+/* เสื้อ/ผ้าซิ่นแขวน (ระนาบ xy · ลายเรขาคณิตจากสีจุดยอด) */
+const garment=(b,cx,yt,cz,kind,C)=>{const L=C.map(lin),P=(u,v)=>[cx+u,yt+v,cz],tri=(a,b2,c,col)=>b.tri(P(...a),P(...b2),P(...c),9,[.5,.5],[.5,.5],[.5,.5],[col,col,col]),poly=(q,col)=>{for(let i=1;i<q.length-1;i++)tri(q[0],q[i],q[i+1],col);};
+ if(kind=='shirt'){poly([[-.1,0],[-.25,-.08],[-.3,-.2],[-.18,-.24],[-.16,-.62],[.16,-.62],[.18,-.24],[.3,-.2],[.25,-.08],[.1,0],[.05,-.04],[-.05,-.04]],L[0]);
+  [[-.08,-.2],[.08,-.2],[0,-.32],[-.08,-.44],[.08,-.44]].forEach(q=>poly([[q[0],q[1]+.035],[q[0]+.03,q[1]],[q[0],q[1]-.035],[q[0]-.03,q[1]]],L[1]));}
+ else{const w=.21,h=.78;for(let j=0;j<6;j++){const y0=-j*h/6,y1=-(j+1)*h/6;poly([[-w,y0],[w,y0],[w,y1],[-w,y1]],L[j%2?2:0]);}
+  for(let j=0;j<3;j++)for(let i=0;i<4;i++){const cx2=-w+.05+i*(2*w-.1)/3,cy=-(2*j+1.5)*h/6;poly([[cx2,cy+.035],[cx2+.028,cy],[cx2,cy-.035],[cx2-.028,cy]],L[1]);}}};
+/* หุ่นลองเสื้อ: ขาตั้งสามขา · เสา · ลำตัว (ผ้าครามมีลายข้าวหลามตัด) · คอ */
+const mannequin=(g,d,x,z,hex)=>{const p=new T.Group();p.position.set(x,0,z);g.add(p);for(let i=0;i<3;i++){const a=i*2.094+.4;rod(p,[0,.32,0],[Math.cos(a)*.19,.01,Math.sin(a)*.19],.012,0x5a3a24);}
+ K.c2(.016,.016,.72,0x5a3a24,CL().plankV,0,.66,0,p,5);const t=K.s2(.155,hex,0,1.09,0,p,10,8,{cell:CL().weave,lo:.65,hi:1.08});t.scale.set(1.05,1.45,.72);
+ K.c2(.045,.055,.1,0xe8d8b8,CL().white,0,1.34,0,p,8);K.s2(.048,0xe8d8b8,0,1.41,0,p,8,5);
+ const bd=K.GB2(),Lc=lin(0xf0e2b8);[[-.07,1.14],[.07,1.14],[0,1.04],[-.07,.94],[.07,.94]].forEach(q=>{const z0=.118,a=[q[0],q[1]+.03,z0],c=[q[0]+.024,q[1],z0],e=[q[0],q[1]-.03,z0],f=[q[0]-.024,q[1],z0];
+  bd.tri(a,c,e,9,[.5,.5],[.5,.5],[.5,.5],[Lc,Lc,Lc]);bd.tri(a,e,f,9,[.5,.5],[.5,.5],[.5,.5],[Lc,Lc,Lc]);});bd.mesh(0xffffff,p);};
+/* ครกไม้ใหญ่ + สากไม้ (มะละกอสับในครก) */
+const mortarW=(g,d,x,y,z)=>{K.c2(.15,.115,.27,0x8a5a34,CL().plankV,x,y+.135,z,g,12,{lo:.65,hi:1});K.c2(.162,.162,.035,0x6e4426,CL().plankV,x,y+.28,z,g,12,{lo:.8,hi:1});
+ K.c2(.12,.12,.012,0x3a2414,null,x,y+.29,z,g,12,{lo:1,hi:1});pile(d,x,y+.29,z,.08,7,[0xc8dc8a,0xd84a30],.022,95,{sx:2,sy:.5,dome:.01});
+ rod(g,[x+.03,y+.22,z-.02],[x+.15,y+.66,z-.1],.024,0xc89a60);K.s2(.032,0xb88a50,x+.155,y+.675,z-.105,g,6,4);};
+/* มะละกอดิบวางบนตะกร้า */
+const papayas=(g,x,y,z,n,seed)=>{const R=K.rng(seed||9);for(let i=0;i<n;i++){const a=i/n*6.283+R()*.5,r=i==n-1?0:.1,m=K.s2(.062,i%3?0x5e9a36:0x6aa83e,x+Math.cos(a)*r,y+(i==n-1?.06:0),z+Math.sin(a)*r,g,8,6,{lo:.7,hi:1.1});m.scale.set(1,1.5,1);m.rotation.set(R90+(R()-.5)*.4,a,0);}};
 /* ---------- สินค้าตามแผง (พิกัดในแผง · หน้าแผง = +z) ---------- */
 const GOODS={
  buy(g,d,b,s,o){scale(g,d,.68,D/2-.02);
@@ -141,17 +181,38 @@ const GOODS={
   K.c2(.16,.13,.14,0xb89458,CL().weave,.45,TY+.09,.42,g,9);pile(d,.45,TY+.15,.42,.12,12,[0x8ab83a,0x6fa030],.03,55,{dome:.04});
   greens(g,.1,TY,.1,0,4,57);[[-.75,.0],[.85,0]].forEach((q,i)=>bananas(d,q[0],HF-.32,D/2-.05,59+i));rod(g,[-.75,HF-.02,D/2-.05],[-.75,HF-.12,D/2-.05],.006);rod(g,[.85,HF-.02,D/2-.05],[.85,HF-.12,D/2-.05],.006);
   [[-.5,D/2+.2,1],[-.2,D/2+.28,.85],[.2,D/2+.2,.95]].forEach(q=>pumpkin(d,q[0],q[1],0,q[2]));o.ins('basket_fruit',.62,0,D/2+.22,.7,1.15,1);o.ins('crate_fruit',-.55,0,.32,0,1.05,1);o.ins('cabbage',.3,0,.35,1,1.3,0,2);
-  stool(g,.65,-.4,1);}};
+  stool(g,.65,-.4,1);},
+ /* B2 ร้านตัดชุด (ป้าช่างยืนหลังโต๊ะ = จุด npc ของ VMK.JA · ผู้เล่นยืนหน้าร้านในทางเดิน): จักรเย็บผ้ามือหมุน · ผ้าพับซ้อน · หลอดด้าย · สายวัด · หุ่นลองเสื้อ · ราวเสื้อ/ผ้าซิ่น (ลายเรขาคณิตล้วน) */
+ tailor(g,d,b,s,o){const bd=K.GB2();sewing(g,d,-.5,TY+.023,.36);
+  stack(g,.36,TY+.023,.38,[0x3a4f9a,0xb8342c,0xf0e2b8,0x6a4a8a,0x2f7f6a],.1);stack(g,.82,TY+.023,.44,[0xd8a838,0x8a3040,0x3a4f9a,0xe8dcc0],-.08);
+  [0x3a4f9a,0xb8342c,0xd8a838,0x2f7f6a,0xf0e2b8].forEach((h,i)=>{const x=.02+i*.075;K.c2(.017,.017,.05,h,CL().white,x,TY+.05,.6,d,6,{lo:.85,hi:1.05});K.c2(.023,.023,.008,0xc8a878,null,x,TY+.076,.6,d,6);K.c2(.023,.023,.008,0xc8a878,null,x,TY+.026,.6,d,6);});
+  K.s2(.035,0xc8352a,.18,TY+.05,.24,d,6,4,{lo:.7,hi:1.1});K.b2(.026,.004,.46,0xe8c838,CL().white,.6,TY+.03,.47,d,{ry:.12});K.b2(.026,.22,.004,0xe8c838,CL().white,.62,TY-.08,.71,d,{rz:.05});   /* หมอนเข็ม · สายวัดพาดขอบโต๊ะ */
+  rod(g,[-W/2+.1,HB-.3,-D/2+.14],[W/2-.1,HB-.3,-D/2+.14],.014,BAM);   /* ราวเสื้อหลังร้าน */
+  [[-.62,'shirt',[0x3a4f9a,0xf0e2b8]],[-.05,'sin',[0x8a3040,0xd8a838,0x2e2a44]],[.5,'shirt',[0x2f7f6a,0xf0e2b8]],[.98,'sin',[0x3a4f9a,0xe8dcc0,0xb8342c]]].forEach(q=>{rod(g,[q[0],HB-.3,-D/2+.14],[q[0],HB-.4,-D/2+.14],.004,0x6a6a6a);garment(bd,q[0],HB-.4,-D/2+.14,q[1],q[2]);});
+  mannequin(g,d,.98,-.24,0x5a74c0);stool(g,-.62,-.36,0);bd.mesh(0xffffff,g);},
+ /* B2 แผงส้มตำของหลาน (ผู้เล่น = คนขาย ยืนหลังโต๊ะ · ลูกค้าต่อคิวหน้าแผง): ครกไม้ใหญ่+สาก · ตะกร้ามะละกอดิบ · ถาดมะละกอสับ · พริก มะเขือเทศ มะนาว ถั่วฝักยาว · ขวดน้ำปลา/ปลาร้า (ไม่มีฉลาก) · จานซ้อน · กระติบข้าวเหนียว */
+ somtam(g,d,b,s,o){mortarW(g,d,.0,TY+.023,.38);
+  kradong(g,.6,TY+.03,.38,.22);pile(d,.6,TY+.06,.38,.15,16,[0xc8dc8a,0xb4cc74,0xd8e6a0],.03,81,{sx:2.8,sy:.45,dome:.03});   /* มะละกอสับ */
+  kradong(g,-.58,TY+.03,.42,.2);pile(d,-.58,TY+.06,.42,.14,16,[0xc8352a,0xd84a30,0x3f8a30],.022,83,{sx:2.4,dome:.03});   /* พริก */
+  pile(d,-.92,TY+.05,.28,.08,5,[0xd84a30,0xe85a3a],.042,85,{dome:.02});pile(d,-.3,TY+.05,.6,.06,4,[0x7ab83a,0x6aa832],.03,87,{dome:.01});   /* มะเขือเทศ · มะนาว */
+  for(let i=0;i<6;i++){const m=K.c2(.008,.008,.42,i%2?0x5f9a3a:0x4f8a30,CL().leaf,-.2+i*.018,TY+.035+(i%3)*.012,.18,d,4,{lo:.85,hi:1.05});m.rotation.z=R90;m.rotation.y=.25;}   /* ถั่วฝักยาวมัด */
+  [[.95,.2,0x9a5a1a],[1.03,.34,0x3e3226]].forEach(q=>{K.c2(.034,.038,.17,q[2],CL().white,q[0],TY+.11,q[1],g,8,{lo:.7,hi:1.05});K.c2(.013,.016,.06,q[2],CL().white,q[0],TY+.225,q[1],g,6);K.c2(.016,.016,.02,0xd8d4cc,null,q[0],TY+.26,q[1],d,6);});   /* ขวดไม่มีฉลาก */
+  for(let i=0;i<5;i++)K.c2(.1,.085,.012,0xf4f0e6,CL().white,-.92,TY+.03+i*.014,.58,g,12,{lo:.9,hi:1.02});   /* จานซ้อน */
+  o.ins('kratip',.38,TY+.02,.12,.4,.95,1);o.ins('kratip',.62,TY+.02,.1,1.3,.85,1);
+  kraboong(g,-W/2-.32,D/2+.05,0,null);papayas(g,-W/2-.32,.34,D/2+.05,5,91);kraboong(g,W/2+.3,-.35,0,null);papayas(g,W/2+.3,.34,-.35,4,93);   /* ตะกร้ามะละกอดิบ 2 ใบ */
+  o.ins('jar',W/2+.36,0,.42,.5,.62);stool(g,-.5,-.42,0);}};
 /* ---------- สร้างทั้งตลาด (เรียกจาก VB.build หลังย้ายผัง MAP3 · ก่อน K.bake) ---------- */
 VMK.build=o=>{const G=new T.Group(),Dg=new T.Group();G.name='mk36';Dg.name='mk36d';G.userData.m3=1;Dg.userData.m3=1;o.G.add(G);o.D.add(Dg);const nav=[];
- S.forEach((s,k)=>{const gy=Math.max(0,o.gy(s.x,s.z)),g=new T.Group(),d=new T.Group();g.position.set(s.x,gy,s.z);g.rotation.y=s.ry;g.scale.setScalar(SC);d.position.copy(g.position);d.rotation.y=s.ry;d.scale.setScalar(SC);G.add(g);Dg.add(d);
+ S.concat(SJ).forEach((s,k)=>{const gy=Math.max(0,o.gy(s.x,s.z)),g=new T.Group(),d=new T.Group();g.position.set(s.x,gy,s.z);g.rotation.y=s.ry;g.scale.setScalar(SC);d.position.copy(g.position);d.rotation.y=s.ry;d.scale.setScalar(SC);G.add(g);Dg.add(d);
   const L=(lx,lz)=>lw(s,lx*SC,lz*SC),oi={ins:(n,lx,y,lz,ry,sc,det,set)=>{const p=L(lx,lz);(set==2?o.ins2:o.ins)(n,p[0],y*SC,p[1],s.ry+(ry||0),sc||1,det);}};   /* พิกัดในแผง (ขนาดจริง) → โลก ×SC · ของ instance ขนาดตามหมู่บ้านอยู่แล้ว */
   const b=K.GB2();
   if(s.kind=='glb'){o.put('bld2',s.model,s.x,0,s.z,s.ry+PI);   /* หน้าโมเดลแผง glb = -z ของตัวเอง → หมุนกลับให้หันเข้าทางเดิน */
    const sx=-W/2-.2,sz=D/2+.15;bam(g,sx,0,sz,1.5,.028);board(g,.5,.38,sx,1.62,sz+.03);drawPic(b,s.sign,sx,1.62,sz+.049,.16,0);
    nav.push({c:[...L(sx,sz),.08],tag:'mk_sign'});}
   else{frame(g,s);if(s.kind=='tarp')tarp(g,s.tarp);else zinc(g,k*7+3);sign(g,b,s.sign,HF-.42,s.goods=='buy'?-.3:0,D/2+.02);GOODS[s.goods](g,d,b,s,oi);
-   const fe=s.goods=='craft'?.45:s.goods=='veg'?.45:.08,z0=-D/2-.06,z1=D/2+fe;nav.push({box:[...L(0,(z0+z1)/2),(W/2+.08)*SC,(z1-z0)/2*SC,s.ry],tag:'mk_'+s.id});
+   const fe=s.goods=='craft'?.45:s.goods=='veg'?.45:.08,z0=s.open?-.06:-D/2-.06,z1=D/2+fe,tg=(s.open?'mkj_':'mk_')+s.id;nav.push({box:[...L(0,(z0+z1)/2),(W/2+.08)*SC,(z1-z0)/2*SC,s.ry],tag:tg});
+   if(s.open){[-1,1].forEach(sx=>nav.push({c:[...L(sx*W/2,-D/2),.06*SC],tag:tg}));   /* B2 แผงที่ผู้เล่นเป็นคนขาย: กล่องชน = โต๊ะหน้าร้าน · หลังโต๊ะเดินเข้าได้จากด้านข้าง/หลัง (เสาหลัง = วงกลม) */
+    if(s.goods=='somtam')nav.push({c:[...L(-W/2-.32,D/2+.05),.24*SC],tag:tg},{c:[...L(W/2+.3,-.35),.24*SC],tag:tg},{c:[...L(W/2+.36,.42),.2*SC],tag:tg});}
    if(s.goods=='buy')nav.push({c:[...L(W/2+.3,.55),.24*SC],tag:'mk_sack'});
    if(s.goods=='fish')nav.push({c:[...L(-W/2-.4,.2),.36*SC],tag:'mk_jar'},{c:[...L(W/2+.34,.22),.32*SC],tag:'mk_sack'});
    if(s.goods=='craft')nav.push({c:[...L(-W/2-.3,D/2+.1),.22*SC],tag:'mk_bsk'},{c:[...L(W/2+.28,D/2+.18),.22*SC],tag:'mk_bsk'});
@@ -166,6 +227,11 @@ VMK.build=o=>{const G=new T.Group(),Dg=new T.Group();G.name='mk36';Dg.name='mk36
  /* รั้วไม้ไผ่หลังแถวตะวันออก (ขอบเขตตลาด) */
  o.fence([[21.2,-3.6],[21.4,.6],[21.1,4.6],[21.3,8.4],[20.4,11.2],[19.7,12.9],[16.4,13.3]]);
  VMK.NAV=nav;VMK.groups=[G,Dg];return {G,D:Dg};};
+/* B2 จุดยึดแผงอาชีพ (พิกัดโลก [x,z,ry]) — ทีม B4/B5 วางคนขาย/ลูกค้า/มินิเกมตามนี้ · ry = ทิศที่หัน (atan2(dx,dz) แบบ rotation.y ของตัวละคร) */
+{const an=(s,lx,lz,dr)=>{const p=lw(s,lx*SC,lz*SC);return [+p[0].toFixed(3),+p[1].toFixed(3),+(s.ry+(dr||0)).toFixed(4)];},J=SJ[0],C=S.find(q=>q.id=='cloth');
+ VMK.JA={cook:{stall:{x:J.x,z:J.z,ry:J.ry,w:W*SC,d:D*SC},vendor:an(J,0,-.36),stand:an(J,0,-.36),counter:an(J,0,.38).slice(0,2).concat([(TY+.03)*SC]),mortar:an(J,0,.38).slice(0,2).concat([(TY+.31)*SC]),
+   queue:[0,1,2,3].map(i=>an(J,(i%2?.12:-.12),D/2+.62+i*.62,PI))},
+  tailor:{stall:{x:C.x,z:C.z,ry:C.ry,w:W*SC,d:D*SC},npc:an(C,-.15,-.42),stand:an(C,0,D/2+.62,PI),counter:an(C,.36,.38).slice(0,2).concat([(TY+.03)*SC]),sew:an(C,-.5,.36).slice(0,2).concat([(TY+.11)*SC])}};}
 /* ---------- พัดสานในมือแม่ค้า (ข้อมือขวา = ตำแหน่ง PropHand · ไม่ bake · วัสดุแบบเดียวกับของ bake = ไม่เพิ่ม shader) ---------- */
 VMK.fan=ch=>{const h=ch&&(ch.getObjectByName('WristR')||ch.getObjectByName('PropHand'));if(!h||h.getObjectByName('mk_fan'))return null;K.atlas2();   /* ติดกระดูกข้อมือ (PropHand ถูกคลิปย่อสเกลซ่อนไว้) */
  const b=K.GB2(),cw=K.CELL2.weave,L=lin(0xd8c08a),Lr=lin(0xb04a32),n=12;for(let i=0;i<n;i++){const a0=-.9+1.8*i/n,a1=-.9+1.8*(i+1)/n,p=a=>[Math.sin(a)*.13,.1+Math.cos(a)*.13,0],r=a=>[Math.sin(a)*.145,.1+Math.cos(a)*.145,0];
