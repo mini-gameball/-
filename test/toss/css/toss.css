@@ -270,3 +270,14 @@ body:not(.land) #mmenu .btn-main{position:sticky;bottom:0;z-index:2;box-shadow:0
  #mmenu .btn-main{margin-top:7px}
  #mmenu .mrow .btn-sub{min-height:44px;margin-top:5px}
 }
+/* เจ้าของ 20:25: หน้าแรก (ป้ายเกม + เด็กๆ ในลาน + ปุ่มหลัก) — ฉากเป็นพระเอก ปุ่มชิดล่าง */
+#mhome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(54px + var(--sat)) 16px calc(26px + var(--sab));pointer-events:none}
+#mhome .plate{pointer-events:auto}
+#mhome .mh-btns{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:min(400px,calc(100vw - 32px));pointer-events:auto}
+#mhome .mh-btns .btn-main{margin-top:0}
+#mhome .mrow{display:flex;gap:8px}#mhome .mrow:empty{display:none}#mhome .mrow>*{flex:1;margin-top:0}
+#mhome .btn-sub{margin-top:0}
+#mhome .mh-back{opacity:.9}
+body.land #mhome{flex-direction:row;align-items:flex-end;padding:calc(14px + var(--sat)) 16px calc(16px + var(--sab))}
+body.land #mhome .plate{align-self:flex-start;margin-top:calc(var(--sat))}
+@media (orientation:landscape) and (max-height:500px){#mhome .mh-btns{width:min(360px,52vw)}}
