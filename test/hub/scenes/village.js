@@ -92,7 +92,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(g=='marble'){GG.HUD.questDone('marble');K.once(p,'Wave','Idle');GG.sheet.open('marble',GG.SCR.marble(),{title:'ลานดิน',icon:'marble'});GG.HUD.ctx({text:'เล่นดีดลูกแก้ว',icon:'marble',act:'play-marble'});}
   if(g=='market'){const h=new Date().getHours();GG.sheet.open('market',GG.SCR.market(h>=17&&h<21),{title:'ตลาดนัด',icon:'stall'});}
   if(g=='bus')GG.go('map',{label:['ป้ายรถ','ticket','หมู่บ้าน → ชุมทาง']});
-  if(g=='toss'){K.once(p,'Wave','Idle');GG.sheet.open('toss',GG.SCR.toss(),{title:'ลานทอยเส้น',icon:'kids'});GG.HUD.ctx({text:'เล่นทอยเส้น',icon:'kids',act:'play-toss'});}   /* B8d: แบบลานดิน (แผ่น + ปุ่มบริบท) → หน้าเกมทอยเส้น */
+  if(g=='toss'){K.once(p,'Wave','Idle');GG.sheet.open('toss',GG.SCR.toss(),{title:'ลานทอยเส้น · โรงเรียน',icon:'kids'});GG.HUD.ctx({text:'เล่นทอยเส้น',icon:'kids',act:'play-toss'});}   /* B8d: แบบลานดิน (แผ่น + ปุ่มบริบท) → หน้าเกมทอยเส้น */
   else if(P.job){const J=JB();if(J&&J.on(g))J.arrive(g);}   /* B2: ถึงจุดอาชีพ → ระบบอาชีพ (B1) เปิดหน้าจอ/ฉากย่อย · สวิตช์ปิด = ไม่มีอะไรเกิด */
   VC.pins();},
  tap(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),VC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;

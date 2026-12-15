@@ -5,6 +5,8 @@
      weave  ใต้ถุนเล้าข้าวหลังบ้านยาย (มุมหลังบ้านด้านตะวันออก): กี่ทอผ้า + ผ้ามัดหมี่ที่ทอค้าง + ม้านั่ง · ช่องกี่ตัวที่สอง (ว่าง · ของเก็บ) · หม้อย้อมคราม 3 ใบ + ราวตากด้ายมัดหมี่ (ผู้ใหญ่ย้อม)
      cook   แผงส้มตำของหลาน (village_market.js VMK.J · ลานหน้าตลาด) · tailor ร้านตัดชุด (แผง 'cloth' ในตลาด · VMK.S) — จุดยึดจาก VMK.JA
      toss   ลานทอยเส้นข้างเล้าไก่ (ลานดินอัดระหว่างทางท้ายตลาดกับทางไปทุ่ง): เส้นขีดบนดิน · ขีดยืน · ฝาจีบเรียบ 4 สี (ไม่มีโลโก้) · หิน · ไม้วัด · ขอนนั่งดู → เป็นทางเข้าเกมแยก (B8)
+            B8d r2 (15 ธ.ค.): ลาน = ลานดินหน้าโรงเรียนประถมเล็กๆ (SCH: อาคารเรียนชั้นเดียว พื้นปูนยก ผนังไม้ หลังคากระเบื้อง · เสาธงเปล่า ไม่มีธง/ตรา · ม้านั่ง · จักรยาน · รองเท้าแตะเด็ก) · เส้นชอล์กขาว
+            ป้ายไม้ 2 ป้าย (IS.signs): "ลานดีดลูกแก้ว" ข้างลานดินใต้จามจุรี · "ลานทอยเส้น · โรงเรียน" ปากลานข้างทางลูกรัง — ตัวอักษร = CanvasTexture เดียว (512×256) ทั้งสองป้าย = +1 draw +1 texture · ที่เหลือ atlas เดิม (bake · ไม่เพิ่ม draw)
    ของทั้งหมด = atlas เดิม (K.b2/c2/s2/GB2/roof2 → K.bake รวมเข้ากลุ่ม vil (หลัก) / detail (ซ่อนที่ระดับต่ำ) → ไม่เพิ่ม draw call) + instance ชุดที่หมู่บ้านใช้อยู่แล้ว (โอ่ง ตะกร้า กระสอบ หิน ถัง)
    ไม่มีโลโก้ ยันต์ พระ สัญลักษณ์ศาสนา ลายนาค emoji · ลายผ้า = เรขาคณิต (ข้าวหลามตัด/ตาราง) จากสีจุดยอด · ปลาไม่มีเลือด · เด็กไม่ใช้ไฟ/มีด (ไม่มีเตา/มีดในฉาก)
    สวิตช์: IS.on(k) = G.job.on(k,'isan') (B1 ทำ · k = fish|weave|cook|tailor|toss) หรือ ?jobs=1 (รุ่น -dev เท่านั้น) · ปิด = ของประกอบเงียบๆ ไม่มีหมุด/ปุ่ม/ข้อความ
@@ -26,19 +28,21 @@ const ZP=PD[1]-.9,PX0=PD[0]+.75,PX1=PD[0]+3.75,TOP=.03;      /* แนวท่�
 const SH={x:-2.55,z:-9.95,w:2.8,d:2.0,fl:2.3};               /* เล้าข้าวหลังบ้านยาย: กลาง · กว้าง(x) · ลึก(z) · พื้นยกสูง */
 const LM=[{x:-3.25,z:-9.95,ry:0},{x:-1.85,z:-9.95,ry:0}];     /* กี่ 2 ช่อง (ช่องที่ 2 = ว่าง ใช้เมื่อมีกี่ตัวที่สอง) · หน้ากี่ (ฝั่งคนทอ) = +z */
 const TY={x:12.6,z:-11.0,w:4.4,d:3.2,lx:11.2,tx:14.2};       /* ลานทอยเส้น · เส้นเป้า x=lx · ขีดยืน x=tx (ทอยไปทาง -x) */
+const SCH={x:9.7,z:-14.75,w:5.2,d:1.9,fp:[10.0,-12.7]};     /* B8d r2: โรงเรียน (กลางพื้นปูน · หน้าอาคาร = +z หันหาลาน) · fp = เสาธง (นอกแนวทอย) */
+const SGN=[{x:3.2,z:7.6,ry:.2,row:0},{x:15.0,z:-8.4,ry:.2,row:1}];   /* B8d r2: ป้ายไม้ ลานดีดลูกแก้ว (ลานจามจุรี) · ลานทอยเส้น · โรงเรียน (ปากลานข้างทาง) · ry = หันหน้าไป (sin ry, cos ry) */
 IS.SPOT={
  fish:{to:[PD[0]+1.5,ZP],face:[PD[0]-.25,PD[1]+.75],pin:[PD[0]+2.2,2.2,ZP],icon:'fish',th:'ท่าน้ำหาปลา',en:'Fishing pier'},
  weave:{to:[LM[0].x,-8.25],face:[LM[0].x,-9.6],pin:[SH.x,5.0,SH.z],icon:'shuttle',th:'กี่ทอผ้าใต้ถุน',en:'Loom'},
  cook:{to:null,face:null,pin:null,icon:'papaya',th:'แผงส้มตำ',en:'Som tam stall'},
  tailor:{to:null,face:null,pin:null,icon:'shirt',th:'ร้านตัดชุด',en:'Tailor'},
- toss:{to:[TY.tx+.75,TY.z-.55],face:[TY.lx,TY.z],pin:[TY.x,1.9,TY.z],icon:'kids',th:'ลานทอยเส้น',en:'Line toss yard'}};
+ toss:{to:[TY.tx+.75,TY.z-.55],face:[TY.lx,TY.z],pin:[11.0,2.4,-12.6],icon:'kids',th:'ลานทอยเส้น · โรงเรียน',en:'Line toss · school yard'}};   /* B8d r2: หมุดอยู่ลานโรงเรียน (ระหว่างอาคารกับแนวทอย) */
 IS.KEYS=['fish','weave','cook','tailor','toss'];
 /* ทางเดินแยกเข้าจุด (ต่อจากทางลูกรังเดิม VB.PATHS · สีพื้นเท่านั้น — ไม่แตะ VB.PATHS เพื่อให้ของสุ่มเดิมของหมู่บ้านอยู่ที่เดิม) */
 IS.PATHS=[[[[-2.8,21.6],[-5.4,22.25],[-8.1,22.85]],1.0],[[[.68,-8.35],[-1.2,-8.3],[-3.0,-8.25]],1.0],[[[12.25,13.4],[14.4,15.2],[15.6,16.1]],1.0]];
 const PTK=K.MAP3?K.MAP3.paths(IS.PATHS):null;
 IS.pk=(x,z)=>PTK?PTK.k(x,z):0;
 /* เขตจุด (กันของสุ่ม/หญ้าทับ + สีพื้นดินอัด g) — e = วงรี [cx,cz,rx,rz] · r = กรอบ [x0,z0,x1,z1] */
-const ZN=IS.ZN=[{e:[-3.55,-9.75,3.9,2.2],g:1},{e:[TY.x,TY.z,3.0,2.25],g:2},{e:[16.9,16.3,3.3,2.3],g:1},
+const ZN=IS.ZN=[{e:[-3.55,-9.75,3.9,2.2],g:1},{e:[TY.x,TY.z,3.0,2.25],g:2},{r:[SCH.x-SCH.w/2-.6,SCH.z-1.25,SCH.x+SCH.w/2+.2,SCH.fp[1]+.5],g:2},...SGN.map(q=>({e:[q.x,q.z,1.5,.5]})),   /* B8d r2: ลานโรงเรียน + ที่ตั้งป้าย */{e:[16.9,16.3,3.3,2.3],g:1},
  {r:[PX0-.15,ZP-.75,PX1+.5,ZP+.75]},{e:[13.75,-7.8,.55,.55]},{r:[PD[0]-.4,ZP+.45,PD[0]+2.7,ZP+1.45]},{e:[PX1+.35,ZP-.35,1.6,1.45],g:1},{e:[PD[0]-.45,PD[1]-3.45,1.35,1.3]}];
 const inZ=(q,x,z,m)=>{if(q.e){const a=(x-q.e[0])/(q.e[2]+m),b=(z-q.e[1])/(q.e[3]+m);return a*a+b*b;}const r=q.r;return x>r[0]-m&&x<r[2]+m&&z>r[1]-m&&z<r[3]+m?0:9;};
 IS.clear=(x,z,m)=>{m=m||0;for(const q of ZN)if(inZ(q,x,z,m)<1)return true;return PTK?PTK.dist(x,z)<m+.15:false;};
@@ -162,9 +166,51 @@ const buildWeave=(o,nav,A)=>{const G=o.G,D=o.D,S=SH,FL=S.fl,xs=[S.x-1.4,S.x,S.x+
  A.dye={pots:DP.map(q=>[f3(q[0]),f3(q[1]),q[2]]),stand:[f3(S.x-2.35),f3(S.z+1.25),f3(PI)],rack:[[f3(RK[0][0]),RY,f3(RK[0][1])],[f3(RK[1][0]),RY,f3(RK[1][1])]]};
  A.hong=[f3(S.x-1.5),f3(S.z+1.6),0];A.shed={x:S.x,z:S.z,w:S.w,d:S.d,floor:FL};};
 /* ---------- ลานทอยเส้นข้างเล้าไก่ ---------- */
+/* ---------- B8d r2: โรงเรียนประถมเล็กๆ ข้างลานทอยเส้น (atlas เดิมทั้งหมด → bake ไม่เพิ่ม draw · ไม่มีธง ตรา ป้ายชื่อ) ---------- */
+const buildSchool=(o,nav)=>{const G=o.G,D=o.D,S=SCH,hw=S.w/2,hd=S.d/2,F=.38,g=grp(G,S.x,o.gy(S.x,S.z)-.02,S.z,0),gd=grp(D,S.x,o.gy(S.x,S.z)-.02,S.z,0),CON=0xcfc9bc,WALL=0xeee0b8,TRIM=0x3f7f86;
+ K.b2(S.w,F,S.d,CON,CL().plaster,0,F/2,0,g,{lo:.75,hi:1});K.b2(S.w+.1,.04,S.d+.1,0xb8b2a6,CL().plaster,0,F-.01,0,g,{lo:.85,hi:1,ns:1});   /* พื้นปูนยก */
+ K.b2(S.w-.2,.2,.34,CON,CL().plaster,0,.1,hd+.17,g,{lo:.7,hi:1});                                                                   /* บันไดปูนยาวหน้าอาคาร */
+ const wz0=-hd+.05,wz1=.25,wh=2.2,lw=.75;K.b2(S.w-.2,lw,wz1-wz0,0xd8d0c0,CL().plaster,0,F+lw/2,(wz0+wz1)/2,g,{lo:.8,hi:1});       /* ผนังล่างปูน (ตัวละครสูง 1.85 → ประตู 1.75) */
+ K.b2(S.w-.2,wh-lw,wz1-wz0,WALL,CL().plankV,0,F+lw+(wh-lw)/2,(wz0+wz1)/2,g,{lo:.8,hi:1});                                             /* ผนังบนไม้ทาสีครีม */
+ for(const dx of[-.95,.95])K.b2(.7,1.75,.04,0x7a5236,CL().door,dx,F+.875,wz1+.02,g,{lo:.8,hi:1});                                     /* ประตูห้องเรียน 2 บาน */
+ for(const dx of[-2.0,0,2.0]){K.b2(.78,.72,.04,TRIM,CL().louver,dx,F+1.3,wz1+.02,g,{lo:.8,hi:1});K.b2(.86,.06,.07,0xe8e4da,CL().white,dx,F+.92,wz1+.04,g);}   /* หน้าต่างบานเกล็ดสีเขียวหัวเป็ด + ขอบปูน */
+ for(const dx of[-1.6,0,1.6])K.b2(.72,.66,.04,TRIM,CL().louver,dx,F+1.3,wz0-.02,g,{lo:.8,hi:1});                                        /* หน้าต่างด้านหลัง */
+ for(let i=0;i<5;i++){const px=-hw+.15+i*(S.w-.3)/4;K.b2(.1,wh,.1,0xe8e4da,CL().plaster,px,F+wh/2,hd-.08,g,{lo:.8,hi:1});}           /* เสาระเบียงปูน */
+ K.b2(S.w-.1,.12,.12,0xe8e4da,CL().plaster,0,F+wh-.04,hd-.08,g);                                                                       /* คานหน้า */
+ K.roof2(g,{x:0,y:F+wh-.02,z:-.02,ry:R90,w:S.d+.7,d:S.w+.35,h:.95,kind:'tile',hex:0xa65a3a,gcell:CL().plankV,ghex:WALL,bhex:0xe8e4da,seed:41});   /* หลังคากระเบื้อง · หน้าจั่วไม้สีครีม */
+ [[-1.1,0x2f6fc0],[-.9,0x2f6fc0],[.8,0xc0392b],[1.0,0xc0392b],[1.2,0xe8e4dc],[1.4,0xe8e4dc]].forEach((q,i)=>K.b2(.085,.016,.21,q[1],CL().white,q[0],.01,hd+.5+(i%2)*.04,gd,{ry:(i%2?.25:-.15),ns:1,lo:.85,hi:1}));   /* รองเท้าแตะเด็กถอดไว้หน้าบันได */
+ nav.push({box:[S.x,S.z+.1,hw+.05,hd+.3,0],tag:'jb_school'});
+ /* เสาธงเปล่า (ไม่มีธง ไม่มีตรา) + ฐานปูน + เชือก */
+ {const x=S.fp[0],z=S.fp[1],y0=o.gy(x,z);K.b2(.56,.2,.56,CON,CL().plaster,x,y0+.1,z,G,{lo:.7,hi:1});K.b2(.4,.12,.4,0xe0dbd0,CL().plaster,x,y0+.26,z,G);
+  K.c2(.032,.05,4.6,0xf0efe8,CL().zinc,x,y0+2.6,z,G,8,{lo:.85,hi:1.05});K.s2(.06,0xd8d2c4,x,y0+4.93,z,G,8,6);rod(D,[x+.055,y0+.5,z],[x+.04,y0+4.85,z],.006,0xd8d0bc,CL().white,3,{ns:1});
+  nav.push({c:[x,z,.32],tag:'jb_flag'});}
+ /* ม้านั่งไม้ยาว 2 ตัว (ข้างลาน) */
+ for(const q of[[12.3,-8.5,0],[9.0,-11.4,R90]]){const b=grp(G,q[0],o.gy(q[0],q[1]),q[1],q[2]);K.b2(1.4,.05,.3,0x8a6a48,CL().plankH,0,.42,0,b,{lo:.8,hi:1});for(const s of[-.55,.55])K.b2(.06,.4,.26,0x6a4a32,CL().plankV,s,.2,0,b,{lo:.7,hi:1});
+  nav.push({box:[q[0],q[1],.72,.17,q[2]],tag:'jb_bench'});}
+ for(const q of[[6.55,-13.6,.35],[6.4,-15.2,.2]]){o.ins('bicycle',q[0],o.gy(q[0],q[1]),q[1],q[2],1.3,1);nav.push({c:[q[0],q[1],.3],tag:'jb_bike'});}   /* จักรยานจอดหน้าโรงเรียน (instance ชุดเดิม) */
+};
+/* ---------- B8d r2: ป้ายไม้ (แผ่นไม้+เสา = atlas · ตัวอักษร = CanvasTexture เดียว 512×256 แถวละป้าย · รวมเป็น mesh เดียว = +1 draw) ---------- */
+IS.SIGN_TXT=['ลานดีดลูกแก้ว','ลานทอยเส้น · โรงเรียน'];
+IS.signs=(G,nav)=>{const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),RH=H/2,FONT='Kanit, Loma, "Noto Sans Thai", Tahoma, sans-serif';
+ const draw=()=>{const r=K.rng(5);for(let k=0;k<2;k++){const y0=k*RH;cx.fillStyle='#6a482c';cx.fillRect(0,y0,W,RH);
+   for(let i=0;i<26;i++){const yy=y0+4+r()*(RH-8);cx.strokeStyle=r()>.5?'rgba(40,24,12,.35)':'rgba(150,110,70,.28)';cx.lineWidth=1+r()*2.2;cx.beginPath();cx.moveTo(0,yy);cx.bezierCurveTo(W*.3,yy+(r()-.5)*6,W*.7,yy+(r()-.5)*6,W,yy+(r()-.5)*4);cx.stroke();}
+   cx.strokeStyle='#3a2414';cx.lineWidth=6;cx.strokeRect(5,y0+5,W-10,RH-10);
+   let fs=64;cx.font='700 '+fs+'px '+FONT;const tw=cx.measureText(IS.SIGN_TXT[k]).width;if(tw>W-48){fs=Math.floor(fs*(W-48)/tw);cx.font='700 '+fs+'px '+FONT;}
+   cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=7;cx.strokeStyle='#2a180c';cx.strokeText(IS.SIGN_TXT[k],W/2,y0+RH*.56);cx.fillStyle='#f4e6c4';cx.fillText(IS.SIGN_TXT[k],W/2,y0+RH*.56);}};
+ draw();const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ try{if(document.fonts&&document.fonts.load)document.fonts.load('700 64px Kanit',IS.SIGN_TXT.join('')).then(f=>{if(f&&f.length){draw();tex.needsUpdate=true;}}).catch(()=>{});}catch(e){}   /* ฟอนต์ของเกมมาทีหลัง → วาดใหม่ */
+ const P=[],U=[],I=[],BW=2.6,BH=.7,TW=2.48,TH=.58,Y=1.75;   /* ป้ายใหญ่พออ่านได้จากกล้องเดินปกติ (~20 ม.) */
+ SGN.forEach((q,n)=>{const y0=K.MAP3&&window.VB&&VB.hf?VB.hf(q.x,q.z):0,c=Math.cos(q.ry),s=Math.sin(q.ry),g=grp(G,q.x,y0,q.z,q.ry);
+  for(const sx of[-1.1,1.1])K.c2(.06,.07,Y+BH/2+.1,0x6e4e34,CL().bark,sx,(Y+BH/2+.1)/2,-.04,g,6,{lo:.7,hi:1});                   /* เสาไม้ 2 ต้น */
+  K.b2(BW,BH,.06,0x6a482c,CL().plankH,0,Y,0,g,{lo:.8,hi:1});K.b2(BW+.12,.06,.12,0x5a3a22,CL().plankH,0,Y+BH/2+.03,0,g);              /* แผ่นป้าย + บัวหลังคาป้าย */
+  const f=.033,v0=q.row?0:.5,v1=q.row?.5:1,cr=(lx,ly)=>[q.x+c*lx+s*f,y0+Y+ly,q.z-s*lx+c*f],b=P.length/3;
+  [cr(-TW/2,-TH/2),cr(TW/2,-TH/2),cr(TW/2,TH/2),cr(-TW/2,TH/2)].forEach(v=>P.push(...v));U.push(0,v0,1,v0,1,v1,0,v1);I.push(b,b+1,b+2,b,b+2,b+3);
+  nav.push({box:[q.x,q.z,BW/2+.05,.12,q.ry],tag:'jb_sign'});});
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('uv',new T.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
+ const m=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,roughness:.9,metalness:0}));m.name='jb_signs';m.userData.keep=true;m.castShadow=false;m.receiveShadow=true;G.add(m);return m;};
 const buildToss=(o,nav,A)=>{const G=o.G,D=o.D,t=TY,y=.012;
- K.b2(.11,.016,2.6,0x3e2416,CL().white,t.lx,y,t.z,G,{lo:1,hi:1,ns:1});for(const s of[-1,1])K.b2(.045,.018,2.6,0xd8b484,CL().white,t.lx+s*.08,y,t.z,G,{lo:1,hi:1,ns:1});   /* เส้นขีดบนดิน (ร่องเข้ม + ขอบดินที่ถูกขีดขึ้นมาสองข้าง) */
- K.b2(.05,.012,1.1,0x5a3a22,CL().white,t.tx,y,t.z,G,{lo:1,hi:1,ns:1});for(const s of[-1,1]){const m=K.c2(.012,.014,.3,BAM,CL().bark,t.tx,.12,t.z+s*.58,G,4);m.rotation.z=.15*s;}   /* ขีดยืน + หลักไม้ 2 หลัก */
+ K.b2(.06,.014,2.6,0xf2efe6,CL().white,t.lx,y,t.z,G,{lo:1,hi:1,ns:1});for(const s of[-1,1])K.b2(.035,.012,2.56,0xd6ccb8,CL().white,t.lx+s*.045,y-.001,t.z,G,{lo:1,hi:1,ns:1});   /* B8d r2: เส้นชอล์กขาวตรง (แกนขาว + ขอบฝุ่นชอล์กจาง) */
+ K.b2(.045,.012,1.1,0xeae4d6,CL().white,t.tx,y,t.z,G,{lo:1,hi:1,ns:1});for(const s of[-1,1]){const m=K.c2(.012,.014,.3,BAM,CL().bark,t.tx,.12,t.z+s*.58,G,4);m.rotation.z=.15*s;}   /* ขีดยืน + หลักไม้ 2 หลัก */
  [[t.lx-.15,t.z+.42,0xd23b32],[t.lx+.22,t.z-.18,0x2f6fc0],[t.lx-.4,t.z-.5,0xe8b628],[t.lx+.38,t.z+.8,0x3a9a4a],[t.lx+.1,t.z-.92,0xd23b32],[t.lx+.75,t.z-.38,0xe8b628],[t.lx+.02,t.z+.05,0x2f6fc0],[t.lx-.62,t.z+.15,0x3a9a4a]].forEach((q,i)=>{
   K.c2(.052,.055,.016,q[2],CL().white,q[0],.01,q[1],D,14,{lo:.8,hi:1.08});K.c2(.058,.058,.009,q[2],CL().white,q[0],.005,q[1],D,20,{lo:.55,hi:.8});});   /* ฝาจีบเรียบ 4 สี (หยักขอบ ไม่มีโลโก้) */
  [[t.lx-.9,t.z+1.05,.36],[t.x+1.85,t.z-1.35,.24],[t.lx-.6,t.z-1.2,.26]].forEach((q,i)=>o.ins('rock_a',q[0],o.gy(q[0],q[1])-.03,q[1],i*1.9,q[2],0));
@@ -172,6 +218,7 @@ const buildToss=(o,nav,A)=>{const G=o.G,D=o.D,t=TY,y=.012;
  {const m=K.b2(.92,.02,.045,BAM,CL().bark,t.x-.4,.012,t.z+1.25,D,{ry:.35});m.castShadow=false;}   /* ไม้วัด (ไม้ไผ่ซีก) */
  {const lx=t.x+.1,lz=t.z-1.75,m=K.c2(.16,.17,1.7,0x6a4a32,CL().bark,lx,.17,lz,G,8,{rz:R90,lo:.6,hi:.95});m.rotation.y=.05;K.c2(.155,.155,.02,0xc8a070,CL().plankH,lx-.85,.17,lz,G,8,{rz:R90});K.c2(.155,.155,.02,0xc8a070,CL().plankH,lx+.85,.17,lz,G,8,{rz:R90});
   for(const s of[-.6,.6])K.b2(.1,.08,.36,0x5a3e28,CL().plankH,lx+s,.04,lz,G);nav.push({box:[lx,lz,.88,.2,0],tag:'jb_toss'});}   /* ขอนนั่งดู */
+ buildSchool(o,nav);IS.signs(G,nav);   /* B8d r2 */
  A.yard={x:t.x,z:t.z,w:t.w,d:t.d,ry:0,dir:[-1,0]};A.line=[[t.lx,f3(t.z-1.2)],[t.lx,f3(t.z+1.2)]];A.throw=[[t.tx,f3(t.z-.55)],[t.tx,f3(t.z+.55)]];
  A.kids=[[f3(t.tx-.2),f3(t.z+.3),f3(-R90)],[f3(t.lx+.45),f3(t.z-.55),f3(R90+.35)]];A.stand=[f3(IS.SPOT.toss.to[0]),f3(IS.SPOT.toss.to[1]),f3(-R90)];A.seat=[f3(t.x+.1),f3(t.z-1.75)];};
 /* ---------- สร้างทั้งหมด (เรียกจาก VB.build หลัง VMK.build · พิกัดโลก · ก่อน K.bake) ---------- */
