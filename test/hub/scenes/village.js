@@ -9,7 +9,7 @@
    หมุดใหม่อยู่ใน #pins → ซ่อนตอนเดินตาม §23 เอง · ถึงจุด = JOBB.isan.arrive(k) (event 'job-spot' + G.job.spot) · สวิตช์รู้ผลทีหลัง → event 'job-avail' = วาดหมุดใหม่ */
 (function(){
 const T=THREE,GG=window.G;const VB=window.VB;
-const JB=()=>window.JOBB&&JOBB.isan&&JOBB.isan.A?JOBB.isan:null,jbOn=()=>{const J=JB();return J?J.keys().filter(J.on):[];};
+const JB=()=>window.JOBB&&JOBB.isan&&JOBB.isan.A?JOBB.isan:null,jbOn=()=>{const J=JB();return J?J.keys().filter(k=>k=='toss'||J.on(k)):[];};   /* B8d: ลานทอยเส้น = ทางเข้ามินิเกม เปิดเสมอ (ไม่รอสวิตช์อาชีพ) */
 ['h2-avail','job-avail'].forEach(ev=>document.addEventListener(ev,()=>{if(GG.app&&GG.app.state=='village'&&!GG.app.busy&&GG.SC.village.st)GG.SC.village.pins();}));   /* H2: สวิตช์ฟาร์ม/อาชีพรู้ผลทีหลัง → หมุดเปลี่ยนตาม */   /* H2: สวิตช์ฟาร์มรู้ผลทีหลัง → หมุดทุ่ง/สวนเปลี่ยนตาม */
 /* MAP3 (8 ธ.ค.): พิกัดในไฟล์นี้เขียนเป็น "ผังเดิม" แล้วแปลงด้วย MP/M3 (VB.M · กลุ่มตามชื่อ) → ระยะจุดปลายทางต่อจุด = 3 เท่า · จุดเกิด/ขอบโลก/ความสูง = VB.SPAWN · VB.ok · VB.hf */
 const MP=(x,z,id)=>VB.M(x,z,id),M3=(p,id)=>{const q=VB.M(p[0],p[2],id);return [q[0],p[1],q[1]];};
@@ -92,7 +92,8 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(g=='marble'){GG.HUD.questDone('marble');K.once(p,'Wave','Idle');GG.sheet.open('marble',GG.SCR.marble(),{title:'ลานดิน',icon:'marble'});GG.HUD.ctx({text:'เล่นดีดลูกแก้ว',icon:'marble',act:'play-marble'});}
   if(g=='market'){const h=new Date().getHours();GG.sheet.open('market',GG.SCR.market(h>=17&&h<21),{title:'ตลาดนัด',icon:'stall'});}
   if(g=='bus')GG.go('map',{label:['ป้ายรถ','ticket','หมู่บ้าน → ชุมทาง']});
-  if(P.job){const J=JB();if(J&&J.on(g))J.arrive(g);}   /* B2: ถึงจุดอาชีพ → ระบบอาชีพ (B1) เปิดหน้าจอ/ฉากย่อย · สวิตช์ปิด = ไม่มีอะไรเกิด */
+  if(g=='toss'){K.once(p,'Wave','Idle');GG.sheet.open('toss',GG.SCR.toss(),{title:'ลานทอยเส้น',icon:'kids'});GG.HUD.ctx({text:'เล่นทอยเส้น',icon:'kids',act:'play-toss'});}   /* B8d: แบบลานดิน (แผ่น + ปุ่มบริบท) → หน้าเกมทอยเส้น */
+  else if(P.job){const J=JB();if(J&&J.on(g))J.arrive(g);}   /* B2: ถึงจุดอาชีพ → ระบบอาชีพ (B1) เปิดหน้าจอ/ฉากย่อย · สวิตช์ปิด = ไม่มีอะไรเกิด */
   VC.pins();},
  tap(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),VC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
   const pt=o.clone().addScaledVector(dir,(0-o.y)/dir.y);if(window.VMK&&(VMK.buy.ray(ray.ray)||VMK.buy.hit(pt.x,pt.z))){VC.act('go','market');return;}   /* MARKET36: แตะแผงรับซื้อ (หลังคา/ป้าย/โต๊ะ/แม่ค้า/พื้นในแผง) = ไปตลาด (เหมือนแตะหมุด) */

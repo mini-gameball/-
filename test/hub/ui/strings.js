@@ -111,6 +111,8 @@ var D={
  'mb.body':['ลานดินใต้ต้นมะขาม เก่งกับข้าวฟ่างรออยู่ · เล่นกับบอทหรือชวนเพื่อนออนไลน์ได้ในเกมดีดลูกแก้ว','The dirt yard under the tamarind tree · Keng and Khaofang are waiting · play bots or invite online friends in the marble game'],
  'mb.c1':['เหรียญออกจากเซิร์ฟเวอร์','Coins come from the server'],'mb.c2':['ลูกแก้วและร้านเดิมใช้ได้','Your marbles and shop carry over'],
  'mb.play':['เล่นดีดลูกแก้ว','Play marbles'],'mb.playNo':['ลานดิน · มินิเกม 1','Dirt yard · minigame 1'],
+ 'ts.body':['ลานดินอัดข้างเล้าไก่ ขีดเส้นไว้แล้ว · ทอยเหรียญให้ใกล้เส้นที่สุด เล่นกับเด็กในหมู่บ้านหรือชวนเพื่อนได้ในเกมทอยเส้น','The packed-dirt yard by the chicken coop, line already drawn · toss closest to the line · play the village kids or invite friends in the line-toss game'],   /* B8d */
+ 'ts.play':['เล่นทอยเส้น','Play line toss'],'ts.playNo':['ลานทอยเส้น · มินิเกม 2','Line toss yard · minigame 2'],
  /* ตั้งค่า */
  'st.title':['ตั้งค่า','Settings'],
  'st.q':['ระดับกราฟิก','Graphics level'],

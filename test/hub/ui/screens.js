@@ -99,6 +99,8 @@ const S=G.SCR={KIDS,TONES,AGES,PROV,
  marble(){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T('mb.body')+'</div>'+
   '<div class="capnote"><span>'+ic('coin',13)+T('mb.c1')+'</span><span>'+ic('marble',13)+T('mb.c2')+'</span></div>'+
   '<div style="margin-top:14px">'+tk(T('mb.play'),'marble','',T('mb.playNo'),'play-marble')+'</div>';},
+ toss(){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T('ts.body')+'</div>'+   /* B8d: ลานทอยเส้นในหมู่บ้าน (แบบ marble()) */
+  '<div style="margin-top:14px">'+tk(T('ts.play'),'kids','',T('ts.playNo'),'play-toss')+'</div>';},
  market(open){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T(open?'mk.open':'mk.closed')+'</div>'+
   '<div class="jobs">'+[['shirt',1],['basket',2],['sprout',3],['marble',4]].map(x=>{const on=x[1]==3&&G.farm&&G.farm.on&&G.farm.on();return '<div class="job '+(on?'tapx" data-act="mk-seed':'wait')+'">'+(on?'':'<span class="tag2">'+ic('sand',11)+T('mk.soon')+'</span>')+'<div class="ji">'+ic(x[0],24)+'</div><div><b>'+T('mk.i'+x[1])+'</b><span>'+T('mk.i'+x[1]+'s')+'</span></div></div>';}).join('')+'</div>'+
   '<div class="note">'+T('mk.note')+'</div>';}};
