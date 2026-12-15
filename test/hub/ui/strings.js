@@ -112,7 +112,7 @@ var D={
  'mb.c1':['เหรียญออกจากเซิร์ฟเวอร์','Coins come from the server'],'mb.c2':['ลูกแก้วและร้านเดิมใช้ได้','Your marbles and shop carry over'],
  'mb.play':['เล่นดีดลูกแก้ว','Play marbles'],'mb.playNo':['ลานดิน · มินิเกม 1','Dirt yard · minigame 1'],
  'ts.body':['ลานดินหน้าโรงเรียนเล็กๆ ขีดเส้นชอล์กไว้แล้ว · ทอยเหรียญให้ใกล้เส้นที่สุด เล่นกับเด็กในหมู่บ้านหรือชวนเพื่อนได้ในเกมทอยเส้น','The packed-earth yard in front of the little school, chalk line ready · toss closest to the line · play the village kids or invite friends in the line-toss game'],   /* B8d (r2: ลานโรงเรียน) */
- 'ts.play':['เล่นทอยเส้น','Play line toss'],'ts.playNo':['ลานทอยเส้น · มินิเกม 2','Line toss yard · minigame 2'],
+ 'ts.noRwd':['ตอนนี้ยังไม่มีคะแนนและรางวัล เล่นสนุกก่อนได้เลย · รางวัลเปิดเร็วๆ นี้','No points or rewards yet · play for fun · rewards coming soon'], 'ts.play':['เล่นทอยเส้น','Play line toss'],'ts.playNo':['ลานทอยเส้น · มินิเกม 2','Line toss yard · minigame 2'],
  /* ตั้งค่า */
  'st.title':['ตั้งค่า','Settings'],
  'st.q':['ระดับกราฟิก','Graphics level'],
