@@ -166,7 +166,7 @@ V.yai=vm=>{const L={e:T('h2.lvE'),m:T('h2.lvM'),h:T('h2.lvH')},r=vm.leftSec;
   (vm.kid?'<div class="t" style="font-size:11px;margin-top:8px">'+T('h2.yai.kid')+'</div>':'')};};
 /* ตลาด */
 V.market=vm=>{const row=x=>'<div class="h2mrow">'+ci(x.ico,'',20)+'<div class="nm"><b>'+E(x.name)+(x.hot?' '+tg(T('h2.mk.short'),'hot'):'')+'</b><span class="sd">'+T('h2.mk.price',{p:x.price})+' <span class="'+(x.pct>=0?'h2up':'h2dn')+'">'+(x.pct>=0?'↑':'↓')+Math.abs(x.pct)+'%</span> · '+
-  (x.hold?tg(T('h2.mk.hold',{n:x.hold})):x.fresh=='old'?tg(T('h2.mk.old'),'old'):x.fresh=='fresh'?tg(T('h2.mk.fresh'),'ok'):E(x.freshTxt||''))+'</span></div>'+
+  (x.hold?tg(T('h2.mk.hold',{n:x.hold})):x.fresh=='old'?tg(x.gd?T('job.wilt',{m:x.gd.m,o:x.gd.o}):T('h2.mk.old'),'old'):x.fresh=='fresh'?tg(x.gd?T('job.fresh',{h:x.gd.h}):T('h2.mk.fresh'),'ok'):E(x.freshTxt||''))+(x.q1?' '+tg(T('job.q1',{n:x.q1}),'ok','sparkle'):'')+'</span></div>'+
   '<div class="h2step"><button data-act="mk-qty:'+x.k+':-1" aria-label="−">−</button><b>'+N(x.qty)+'</b><button data-act="mk-qty:'+x.k+':1" aria-label="+">+</button></div><div class="sum">'+coin(x.sum)+'</div></div>';
  const capP=vm.capMax?100-vm.capLeft/vm.capMax*100:0;
  return {title:T('h2.mk.title'),icon:'stall',html:'<div class="t" style="margin-top:4px">'+T('h2.mk.cap',{n:'<b style="color:#ffe7a8">'+N(vm.capLeft)+'</b>',m:N(vm.capMax)})+'</div><div class="h2cap" style="margin-top:5px"><i style="width:'+capP.toFixed(0)+'%"></i></div>'+

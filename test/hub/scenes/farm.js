@@ -18,6 +18,7 @@ const T=(k,p)=>{if(!strOk)strOk=regStr();if(G.T)return G.T(k,p);const d=STR[k];r
 const rel2deg=a=>a*180/Math.PI;
 const U=()=>G.H2UI,FA=()=>G.farm,FS=()=>G.farm.S;
 const CICO={rice_kk6:'rice',rice_hom:'rice',kangkong:'leafy',onion:'onion',coriander:'leafy',yardlong:'bean',chili:'chili',tomato:'tomato',lemongrass:'grass',papaya:'papaya',grain:'rice'};
+if(window.JOBIC)Object.assign(CICO,window.JOBIC);   /* C3: ไอคอนสินค้าอาชีพ (ui/icons.js) */
 const EICO={water:'can',weed:'weed',bird:'bird'};
 const TICO={compost:'sprout',basket:'barn',can2:'can',scare:'scare',sickle:'sickle',gate:'rain',tak:'tractor'};
 const QICO={farm:'rice',garden:'sprout',yai:'home',market:'stall',marble:'marble',village:'stamp'};
@@ -62,13 +63,14 @@ function yaiVM(){const y=FS().yai||{q:[]},t=now();
   quests:(y.q||[]).map(q=>({k:q.i,lvl:q.t,ico:QICO[q.cat]||'slate',title:T('h2c.q.'+q.id),sub:N(Math.min(q.prog,q.of))+'/'+N(q.of),pct:q.of?Math.min(100,q.prog/q.of*100):0,reward:q.reward,done:!!q.done&&!q.c,got:!!q.c,
    go:{ico:QICO[q.cat]||'map',t:T('h2c.go.'+q.cat)}}))};}
 /* ตลาด: ยอด "คาดว่าได้" = ตารางราคา/ขั้น/ความสดของเซิร์ฟเวอร์ (market prices) — แสดงผลอย่างเดียว ผลจริง = got */
-function estRaw(pr,c,q,inv){const px=pr.px[c];if(!px||q<=0)return 0;const sold=(pr.soldToday&&pr.soldToday[c])||0,old=(inv&&inv.old)||0;let s=0;
- for(let k=0;k<q;k++){const u=sold+k+1,tier=(pr.tiers.find(t=>u<=t[0])||[0,pr.tiers[pr.tiers.length-1][1]])[1],fr=k<old?pr.fresh.oldMul:1;s+=px.p*tier*fr;}return s;}
+function estRaw(pr,c,q,inv){const px=pr.px[c];if(!px||q<=0)return 0;const sold=(pr.soldToday&&pr.soldToday[c])||0,old=(inv&&inv.old)||0;
+ const gd=pr.goods&&pr.goods[c],tiers=(gd&&gd.tiers)||pr.tiers,om=gd&&gd.oldMul!=null?gd.oldMul:pr.fresh.oldMul,qm=gd&&gd.qm>1?gd.qm:1,q1=(inv&&inv.q1)||0,n=(inv&&inv.n)||q;   /* C3: สินค้าอาชีพมีขั้นราคา/ความสด/คุณภาพของตัวเอง (pr.goods) · ล็อตเก่าสุดขายก่อน → ชิ้นคุณภาพดีสมมุติว่าอยู่ท้าย */
+ let s=0;for(let k=0;k<q;k++){const u=sold+k+1,tier=(tiers.find(t=>u<=t[0])||[0,tiers[tiers.length-1][1]])[1],fr=k<old?om:1;s+=px.p*tier*fr*(qm>1&&k>=n-q1?qm:1);}return s;}
 function holdOf(c){const y=FS().yai;if(!y||!y.q)return 0;let h=0;y.q.forEach(q=>{if(q.c)return;const n=q.need||{};if(n.k=='give'&&n.c==c)h+=n.n;if(n.k=='give_set'&&n.set&&n.set[c])h+=n.set[c];});return h;}
 function marketVM(){const pr=FS().prices,me=FS().me||{},inv=me.inv||{};if(!pr)return null;
- const rows=Object.keys(inv).filter(c=>inv[c]&&inv[c].n>0&&pr.px[c]).map(c=>{const I=inv[c],px=pr.px[c],hold=Math.min(I.n,holdOf(c));
+ const rows=Object.keys(inv).filter(c=>inv[c]&&inv[c].n>0&&pr.px[c]).map(c=>{const I=inv[c],px=pr.px[c],hold=Math.min(I.n,holdOf(c)),gd=pr.goods&&pr.goods[c];
   if(UI.qty[c]==null)UI.qty[c]=Math.max(0,I.n-hold);UI.qty[c]=Math.max(0,Math.min(I.n,UI.qty[c]));const raw=estRaw(pr,c,UI.qty[c],I);
-  return {k:c,ico:CICO[c]||'sprout',name:cname(c),have:I.n,price:+px.p.toFixed(2),pct:Math.round((px.p/px.base-1)*100),fresh:I.old>0?(I.full>0?'text':'old'):'fresh',freshTxt:T('h2c.mk.mixed',{f:I.full,o:I.old}),hold,qty:UI.qty[c],sum:Math.floor(raw),hot:!!px.hot,_raw:raw};});
+  return {k:c,ico:CICO[c]||'sprout',name:cname(c),have:I.n,price:+px.p.toFixed(2),pct:Math.round((px.p/px.base-1)*100),fresh:I.old>0?(I.full>0?'text':'old'):'fresh',freshTxt:T(gd?'job.mixed':'h2c.mk.mixed',{f:I.full,o:I.old}),q1:I.q1||0,qm:gd&&gd.qm>1?gd.qm:null,gd:gd&&gd.fullH?{h:gd.fullH,o:gd.oldH,m:gd.oldMul}:null,hold,qty:UI.qty[c],sum:Math.floor(raw),hot:!!px.hot,_raw:raw};});
  const left=pr.cap?pr.cap.left:0,tot=Math.min(left,Math.floor(rows.reduce((a,r)=>a+r._raw,0)+(pr.fr||0)));
  return {capLeft:left,capMax:pr.cap?pr.cap.sell.max:0,hot:(pr.hot||[]).map(c=>({ico:CICO[c]||'sprout',name:cname(c)})),rows,total:tot,capFull:left<=0};}
 function jobVM(){const me=FS().me||{},s=me.sk||{lv:1,xp:0,need:60},st=FS().farm||{},cs=st.crops||{},tl=st.tools||[];

@@ -15,11 +15,12 @@
 const G=window.G=window.G||{},C=window.H1_CFG||{};
 if(G.farm&&G.farm._api)return;
 /* §17.1 ข้อ 1: คีย์ที่ไคลเอนต์ H2 ส่งได้ (เจตนา) */
-const ALLOWED=['op','plot','crop','ev','items','q','k','page','what','id','slot','g','n','ex','rid'];
+const ALLOWED=['op','plot','crop','ev','items','q','k','page','what','id','slot','g','n','ex','rid','mg'];
 /* op ที่เปลี่ยนสถานะ = ต้องมี rid (API_LOCK ตารางคอลัมน์ rid) */
 const WRITE={farm:{plant:1,plantAll:1,care:1,harvest:1,unlock:1},market:{sell:1,donate:1,buy:1},yai:{claim:1,swap:1},exchange:{buy:1,sell:1},gacha:{unlock:1}};
+WRITE.farm['job.start']=WRITE.farm['job.collect']=WRITE.farm['job.make']=WRITE.farm['job.gather']=WRITE.farm['job.buy']=WRITE.farm['job.tailor']=1;   /* C1: op อาชีพที่ต้องมี rid (job.mgStart/job.state ไม่ใช้) */
 /* รหัสผิดพลาดของเซิร์ฟเวอร์ (API_LOCK §7) — เจอ = ไม่ลองซ้ำ */
-const CODES='off locked migrated bad-op bad-fn bad-rid bad-items bad-n bad-g bad-plot bad-crop bad-item bad-slot bad-page bad-q bad-step bad-what coins skill level plot-busy not-ready empty barn-full tool max owned not-owned locked-item no-event early missed done not-enough not-needed cap-full not-for-sale not-open not-done claimed swap-used no-swap buy-cap buy-ops sell-used too-much too-small rate no-item not-locked unauthenticated'.split(' ');
+const CODES='off locked migrated bad-op bad-fn bad-rid bad-items bad-n bad-g bad-plot bad-crop bad-item bad-slot bad-page bad-q bad-step bad-what coins skill level plot-busy not-ready empty barn-full tool max owned not-owned locked-item no-event early missed done not-enough not-needed cap-full not-for-sale not-open not-done claimed swap-used no-swap buy-cap buy-ops sell-used too-much too-small rate no-item not-locked unauthenticated bad-k bad-id no-mg slot-busy cool day order no-customer rid-op'.split(' ');
 const GONE=['not-deployed','not-found','functions/not-found'];          /* Functions รุ่นเก่า: ยังไม่มี callable นี้ */
 const NET=/unavailable|deadline|internal|timeout|timed out|network|offline|failed to fetch|fetch|aborted|cancelled/i;
 const HEAL={farm:1,market:1,yai:1};                                    /* callable ที่ heal() ส่งเจตนาค้างซ้ำให้เอง */
@@ -34,6 +35,7 @@ function clean(fn,data){const o={};data=data||{};
   if(k=='items'){if(typeof v!='object')return;const it={};Object.keys(v).forEach(c=>{const n=Math.floor(+v[c]);if(/^[a-z0-9_]{1,24}$/.test(c)&&n>0&&n<=9999)it[c]=n;});v=it;}
   else if(k=='n'||k=='q'){v=Math.floor(+v);if(!isFinite(v))return;}
   else if(k=='ex')v=!!v;
+  else if(k=='mg'){if(!v||typeof v!='object'||typeof v.sid!='string'||!/^[a-z0-9]{1,16}$/.test(v.sid)||!Array.isArray(v.h))return;v={sid:v.sid,h:v.h.slice(0,64).map(x=>Math.floor(+x)).filter(x=>isFinite(x)&&x>=0&&x<=1e6)};}   /* C1: มินิเกม {sid, h[] ms} */
   else if(typeof v!='string')v=String(v);
   o[k]=v;});
  return o;}
@@ -129,6 +131,15 @@ const F=G.farm=Object.assign(G.farm||{},{_api:1,S,stats,CFG,ALLOWED,pending,
  harvest:(plot)=>call('farm',{op:'harvest',plot}),
  unlock:(what)=>call('farm',{op:'unlock',what}),
  place:(slot,id)=>call('farm',{op:'place',slot,id}),
+ /* C1 อาชีพ (op job.*) — k = fish|cook|weave · rid ใหม่ต่อการกด (ส่ง rid เดิมซ้ำได้ = replay) · mg = {sid, h[]} จาก G.JMG */
+ jobState:(k)=>call('farm',k?{op:'job.state',k}:{op:'job.state'}),
+ jobMgStart:(k,id,slot)=>call('farm',{op:'job.mgStart',k,id,slot}),
+ jobStart:(k,id,slot,mg,rid)=>call('farm',{op:'job.start',k,id,slot,mg,rid}),
+ jobCollect:(k,slot,rid)=>call('farm',{op:'job.collect',k,slot,rid}),
+ jobMake:(k,id,n,slot,mg,rid)=>call('farm',{op:'job.make',k,id,n,slot,mg,rid}),
+ jobGather:(k,id,rid)=>call('farm',{op:'job.gather',k,id,rid}),
+ jobBuy:(k,id,n,rid)=>call('farm',{op:'job.buy',k,id,n,rid}),
+ jobTailor:(id,rid)=>call('farm',{op:'job.tailor',id,rid}),
  /* market */
  prices:()=>call('market',{op:'prices'}),
  shop:()=>call('market',{op:'shop'}),
