@@ -470,6 +470,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  const navX=()=>{const L=FB.NAVS;for(let i=L.length-1;i>=0;i--)if(FB.NAVX.indexOf(L[i])>=0)L.splice(i,1);if(XON)FB.NAVX.forEach(q=>L.push(q));};
  F.ext=on=>{on=!!on;if(on===XON)return false;XON=on;if(on&&!XG)xBuild();FB._ext=on;FB.NAVB[2]=on?X0+15.5:X0+8;if(XG)XG.visible=on;if(F._gx)F._gx(on);if(XC)Object.keys(XC).forEach(k=>{XC[k].im.visible=on&&XC[k].im.count>0;});navX();setLocks();rebTools();K.r.shadowMap.needsUpdate=true;return true;};
  F.extOn=()=>XON;
+ F.extInst=id=>{const i=idx(F.xplots,id),S=F.state.ext[i],V=XC&&S&&S.crop&&XC[S.crop];return V&&V.pl[i]?V.pl[i].map(q=>q[0].clone()):null;};   /* F3: เมทริกซ์ต้น/กอในแปลง (มินิเกมในฉากวางผล/เป้าตามต้นจริง) */
  F.extPlot=(id,v)=>{const i=idx(F.xplots,id);if(i<0)return;F.state.ext[i]=Object.assign(F.state.ext[i]||{crop:null,st:0,lock:true},v||{});
   xApply(i);setLocks();};
  F.pick=(x,z)=>{for(const p of F.plots)if(Math.abs(x-p.x)<p.w/2+.2&&Math.abs(z-p.z)<p.d/2+.2)return {kind:'rice',id:p.id,i:p.i};for(const p of F.beds)if(Math.abs(x-p.x)<p.w/2+.12&&Math.abs(z-p.z)<p.d/2+.12)return {kind:'veg',id:p.id,i:p.i};

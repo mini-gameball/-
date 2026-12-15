@@ -2,7 +2,9 @@
    สัญญากับเซิร์ฟเวอร์ (h2jobs.mgJudge): h[] = เวลาแตะเป็น ms นับจาก "ตอนได้คำตอบ mgStart" (ผู้เรียกต้องเรียก play ทันทีที่ reply มาถึง)
    · ev[i]=[cue,a,b] แตะที่นับ = cue+a ≤ h ≤ cue+b · แตะได้ไม่เกิน ev.length+2 ครั้ง (เกิน = เซิร์ฟเวอร์ทิ้งทั้งชุด) · ส่งก่อน minMs ไม่ได้
    · abort (Back/Esc/ปิด/ซ่อนแท็บ/ttl) → h=[] aborted=true → ผู้เรียก "ไม่ส่ง mg" = คุณภาพฐาน (เซิร์ฟเวอร์ไม่ปฏิเสธ op)
-   · ซ่อนแท็บ = abort (เวลาเซิร์ฟเวอร์เดินต่อ จึงไม่พยายามเล่นต่อ) · วงกลมหดเข้าหาเป้า ปิดตรงกลางกรอบ (cue+(a+b)/2) · แตะที่ไหนก็นับ */
+   · ซ่อนแท็บ = abort (เวลาเซิร์ฟเวอร์เดินต่อ จึงไม่พยายามเล่นต่อ) · วงกลมหดเข้าหาเป้า ปิดตรงกลางกรอบ (cue+(a+b)/2) · แตะที่ไหนก็นับ
+   · F3 o.view (ภาพในฉาก 3D · ไม่บังคับ): พื้นใส เป้า = ของในฉาก · view.pos(i,W,H,t)→[x,y,R]|null ตำแหน่งบนจอ · view.frame(t,res,c,W,H) ทุกเฟรมก่อนวาดวง · view.ti=[หัว,คำแนะนำ] · view.tag(i) ป้ายใต้วง
+     เวลา/การจดแตะ/ทางออก เหมือนเดิมทุกอย่าง (ผู้เรียกปิดฉาก 3D เองหลัง play จบ) */
 (function(){
 'use strict';
 const G=window.G=window.G||{};
@@ -32,7 +34,7 @@ const GEN={bg:['#3a4a66','#6a7a96'],col:'#f2d45c',lay:'scatter',shape:'dot'};
 let ST=null,styled=false;
 function css(){if(styled)return;styled=true;const s=document.createElement('style');
  s.textContent='#jmg{position:fixed;inset:0;z-index:1000;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#jmg canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}'+
- '#jmg .jx{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-width:48px;min-height:48px;padding:0 16px;border:0;border-radius:24px;background:rgba(20,20,30,.72);color:#fff;font:600 16px Kanit,system-ui,sans-serif}';
+ '#jmg.v3{background:transparent}#jmg .jx{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-width:48px;min-height:48px;padding:0 16px;border:0;border-radius:24px;background:rgba(20,20,30,.72);color:#fff;font:600 16px Kanit,system-ui,sans-serif}';
  document.head.appendChild(s);}
 function finish(res){const s=ST;if(!s)return;ST=null;cancelAnimationFrame(s.raf);clearTimeout(s.tm);
  document.removeEventListener('visibilitychange',s.onVis);window.removeEventListener('pagehide',s.onHide);window.removeEventListener('popstate',s.onPop);window.removeEventListener('resize',s.onSize);document.removeEventListener('keydown',s.onKey,true);
@@ -57,25 +59,27 @@ function shape(c,s,x,y,r,col,al){c.globalAlpha=al;c.fillStyle=col;c.strokeStyle=
  else if(sh==='float'){c.ellipse(x,y,r*.45,r*.8,0,0,7);}
  else c.arc(x,y,r*.7,0,7);
  c.fill();c.stroke();c.globalAlpha=1;}
-function draw(s,now){const c=s.c,W=s.W,H=s.H,ev=s.ev,t=now-s.t0;
- const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,s.k.bg[0]);g.addColorStop(1,s.k.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+function draw(s,now){const c=s.c,W=s.W,H=s.H,ev=s.ev,t=now-s.t0,V=s.V;
+ if(V){c.clearRect(0,0,W,H);V.frame(t,s.res,c,W,H);}
+ else{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,s.k.bg[0]);g.addColorStop(1,s.k.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);}
  c.textAlign='center';c.textBaseline='middle';
  const fs=Math.max(14,Math.min(W,H)*.045);c.font='600 '+fs+'px Kanit,system-ui,sans-serif';
  let any=false,nxt=-1;
- for(let i=0;i<ev.length;i++){const e=ev[i],cue=e[0],ctr=cue+(e[1]+e[2])/2,end=cue+e[2],p=pos(s,i,W,H),x=p[0],y=p[1],R=p[2],hit=s.res[i]!=null;
+ for(let i=0;i<ev.length;i++){const e=ev[i],cue=e[0],ctr=cue+(e[1]+e[2])/2,end=cue+e[2],p=V?V.pos(i,W,H,t):pos(s,i,W,H);if(!p)continue;const x=p[0],y=p[1],R=p[2],hit=s.res[i]!=null;
   if(t<cue){if(nxt<0)nxt=i;continue;}
   if(t>end+500)continue;
   any=true;const late=t>end;
-  if(hit){shape(c,s,x,y,R,'#7fe08a',Math.max(0,1-(t-ctr)/900));if(t-ctr<700){c.fillStyle='#fff';c.fillText(T('good'),x,y-R*1.6);}continue;}
-  if(late){shape(c,s,x,y,R,'#888',Math.max(0,1-(t-end)/500));c.fillStyle='#ffb0a0';c.fillText(T('miss'),x,y-R*1.6);continue;}
-  shape(c,s,x,y,R,s.k.col,1);
+  if(hit){if(!V)shape(c,s,x,y,R,'#7fe08a',Math.max(0,1-(t-ctr)/900));if(t-ctr<700){c.fillStyle='#fff';c.fillText(T('good'),x,y-R*1.6);}continue;}
+  if(late){if(!V)shape(c,s,x,y,R,'#888',Math.max(0,1-(t-end)/500));c.fillStyle='#ffb0a0';c.fillText(T('miss'),x,y-R*1.6);continue;}
+  if(!V)shape(c,s,x,y,R,s.k.col,1);else if(V.tag){const tg=V.tag(i);if(tg){c.fillStyle='#fff';c.fillText(tg,x,y+R*1.9);}}
   const q=Math.min(1,(t-cue)/(ctr-cue)),rr=R*(1+2.4*(1-q));
   c.lineWidth=Math.max(3,R*.12);c.strokeStyle=t>=cue+e[1]?'#fff':'rgba(255,255,255,.55)';c.beginPath();c.arc(x,y,rr,0,6.2832);c.stroke();
   c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.8)';c.beginPath();c.arc(x,y,R*1.05,0,6.2832);c.stroke();}
  if(!any&&t<ev[0][0]+300){c.fillStyle='rgba(255,255,255,.9)';c.font='600 '+fs*1.2+'px Kanit,system-ui,sans-serif';c.fillText(T('wait'),W/2,H*.52);}
  for(const r of s.rip){const a=1-(now-r.t)/350;if(a>0){c.strokeStyle='rgba(255,255,255,'+a*.8+')';c.lineWidth=3;c.beginPath();c.arc(r.x,r.y,10+(1-a)*30,0,6.2832);c.stroke();}}
  while(s.rip.length&&now-s.rip[0].t>350)s.rip.shift();
- const ti=KT(s.kind);c.font='700 '+fs*1.15+'px Kanit,system-ui,sans-serif';c.fillStyle='#fff';c.fillText(ti[0],W/2,Math.max(26,fs*1.6));
+ if(V){c.fillStyle='rgba(20,16,10,.42)';c.fillRect(0,0,W,Math.max(26,fs*1.6)+fs*2.1);c.fillRect(0,H-Math.max(18,fs*1.3)-fs*2.1,W,fs*2.1+Math.max(18,fs*1.3));}
+ const ti=V&&V.ti||KT(s.kind);c.font='700 '+fs*1.15+'px Kanit,system-ui,sans-serif';c.fillStyle='#fff';c.fillText(ti[0],W/2,Math.max(26,fs*1.6));
  c.font='400 '+fs*.85+'px Kanit,system-ui,sans-serif';c.fillStyle='rgba(255,255,255,.88)';c.fillText(ti[1],W/2,Math.max(26,fs*1.6)+fs*1.3);
  const nh=s.res.filter(v=>v!=null).length;c.fillText(T('score').replace('{n}',nh).replace('{m}',ev.length),W/2,H-Math.max(18,fs*1.3));
  c.fillStyle='rgba(255,255,255,.6)';c.fillText(T('skip'),W/2,H-Math.max(18,fs*1.3)-fs*1.2);}
@@ -86,11 +90,11 @@ function play(o){
   const ev=Array.isArray(o.ev)?o.ev.filter(e=>Array.isArray(e)&&e.length>=3):[];
   if(ST||!ev.length){done({h:[],aborted:true,why:ST?'busy':'noev'});return;}
   css();
-  const ttl=o.ttl>0?o.ttl:90000,last=ev[ev.length-1],endAt=Math.max(+o.minMs||0,last[0]+last[2])+60,cap=ev.length+2,kind=o.kind||'gen';
-  const root=document.createElement('div');root.id='jmg';root.setAttribute('role','dialog');
-  const cv=document.createElement('canvas');cv.setAttribute('aria-label',KT(kind)[0]);const bx=document.createElement('button');bx.type='button';bx.className='jx';bx.textContent=T('close');bx.setAttribute('aria-label',T('close'));
+  const V=o.view&&typeof o.view.pos=='function'&&typeof o.view.frame=='function'?o.view:null,ttl=o.ttl>0?o.ttl:90000,last=ev[ev.length-1],endAt=Math.max(+o.minMs||0,last[0]+last[2])+60,cap=ev.length+2,kind=o.kind||'gen';
+  const root=document.createElement('div');root.id='jmg';if(V)root.className='v3';root.setAttribute('role','dialog');
+  const cv=document.createElement('canvas');cv.setAttribute('aria-label',(V&&V.ti||KT(kind))[0]);const bx=document.createElement('button');bx.type='button';bx.className='jx';bx.textContent=T('close');bx.setAttribute('aria-label',T('close'));
   root.appendChild(cv);root.appendChild(bx);document.body.appendChild(root);
-  const s=ST={ev,kind,k:K[kind]||GEN,root,cv,c:cv.getContext('2d',{alpha:false}),t0:performance.now(),h:[],res:ev.map(()=>null),rip:[],done,nf:0,mx:0,sm:0,hist:false,raf:0,tm:0,W:0,H:0};
+  const s=ST={ev,kind,k:K[kind]||GEN,root,cv,V,c:cv.getContext('2d',{alpha:!!V}),t0:performance.now(),h:[],res:ev.map(()=>null),rip:[],done,nf:0,mx:0,sm:0,hist:false,raf:0,tm:0,W:0,H:0};
   size(s);
   const lastX=[0,0];
   cv.addEventListener('pointerdown',function(e){e.preventDefault();const now=performance.now(),ts=e.timeStamp,tt=Math.abs(ts-now)<1000?ts:now;let h=Math.round(tt-s.t0);
@@ -107,7 +111,8 @@ function play(o){
   const loop=function(){if(ST!==s)return;const a=performance.now(),t=a-s.t0;
    if(t>=ttl){abort('ttl');return;}
    if(t>=endAt){const h=s.h.slice();finish({h,aborted:false,why:'ok'});return;}
-   draw(s,a);const d=performance.now()-a;s.nf++;s.sm+=d;if(d>s.mx)s.mx=d;s.raf=requestAnimationFrame(loop);};
+   try{draw(s,a);}catch(e){if(!s.V)throw e;console.warn('jmg view',e);s.V=null;s.root.className='';}   /* F3: ภาพ 3D พัง = เล่นต่อด้วยภาพ 2D เดิม (เวลา/แตะไม่เปลี่ยน) */
+   const d=performance.now()-a;s.nf++;s.sm+=d;if(d>s.mx)s.mx=d;s.raf=requestAnimationFrame(loop);};
   s.raf=requestAnimationFrame(loop);
  });}
 G.JMG={play,abort,active:()=>!!ST,match,kinds:Object.keys(K)};
