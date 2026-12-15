@@ -376,7 +376,8 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   if(G.FQ3&&G.JMG&&isExt(slotOf(id).kind)){try{V=await G.FQ3.open(id);}catch(e){console.warn('fq3',e);V=null;}if(FC.st!==st0){if(V)V.close();return null;}}   /* ออกฉากระหว่างเดินไปแปลง = ไม่เริ่มรอบ */
   try{try{r=await FA().mgStart(id);}catch(e){if(e.net)throw e;return null;}
    if(!G.JMG||!r||!Array.isArray(r.ev)||!r.ev.length)return null;
-   o=await G.JMG.play({ev:r.ev,ttl:r.ttl,minMs:r.minMs,kind:r.mg,view:V?V.bind(r):null});}
+   let vw=null;if(V)try{vw=V.bind(r);}catch(e){console.warn('fq3 bind',e);vw=null;}   /* ผูกเป้า 3D ไม่ได้ = ภาพ 2D */
+   o=await G.JMG.play({ev:r.ev,ttl:r.ttl,minMs:r.minMs,kind:r.mg,view:vw});}
   finally{if(V)V.close();}
   return o&&!o.aborted&&o.h&&o.h.length?{sid:r.sid,h:o.h}:null;},
  async harvestFlow(id){if(busy)return;busy=true;try{const s=slotOf(id);let p=FA().plot(id);if(!p||!p.c)return;

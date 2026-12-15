@@ -38,11 +38,15 @@ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 let A=null,DAD=null;   /* A = รอบที่เปิดอยู่ · DAD = {st,o} พ่อของฉากนี้ (ซ่อนไว้ระหว่างรอบ) */
 const T3=()=>window.THREE;
 function hud(on){Array.from(document.querySelectorAll('#screen>.abs')).concat([document.getElementById('hud')]).forEach(e=>e&&(e.style.visibility=on?'':'hidden'));}
-/* พ่อ: K.char ครั้งแรกของฉาก (glb โหลดไว้แล้วตอนเริ่มเกม) · ไม่ลงทะเบียน LIFE (ท่าสุ่มจะทับท่าทำงาน) · ไม่ทันใน 4 วิ = ไม่มีพ่อ → ภาพ 2D */
-function dadGet(st,x,z,ry){if(DAD&&DAD.st===st&&DAD.o&&DAD.o.parent){const o=DAD.o;o.visible=true;o.position.set(x,0,z);o.rotation.y=ry;if(o.userData.blob!=null)K.setBlob(o.userData.blob,x,0,z,o.userData.h*.55,st);K.play(o,'Idle',0);return Promise.resolve(o);}
+/* พ่อ: K.char ครั้งแรกของฉาก (glb โหลดไว้แล้วตอนเริ่มเกม) · ไม่ลงทะเบียน LIFE (ท่าสุ่มจะทับท่าทำงาน) · ไม่ทันใน 4 วิ = รอบนี้ไม่มีพ่อ → ภาพ 2D
+   โหลดครั้งเดียวต่อฉาก (DADP): รอบถัดไปที่เริ่มก่อนพ่อมาถึงรอสัญญาเดิม (ไม่สร้างตัวซ้อนที่ซ่อนอยู่) · มาถึงแล้วซ่อนไว้ก่อน แสดงเฉพาะรอบที่ยังรออยู่ */
+let DADP=null;
+function dadPut(st,o,x,z,ry){o.visible=true;o.position.set(x,0,z);o.rotation.y=ry;if(o.userData.blob!=null)K.setBlob(o.userData.blob,x,0,z,o.userData.h*.55,st);K.play(o,'Idle',0);return o;}
+function dadGet(st,x,z,ry){if(DAD&&DAD.st===st&&DAD.o&&DAD.o.parent)return Promise.resolve(dadPut(st,DAD.o,x,z,ry));
  if(!K.char||K.st!==st)return Promise.resolve(null);
- let late=false;const p=K.char('pho',{x,z,ry,h:2.2,anim:'Idle',life:false}).then(o=>{if(!o)return null;if(FC().st!==st){K.dropChar(o,st);return null;}DAD={st,o};if(late){dadHide();return null;}return o;});
- return Promise.race([p,new Promise(r=>setTimeout(()=>{late=true;r(null);},4000))]);}
+ if(!DADP||DADP.st!==st){const p=K.char('pho',{x,z,ry,h:2.2,anim:'Idle',life:false}).then(o=>{if(DADP&&DADP.p===p)DADP=null;if(!o)return null;if(FC().st!==st){K.dropChar(o,st);return null;}DAD={st,o};dadHide();return o;},()=>{if(DADP&&DADP.p===p)DADP=null;return null;});DADP={st,p};}
+ let late=false;const q=DADP.p.then(o=>!late&&o&&DAD&&DAD.o===o&&FC().st===st?dadPut(st,o,x,z,ry):null);
+ return Promise.race([q,new Promise(r=>setTimeout(()=>{late=true;r(null);},4000))]);}
 function dadHide(){const o=DAD&&DAD.o;if(!o)return;o.visible=false;if(o.userData.blob!=null&&DAD.st&&DAD.st.blobs)K.setBlob(o.userData.blob,0,-60,0,.01,DAD.st);if(o.userData.mx)o.userData.mx.stopAllAction();o.userData.act=null;o.userData.actName=null;}
 const FC=()=>G.SC&&G.SC.farm;
 /* ---------- เปิดรอบ: เดินไปช่องหน้าแปลง ตั้งท่า สร้างของ (ก่อน mgStart) ---------- */
@@ -176,6 +180,6 @@ function close(a){if(!a||a.closed)return;a.closed=true;if(A===a)A=null;const fc=
  if(!fc)return;fc.aimFn=null;
  if(fc.st===a.st){if(fc.F&&fc.F.extPlot){fc.vis[a.id]=null;fc.refreshVis(true);}if(fc.mgP&&fc.mgP.st===a.st)fc.poseEnd();fc.camTo(fc.base());}
  hud(true);if(fc.st)fc.pins();}
-function cancel(){if(A)close(A);DAD=null;}
+function cancel(){if(A)close(A);DAD=null;DADP=null;}
 G.FQ3={open,cancel,active:()=>!!A,stat:()=>A?{cid:A.cid,t:A.t,n:A.fr?A.fr.count:0,aim:A.aim,dad:A.dad?[A.dad.position.x,A.dad.position.z,A.dad.visible]:null,spot:A.spot}:null,CROP,CAM};
 })();
