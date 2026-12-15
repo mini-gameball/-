@@ -281,3 +281,13 @@ body:not(.land) #mmenu .btn-main{position:sticky;bottom:0;z-index:2;box-shadow:0
 body.land #mhome{flex-direction:row;align-items:flex-end;padding:calc(14px + var(--sat)) 16px calc(16px + var(--sab))}
 body.land #mhome .plate{align-self:flex-start;margin-top:calc(var(--sat))}
 @media (orientation:landscape) and (max-height:500px){#mhome .mh-btns{width:min(360px,52vw)}}
+/* R3 แต้มแบบเกมดีด: "+N" ลอยขึ้น (score_fx) · ป้ายแต้มข้างชื่อเด้งตอนได้แต้ม · แต้มในหน้าผล */
+.tpop{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;z-index:30;animation:tpopUp 1.6s ease-out forwards;font-family:inherit}
+.tpop.me{font-size:28px;font-weight:800;color:#fcd34d;letter-spacing:.5px;-webkit-text-stroke:1px #7a3a06;text-shadow:0 2px 0 #7a3a06,0 3px 8px rgba(0,0,0,.75)}
+.tpop.other{font-size:19px;font-weight:800;color:#fff;-webkit-text-stroke:.6px rgba(0,0,0,.6);text-shadow:0 2px 4px rgba(0,0,0,.85)}
+@keyframes tpopUp{0%{opacity:0;transform:translate(-50%,-55%) scale(.55)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.15)}22%{transform:translate(-50%,-100%) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-220%) scale(1)}}
+#score .p b{min-width:18px;justify-content:flex-end;font-weight:700}
+#score .p.bump b{animation:tbump .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tbump{0%{transform:scale(.6)}60%{transform:scale(1.35);color:#fcd34d}100%{transform:scale(1)}}
+#over .rr .pt{margin-left:auto;color:#ffe3a3;font-weight:700}
+@media (prefers-reduced-motion:reduce){.tpop{animation-duration:.01s;animation-delay:1.2s}#score .p.bump b{animation:none}}
