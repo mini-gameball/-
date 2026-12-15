@@ -149,9 +149,9 @@ const F=G.farm=Object.assign(G.farm||{},{_api:1,S,stats,CFG,ALLOWED,pending,
  evOpen(p,t){t=t==null?now():t;return ((p&&p.ev)||[]).filter(e=>!e.s&&!e.au&&(t==null?e.open:(t>=e.a&&t<e.b)));}});
 
 /* ---------- G.money (สัญญาหัว ui/exchange.js) ---------- */
-const MAPC={'coins':'no-coins','off':'killswitch','buy-cap':'over-limit','buy-ops':'over-limit','too-much':'over-limit','rate':'busy','bad-g':'bad-n'};
+const MAPC={'coins':'no-coins','off':'killswitch','buy-cap':'over-limit','buy-ops':'ops-used','too-much':'over-limit','rate':'busy','bad-g':'bad-n'};
 function exView(r){if(!r)return null;const same=S.exLast&&S.exLast.reset===r.resetAt;
- return {ok:true,now:S.ex&&S.ex.now||now(),c:r.coins,m:r.mc,rate:{buy:r.buy,sell:r.sell},sellFrac:r.sellFrac,buyLeft:r.buyLeft,buyOpsLeft:r.buyOpsLeft,sellUsed:!!r.sellUsed,
+ return {ok:true,now:S.ex&&S.ex.now||now(),c:r.coins,m:r.mc,rate:{buy:r.buy,sell:r.sell},sellFrac:r.sellFrac,buyLeft:r.buyLeft,buyOpsLeft:r.buyOpsLeft,buyOpsMax:r.buyOpsMax!=null?r.buyOpsMax:r.buyOps,sellUsed:!!r.sellUsed,
   sellMax:r.sellMax,sellMaxFrac:r.sellMaxFrac!=null?r.sellMaxFrac:r.lim40,sellWhy:r.sellWhy,sellBack:r.sellBack,capLeft:r.capLeft,cap:r.cap,resetAt:r.resetAt,
   buyOn:r.buyOn!==0&&!!r.on,sellOn:r.sellOn!==0&&!!r.on,                       /* flags/exch · flags/exchSell (API_LOCK §4) — UI ซ่อน/ล็อกปุ่มตามนี้ */
   last:r.sellUsed&&same?{n:S.exLast.n,back:S.exLast.back}:null,off:{exch:!r.on||r.buyOn===0,sell:!r.on||r.sellOn===0}};}

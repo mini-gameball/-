@@ -37,6 +37,11 @@ G.act=(name,el)=>{const i=name.indexOf(':'),k=i<0?name:name.slice(0,i),arg=i<0?n
 G.SC.minigame={enter(p){const ret=location.origin+location.pathname+'#ret=village';
  const u=new URL(C.marbleUrl,location.href);u.searchParams.set('from','hub');u.searchParams.set('ret',ret);u.searchParams.set('res',MGB_RES.get());
  app.leaveUrl=u.href;if(!C.noNav)setTimeout(()=>{location.href=u.href;},60);return Promise.resolve();}};
+/* BACKFIX: กด Back จากหน้าเกมแล้วเบราว์เซอร์คืนหน้าฮับจาก bfcache ทั้งสภาพเดิม (ม่านปิดค้าง · state=minigame · busy) → จอค้าง ·
+   พอเห็น pageshow persisted ขณะ state=minigame → โหลดฮับใหม่ตรงเข้าหมู่บ้าน (#ret=village) */
+addEventListener('pageshow',e=>{if(!e.persisted||app.state!=='minigame')return;
+ try{history.replaceState(null,'',location.pathname+location.search+'#ret=village');}catch(_){}
+ location.reload();});
 /* ---------- อินพุตบนฉาก 3D: แตะ = tap · ลากเกิน 8px = drag ---------- */
 function input(){const el=$('gl');let d=null;
  el.addEventListener('pointerdown',e=>{G.A.unlock();if(d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false,t:performance.now()};el.setPointerCapture(e.pointerId);});
