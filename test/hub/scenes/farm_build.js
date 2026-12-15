@@ -7,12 +7,13 @@
    F.rice(id|i,{lv,water,lock,weeds,birds})   lv: 0 ว่าง · 1 กล้าเขียวอ่อน · 2 แตกกอ · 3 ตั้งท้อง · 4 ออกรวง · 5 รวงทอง · 6 ตอซัง (ทศนิยมได้ = โตต่อเนื่อง)
    F.veg(id|i,{crop,st,wilt,wet,lock,weeds,birds})   crop = คีย์ h2_config.crops · st: 0 ว่าง · 1 กล้า · 2 โต · 3 พร้อมเก็บ · wilt 0..1 (ใบเหี่ยว)
         birds: 0 ไม่มี · 1 ลงจิก · 2 บินหนี (ครั้งเดียว)
-   F.tool(ชื่อ,on)   compost basket can2 scare gate tak (คีย์ h2_config.tools)
+   F.tool(ชื่อ,on)   compost basket can2 scare gate tak + pole cart bucket (ไร่/สวน · แสดงเมื่อทุ่งขยายเปิด) (คีย์ h2_config.tools)
+   F.ext(on) ทุ่งขยาย (B10-3D: แถวไร่ f0–f3 + แถวสวน o0–o3) · F.extPlot(id,{crop,st,lock}) st: 0 ว่าง · 1 เมล็ด · 2 ต้นอ่อน · 3 โต · 4 พร้อมเก็บ
    F.deco.set({slot:d_id}) · F.deco.ghost(d_id,slot|null) · F.deco.slots / .items / .fits(id,slot) / .def(id)
    ช่องของแต่งบ้าน = ชื่อของเซิร์ฟเวอร์ u1–u4 y1–y3 v1 v2 g1 g2 w1 w2 (ชื่อร่างเดิม un1/yd1/… รับผ่าน FARMB.SLOT_ALIAS) · กล้องแนวนอน F.cams.fieldL/gardenL
    เอฟเฟกต์ = sprite มีรูปทรง/แถบน้ำ/โมเดลฟ่อน (ไม่ใช่จุดอนุภาค) · ระดับต่ำ = จำนวนครึ่งเดียว + เงาวงกลมใต้ของหลัก
    F.fx.sheaf(id) ฟ่อนข้าวลอยเข้าเกวียน · F.fx.water(id) น้ำไหลเข้านา · F.fx.dust(id) ฝุ่นตอนเกี่ยว · F.fx.praise(x,y,z) ประกายยายชม · F.fx.cans() เชือกกระป๋องสั่น
-   F.pick(x,z) → {kind:'rice'|'veg',id,i}|null (จุดบนพื้น) · F.hf(x,z) ความสูงพื้น · F.ok(x,z) เดินได้
+   F.pick(x,z) → {kind:'rice'|'veg'|'field'|'orchard',id,i}|null (จุดบนพื้น · field/orchard: id = รหัสเซิร์ฟเวอร์ f0/o0) · F.hf(x,z) ความสูงพื้น · F.ok(x,z) เดินได้
    ชุดโมเดล: assets/h2/farm_<hi|lo>.glb (ของทุ่ง/สวน + ผัก 8×3) · assets/h2/deco_<hi|lo>.glb (ของแต่งบ้าน 27) — โหลดผ่าน K.P3 (ชื่อชุด '../h2/farm' → URL assets/p3/../h2/farm_lo.glb)
      + ชุด P3 เดิม (bld nat prop prop2 anim far) ที่หมู่บ้านโหลดไว้แล้ว (แคช) · เข้าฉาก = lo ทั้งหมด → ระดับกลาง/สูงสตรีม hi แล้วสลับ
    งบ (§15): สูง ≤250 draw/700k · กลาง ≤160/400k · ต่ำ ≤120/260k — ของนิ่งรวมด้วย K.bake · พืช = InstancedMesh (ข้าว 1–2 draw · ผัก ≤1 draw/ชนิด) */
@@ -61,6 +62,14 @@ FB.BEDS=[['v1',1.2,7.35],['v2',2.75,7.35],['v3',4.3,7.35],['v4',1.2,9.45],['v5',
 /* ผัก: n ต้นต่อแปลง (cols×rows) · s ขนาด · proc = รูปตัวแทนตอนยังไม่มี glb */
 FB.CROPS={kangkong:{c:4,r:4,s:1,col:0x5fae3c},onion:{c:4,r:4,s:1,col:0x6fba54},coriander:{c:4,r:4,s:1,col:0x7cc24a},yardlong:{c:3,r:2,s:1,col:0x4f9a3a,tall:1},
  chili:{c:3,r:3,s:1,col:0x3f8a34,fr:0xd8342c},tomato:{c:3,r:2,s:1,col:0x4a9438,fr:0xe2452e,tall:1},lemongrass:{c:3,r:2,s:1,col:0x8fbf5a},papaya:{c:2,r:1,s:1,col:0x4f9a40,fr:0xe8a23a,tall:2}};
+/* B10-3D ทุ่งขยาย (เกษตรกร · เจ้าของ 10 ธ.ค.): แถวไร่ f0–f3 + แถวสวน o0–o3 ทางตะวันออกของนา (เลยที่จอดอีแต๋น X0+5.3) · id = รหัสแปลงของเซิร์ฟเวอร์ (f0/o0 = ใต้สุด ใกล้ทางเข้านา · ปลดตามลำดับ)
+   แสดงเฉพาะเมื่อเซิร์ฟเวอร์ส่ง farm.f2 = 1 (F.ext) · เลเวล/ราคาปลด = S.farm.next ของเซิร์ฟเวอร์ (ไม่มีตารางราคาในไคลเอนต์) */
+const XW=2.8,XD=2.3,OW=3.0,XF=X0+8.4,XO=X0+12.8,XZ=[ZC+3.9,ZC+1.3,ZC-1.3,ZC-3.9];
+FB.XPLOTS=XZ.map((z,i)=>({i,id:'f'+i,kind:'field',x:XF,z,w:XW,d:XD})).concat(XZ.map((z,i)=>({i:4+i,id:'o'+i,kind:'orchard',x:XO,z,w:OW,d:XD})));
+/* พืชไร่/สวน (คีย์ = crops ของเซิร์ฟเวอร์): lay = [คอลัมน์,แถว] ต่อแปลง หรือจุดต้น [x,z] (ไม้ยืนต้น) · tree = ขนาดเงาวงกลมใต้ต้น · dry = ใบเหลืองตอนพร้อมเก็บ */
+FB.XCROPS={corn:{lay:[4,3],dry:.45},peanut:{lay:[4,4],dry:.5},cassava:{lay:[3,3]},sugarcane:{lay:[4,3],dry:.15},durian:{lay:[[0,.05]],tree:2.4},
+ papaya:{lay:[[-.72,.06],[.72,-.06]],tree:1.1},banana:{lay:[[-.78,0],[.78,.1]],tree:1.5},mango:{lay:[[0,0]],tree:2.3},rubber_cup:{lay:[[-.8,.05],[.8,-.05]],tree:1.2}};
+FB.XTOOLS={pole:1,cart:1,bucket:1};   /* เครื่องมือของไร่/สวน (server tools f2) — แสดงเมื่อมี ∧ ทุ่งขยายเปิด */
 FB.CAMS={field:{pos:[X0+.6,16.6,ZC+13.0],look:[X0,0,ZC+.5],fov:46},fieldSheet:{pos:[X0+.6,19.5,ZC+17.5],look:[X0,0,ZC+6.2],fov:46},fieldL:{pos:[X0+2.6,9.6,ZC+13.2],look:[X0+2.5,0,ZC-.2],fov:40},garden:{pos:gq([7.3,9.4,20.6]),look:gq([1.9,.3,5.9]),fov:42},gardenSheet:{pos:gq([7.6,10.4,22.0]),look:gq([2.1,.1,10.6]),fov:42},gardenL:{pos:gq([8.6,6.4,17.6]),look:gq([3.4,.6,5.2]),fov:36},home:{pos:[1.2,6.2,10.6],look:[-3.1,1.2,-2.2],fov:42}};
 /* ช่องวางของแต่งบ้าน: zone u ใต้ถุน · y ลาน · v ชาน · g สวน/ทุ่ง · w ผนัง/คาน · sz 1 เล็ก 2 กลาง 3 ใหญ่ — พิกัดโลก (อิงเรือนยาย -3.4,-2.9 ry .25) */
 const HY=[-3.4,-2.9,.25],HL=(lx,lz)=>[HY[0]+lx*Math.cos(HY[2])+lz*Math.sin(HY[2]),HY[1]-lx*Math.sin(HY[2])+lz*Math.cos(HY[2])];   /* พิกัดท้องถิ่นเรือนยาย (กว้าง 4 ลึก 2.6 ใต้ถุนสูง 1.7 · ชานหน้าซ้าย x -2.1–.38 z 1.4–2.55 พื้น 1.38) → โลก */
@@ -95,6 +104,7 @@ FB.band=()=>{const W=window.innerWidth||390,H=window.innerHeight||844,R=e=>e.get
 const inR=(x,z,x0,x1,z0,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
 const FX0=X0-3.55,FX1=X0+3.55,FZ0=ZC-5.15,FZ1=ZC+5.15,IX=3.1,IZ=4.7;       /* IX,IZ = ครึ่งกว้าง/ลึกด้านในคันนานอก */                        /* ขอบนอกคันนา */
 const WAL=[X0-3.9,FZ0-2.7,1.6];                                        /* ปลักควาย x,z,r */
+const EX0=XF-XW/2-.3,EX1=XO+OW/2+.3,EZ0=XZ[3]-XD/2-.3,EZ1=XZ[0]+XD/2+.3;   /* B10-3D: ขอบนอกคันดินของไร่+สวน */
 const hf=FB.hf=(x,z)=>{let h=(K.noise(x*.3,z*.3)-.5)*.12;const f=K.ss(1.6,0,Math.max(Math.max(FX0-x,x-FX1),Math.max(FZ0-z,z-FZ1)));h*=1-f;   /* ทุ่ง/สวนเรียบ */
  const gx=x-GX,gz=z-GZ,g=K.ss(1.2,0,Math.max(Math.max(-.9-gx,gx-5.3),Math.max(5.9-gz,gz-10.9)));h*=1-g;h-=K.ss(WAL[2],WAL[2]*.45,Math.hypot(x-WAL[0],z-WAL[1]))*.34;return h;};
 /* MAP3 ทางลูกรัง: ลานบ้าน → ประตูสวน · ลานบ้าน → หัวคันนา · แยกไปแผงรับซื้อ · ทางเกวียนสวน ↔ ทุ่ง (วงรอบ) */
@@ -103,9 +113,13 @@ FB.PATHS=[[[[-1,2.2],[-1.2,8],[-.5,15],[.6,21],[1.25,23.55],[2.3,23.6]],1.2],[[[
 let PTH=null;const pth=()=>PTH||(PTH=K.MAP3.paths(FB.PATHS)),pathD=(x,z)=>pth().dist(x,z)+.55,inG=(x,z,x0,x1,z0,z1)=>inR(x-GX,z-GZ,x0,x1,z0,z1);
 /* COLL (4 ธ.ค. 2026): ข้อมูลชนของทุ่ง/สวน (K.NAV · engine/collide.js · farm.js) — ของ glb ทุกชิ้น (P3.put/inst) ได้รูปทรงอัตโนมัติจาก mesh
    ที่นี่ = เขตตาราง FB.NAVB · FB.walk = ขอบโลก + ปลักควาย + คลองส่งน้ำ · FB.NAVS = แปลงนา (หดจากขอบ .3 ม. → เดินบนคันนาได้ ไม่ลุยกลางนา) + แปลงผัก (หด .1 ม.) */
-FB.NAVB=[-12,FZ0-5.5,X0+8,15+GZ];
-FB.walk=(x,z)=>!(x<-11.5||x>X0+7.5||z<FZ0-5||z>14.5+GZ)&&Math.hypot(x-WAL[0],z-WAL[1])>WAL[2]&&!(Math.abs(x-(X0-4.05))<.45&&Math.abs(z-ZC)<5.7);
+FB.NAVB=[-12,FZ0-5.5,X0+8,15+GZ];   /* B10-3D: F.ext(true) ขยาย [2] → X0+15.5 (อ่านตอน farm.js สร้างตารางเดิน · ปิด = ขนาดเดิม) */
+/* B10-3D: ทุ่งขยายเปิด (FB._ext · ตั้งโดย F.ext) = เดินได้ถึงหลังแถวสวน · ปิด = ขอบเดิม */
+const inXR=(x,z)=>x>X0+7&&x<X0+14.9&&z>ZC-6.4&&z<ZC+8.4;
+FB._ext=false;
+FB.walk=(x,z)=>!(x<-11.5||(x>X0+7.5&&!(FB._ext&&inXR(x,z)))||z<FZ0-5||z>14.5+GZ)&&Math.hypot(x-WAL[0],z-WAL[1])>WAL[2]&&!(Math.abs(x-(X0-4.05))<.45&&Math.abs(z-ZC)<5.7);
 FB.NAVS=FB.PLOTS.map(p=>({box:[p.x,p.z,p.w/2-.3,p.d/2-.3,0],tag:'paddy'})).concat(FB.BEDS.map(p=>({box:[p.x,p.z,p.w/2-.1,p.d/2-.1,0],tag:'bed'})));
+FB.NAVX=FB.XPLOTS.map(p=>({box:[p.x,p.z,p.w/2-.15,p.d/2-.15,0],tag:p.kind}));   /* ใส่/ถอดจาก FB.NAVS ตาม F.ext */
 /* ---------- ต้นข้าว: InstancedMesh เดียว · ระดับการโตเป็นค่า instance (aL) → vertex shader ปั้นความสูง/การแตกกอ/รวง/สี + ลม ---------- */
 const riceGeo=(nb,np,seed)=>{const r=K.rng(seed),P=[],C=[],N=[],Gh=[],Bi=[],Po=[],I=[];let v=0;
  for(let b=0;b<nb;b++){const a=b/nb*6.283+r()*.7,ca=Math.cos(a),sa=Math.sin(a),w0=.03+r()*.014,lean=(b<3?.05:.2+r()*.26),h=(b<3?1:.72+r()*.24),rk=b<3?b*.1:(.3+.7*(b-3)/Math.max(1,nb-3));
@@ -228,6 +242,93 @@ const birdMat=()=>{const m=new T.MeshLambertMaterial({vertexColors:true,side:T.D
    transformed.y+=fly*(ft*ft*1.1+ft*.9);transformed.x+=fly*ft*(2.4+ph*2.);transformed.z+=fly*sin(ft*5.+ph*6.)*.35;
    vec3 offW=ar*ar*vec3(-7.-ph*3.,3.4+ph*1.6,2.5+ph)+sin(ar*3.14159)*ar*vec3(0.,1.2,-3.2);transformed+=transpose(mat3(instanceMatrix))*offW/1.5625;transformed*=on;}`);};
  m.customProgramCacheKey=()=>'h2bird2';return m;};
+/* ---------- B10-3D พืชไร่/สวน: โค้ดโพลีต่ำ 1 เรขาคณิตต่อชนิด → InstancedMesh 1 draw ต่อชนิดที่ปลูกอยู่ (ไม่ใช้ texture) ----------
+   ทุกระดับอยู่ในเรขาคณิตเดียว: vr = ช่วงระดับที่ส่วนนั้นแสดง [จาก,ถึง] · aS ต่อ instance = (ระดับ, ใบเหลือง 0..1) → ส่วนที่ไม่ตรงระดับ = สเกล 0 ใน vertex shader
+   ระดับ: 1 เมล็ด/ท่อนพันธุ์ (เนินดิน+หน่อ/หลักไม้ไผ่) · 2 ต้นอ่อน · 3 โตเต็มที่ · 4 พร้อมเก็บ (ฝัก/หัว/ผล/ก้อนยางในถ้วย) · ไม้ยืนต้นเก็บแล้ว = ค้างที่ 3 จนผลรอบใหม่ (re) สุก
+   lf = น้ำหนักลมไหว (ใบ 1 · ลำต้น/ผล 0) · ผล/ฝักหันหน้า +z (ทางกล้อง) ให้อ่านออกจากมุมสูง */
+const XICO=new T.IcosahedronGeometry(1,0),XOCT=new T.OctahedronGeometry(1,0),UPN=[0,1,0];
+const XB=()=>{const P=[],C=[],N=[],V=[],W=[],o={
+ t(a,b,c,col,r,lf,n){P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);const q=K.col(col),m3=Array.isArray(n[0]);for(let i=0;i<3;i++){const m=m3?n[i]:n;C.push(q.r,q.g,q.b);N.push(m[0],m[1],m[2]);V.push(r[0],r[1]);W.push(lf||0);}return o;},
+ /* ใบ (ว่าว 2 สามเหลี่ยม): โคน B · ทิศ a · ยาว L · กว้าง w · ยก ri · ปลายตก dr */
+ leaf(B,a,L,w,ri,dr,col,r,lf){const c=Math.cos(a),s=Math.sin(a),M=[B[0]+c*L*.5,B[1]+ri*.8,B[2]+s*L*.5],E=[B[0]+c*L,B[1]+ri-dr,B[2]+s*L],n=[c*.3,1,s*.3],f=lf==null?1:lf;
+  return o.t(B,[M[0]-s*w/2,M[1],M[2]+c*w/2],E,col,r,f,n).t(B,E,[M[0]+s*w/2,M[1],M[2]-c*w/2],col,r,f,n);},
+ /* ใบพาย (กล้วย · 4 สามเหลี่ยม ปลายมน) */
+ paddle(B,a,L,w,ri,dr,col,r){const c=Math.cos(a),s=Math.sin(a),at=(u,h,k)=>[B[0]+c*L*u-s*w*k,B[1]+h,B[2]+s*L*u+c*w*k],n=[c*.25,1,s*.25],L1=at(.3,ri*.7,.42),R1=at(.3,ri*.7,-.42),L2=at(.78,ri*.9-dr*.5,.5),R2=at(.78,ri*.9-dr*.5,-.5),E=at(1,ri-dr,0);
+  return o.t(B,L1,R1,col,r,1,n).t(L1,L2,R2,col,r,1,n).t(L1,R2,R1,col,r,1,n).t(L2,E,R2,col,r,1,n);},
+ /* ใบแฉกแบบฝ่ามือ (มันสำปะหลัง/มะละกอ): k แฉกรอบทิศ a · แฉกละ 2 สามเหลี่ยม */
+ palm(B,a,L,k,col,r,dr){for(let i=0;i<k;i++){const u=i-(k-1)/2,b=a+u*(k>3?.5:.6),c=Math.cos(b),s=Math.sin(b),w=L*.15,E=[B[0]+c*L,B[1]-(dr||.25)*L*(.6+.8*Math.abs(u)/k),B[2]+s*L],M=[B[0]+c*L*.5,B[1]+L*.06,B[2]+s*L*.5],l=[M[0]-s*w,M[1],M[2]+c*w],q=[M[0]+s*w,M[1],M[2]-c*w];
+   o.t(B,l,q,col,r,1,UPN).t(l,E,q,col,r,1,UPN);}return o;},
+ /* ลำต้นเหลี่ยม ns ด้าน (ไม่มีฝา) y0→y1 · ปลายเอน dx,dz */
+ stem(x,z,y0,y1,r0,r1,ns,col,r,lf,dx,dz){dx=dx||0;dz=dz||0;for(let i=0;i<ns;i++){const a0=i/ns*6.2832+.3,a1=(i+1)/ns*6.2832+.3,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1),
+   A=[x+c0*r0,y0,z+s0*r0],B=[x+c1*r0,y0,z+s1*r0],Cc=[x+dx+c1*r1,y1,z+dz+s1*r1],D=[x+dx+c0*r1,y1,z+dz+s0*r1],n0=[c0,.15,s0],n1=[c1,.15,s1];
+   o.t(A,B,Cc,col,r,lf,[n0,n1,n1]).t(A,Cc,D,col,r,lf,[n0,n1,n0]);}return o;},
+ /* ก้อน (พุ่มใบ ico 20 / ผล oct 8 สามเหลี่ยม): สีล่าง→บน · ry หมุนรอบแกนตั้ง */
+ blob(c,R,col,col2,r,lf,seed,oct,ry){const g=oct?XOCT:XICO,p=g.attributes.position,rn=K.rng(seed||1),J={},cr=Math.cos(ry||0),sr=Math.sin(ry||0);
+  for(let i=0;i<p.count;i+=3){const v=[0,1,2].map(k=>{const vx=p.getX(i+k),vy=p.getY(i+k),vz=p.getZ(i+k),key=Math.round(vx*99)+','+Math.round(vy*99)+','+Math.round(vz*99);if(J[key]==null)J[key]=oct?1:.86+rn()*.28;
+     const j=J[key],lx=vx*R[0]*j,lz=vz*R[2]*j;return {p:[c[0]+lx*cr+lz*sr,c[1]+vy*R[1]*j,c[2]-lx*sr+lz*cr],n:[vx*cr+vz*sr,vy,-vx*sr+vz*cr]};});
+   const my=(v[0].n[1]+v[1].n[1]+v[2].n[1])/3;o.t(v[0].p,v[1].p,v[2].p,new T.Color(col2==null?col:K.mix(col,col2,my*.5+.5)).multiplyScalar(oct?1:.88+rn()*.22),r,lf,[v[0].n,v[1].n,v[2].n]);}return o;},
+ /* เนินดิน (พีระมิด 4 ด้าน) */
+ mound(x,z,R,h,col,r){for(let i=0;i<4;i++){const a0=i*1.5708+.785,a1=a0+1.5708,am=(a0+a1)/2;o.t([x+Math.cos(a0)*R,0,z+Math.sin(a0)*R],[x+Math.cos(a1)*R,0,z+Math.sin(a1)*R],[x,h,z],col,r,0,[Math.cos(am)*.6,.8,Math.sin(am)*.6]);}return o;},
+ /* จุดบนผิวพุ่มรี (ใส่ผลให้โผล่พ้นใบ): ทิศ th (0 = +x · π/2 = +z ทางกล้อง) · เงย ph */
+ on(c,R,th,ph,k){k=k||1.08;return [c[0]+R[0]*Math.cos(th)*Math.cos(ph)*k,c[1]+R[1]*Math.sin(ph)*k,c[2]+R[2]*Math.sin(th)*Math.cos(ph)*k];},
+ geo(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));
+  g.setAttribute('vr',new T.Float32BufferAttribute(V,2));g.setAttribute('lf',new T.Float32BufferAttribute(W,1));g.computeBoundingSphere();return g;}};return o;};
+const XSL=0x7a4a2c,XBM=0xc8b070,XSP=0x8cc84a,S1=[1,1],S2=[2,2],S3=[3,3],S34=[3,4],S4=[4,4];   /* ดินเนิน · หลักไม้ไผ่ · หน่ออ่อน · ช่วงระดับ */
+const XGEO={
+ corn(o){o.mound(0,0,.12,.07,XSL,S1).leaf([0,.05,0],0,.13,.05,.07,0,XSP,S1).leaf([0,.05,0],3.14,.13,.05,.07,0,XSP,S1);
+  o.stem(0,0,0,.36,.022,.016,3,0x86b44a,S2,.4);for(let i=0;i<4;i++)o.leaf([0,.1+i*.07,0],i*2.4,.3,.07,.12,.1,0x63a33a,S2);
+  o.stem(0,0,0,1.6,.04,.024,3,0x7fae48,S34,.3);for(let i=0;i<6;i++)o.leaf([0,.28+i*.2,0],i*2.5+.4,.56-i*.03,.1,.2,.34,0x5c9c36,S34);
+  for(let i=0;i<3;i++)o.leaf([0,1.58,0],i*2.1,.2,.03,.2,.05,0xd8c27a,S34,.6);                                                     /* ช่อดอกตัวผู้ */
+  for(const q of [[.75,1.2],[1.0,2.2]]){const c=Math.cos(q[1])*.08,s=Math.sin(q[1])*.08;o.blob([c,q[0],s],[.075,.2,.075],0xc4c060,0xe4d474,S4,.2,3,true).blob([c*1.4,q[0]+.21,s*1.4],[.04,.06,.04],0x8a5a2a,null,S4,.2,4,true);}},   /* ฝัก + ไหม */
+ peanut(o){o.mound(0,0,.1,.05,XSL,S1).leaf([0,.04,0],.8,.08,.05,.05,0,XSP,S1).leaf([0,.04,0],3.9,.08,.05,.05,0,XSP,S1);
+  for(let i=0;i<5;i++)o.leaf([0,.02,0],i*1.26,.12,.08,.07,.01,0x6aac44,S2);
+  for(let i=0;i<8;i++)o.leaf([0,.03+(i%2)*.05,0],i*.785+(i%2)*.4,.2-(i%2)*.05,.11,.15,.05,0x4f9a38,S34);
+  for(let i=0;i<3;i++){const a=i*2.1+.3,x=Math.cos(a)*.1,z=Math.sin(a)*.1;o.t([x-.035,.17,z],[x+.035,.17,z],[x,.2,z+.03],0xf2c230,S3,.5,UPN);}             /* ดอกเหลือง */
+  for(let i=0;i<4;i++){const a=i*1.571+.5;o.blob([Math.cos(a)*.2,.035,Math.sin(a)*.2],[.075,.038,.038],0xd2ac72,0xeed49a,S4,0,7+i,true,-a);}},   /* ฝักถั่วบนดิน */
+ cassava(o){o.mound(0,0,.12,.07,XSL,S1).stem(0,0,0,.24,.018,.018,3,0x9a7458,S1,0,.03,0).leaf([.03,.24,0],.5,.07,.05,.04,0,XSP,S1).leaf([.03,.24,0],3.6,.07,.05,.04,0,XSP,S1);
+  o.stem(0,0,0,.52,.02,.016,3,0x9a7458,S2,.2);o.palm([.02,.52,0],.4,.2,5,0x5a9a3c,S2).palm([-.02,.46,.02],3.5,.17,5,0x5a9a3c,S2);
+  o.stem(0,0,0,1.25,.03,.02,3,0x8e6a50,S34,.15,.12,.05).stem(0,0,0,1.05,.028,.02,3,0x8e6a50,S34,.15,-.1,-.08);
+  for(let i=0;i<5;i++){const b=i%2?[-.1,1.04,-.08]:[.12,1.24,.05];o.palm([b[0],b[1]+(i>2?.08:0),b[2]],i*1.26+.3,.3,5,0x4a8a34,S34);}
+  for(let i=0;i<4;i++){const a=i*1.57+.3;o.blob([Math.cos(a)*.2,.045,Math.sin(a)*.2],[.21,.07,.07],0x8a5432,0xb47c4c,S4,0,11+i,true,-a);}},   /* หัวมันโผล่ดิน */
+ sugarcane(o){o.mound(0,0,.14,.06,XSL,S1);for(const s of [-1,1])o.stem(s*.05,0,0,.12,.022,.02,3,0x9aa84a,S1);o.leaf([.05,.1,0],.3,.12,.035,.12,0,XSP,S1).leaf([-.05,.1,0],3.4,.12,.035,.12,0,XSP,S1);
+  for(let i=0;i<4;i++){const a=i*1.57+.4,x=Math.cos(a)*.05,z=Math.sin(a)*.05;o.leaf([x,0,z],a,.34,.05,.32,.1,0x7cbf4a,S2).leaf([x,.05,z],a+2.6,.28,.045,.26,.06,0x6fb244,S2);}
+  for(let i=0;i<4;i++){const a=i*1.57+.4,c=Math.cos(a),s=Math.sin(a),x=c*.07,z=s*.07,h=1.55+(i%2)*.2,H=1.9+(i%2)*.25;
+   o.stem(x,z,0,h,.032,.026,3,0x8faa4a,S3,.2,c*.08,s*.08).leaf([x+c*.06,h*.7,z+s*.06],a,.62,.07,.22,.45,0x6cae42,S3).leaf([x+c*.08,h-.05,z+s*.08],a+2.2,.55,.065,.25,.4,0x78b84a,S3);
+   o.stem(x,z,0,H,.036,.03,3,0x8a5a46,S4,.2,c*.1,s*.1).leaf([x+c*.08,H*.72,z+s*.08],a,.6,.07,.18,.5,0x9aa850,S4).leaf([x+c*.1,H-.05,z+s*.1],a+2.2,.55,.065,.22,.42,0x86ac48,S4);}   /* ลำม่วงแดง สูงกว่า */
+  o.leaf([.05,2.05,0],0,.06,.12,.35,0,0xf0ead8,S4,.8).leaf([.05,2.05,0],3.14,.06,.12,.35,0,0xf0ead8,S4,.8);},   /* ช่อดอกขาว */
+ durian(o){o.mound(0,0,.28,.1,XSL,S1).stem(.1,0,0,.5,.012,.012,3,XBM,S1).stem(0,0,0,.28,.014,.01,3,0x6a8a3a,S1).leaf([0,.26,0],.3,.1,.06,.04,0,XSP,S1).leaf([0,.2,0],3.4,.1,.06,.04,0,XSP,S1);
+  o.stem(0,0,0,1.0,.045,.03,4,0x6a4a34,S2).stem(.12,0,0,.9,.012,.012,3,XBM,S2).blob([0,.78,0],[.32,.22,.32],0x3e6e2e,0x5a8a3a,S2,.3,21,true).blob([0,1.05,0],[.22,.2,.22],0x3e6e2e,0x5a8a3a,S2,.3,22,true);
+  const c0=[0,1.55,0],R0=[1.05,.7,1.0];o.stem(0,0,0,1.7,.15,.09,5,0x6a4a34,S34).blob(c0,R0,0x264f20,0x3f6e2c,S34,.25,23).blob([.05,2.25,0],[.82,.62,.8],0x2a5422,0x44742f,S34,.25,24).blob([0,2.85,0],[.5,.5,.5],0x2e5a24,0x4a7c34,S34,.25,25);
+  for(let i=0;i<6;i++)o.blob(o.on(c0,R0,.35+i*.48,-.35+(i%2)*.3,1.02),[.13,.17,.13],0x8a8a34,0xb0a444,S4,0,30+i,true,i);},   /* ลูกทุเรียน (หันทางกล้อง) */
+ papaya(o){o.mound(0,0,.2,.08,XSL,S1).stem(0,0,0,.22,.015,.012,3,0x9aa070,S1).palm([0,.22,0],0,.08,3,XSP,S1,.1).palm([0,.22,0],3.14,.08,3,XSP,S1,.1);
+  o.stem(0,0,0,.85,.04,.03,4,0x9aa07a,S2);for(let i=0;i<5;i++){const a=i*1.26;o.palm([Math.cos(a)*.12,.85,Math.sin(a)*.12],a,.3,3,0x6aaa42,S2,.3);}
+  o.stem(0,0,0,2.1,.09,.06,4,0x9a9c7a,S34);for(let i=0;i<7;i++){const a=i*.9;o.leaf([0,2.06,0],a,.34,.025,.12,0,0x9ab060,S34,.5).palm([Math.cos(a)*.32,2.16+(i%2)*.05,Math.sin(a)*.32],a,.5,3,0x62a23c,S34,.35);}
+  for(let i=0;i<5;i++){const a=.6+i*.5,c=[Math.cos(a)*.12,1.74+(i%2)*.12,Math.sin(a)*.12];o.blob(c,[.075,.12,.075],0x5f9a38,0x7aae44,S3,0,40+i,true).blob(c,[.08,.13,.08],0xe8902c,0xf4b040,S4,0,45+i,true);}},   /* ผลดิบ → สุกส้ม */
+ banana(o){o.mound(0,0,.2,.08,XSL,S1).stem(0,0,0,.3,.05,.03,3,0x8aa848,S1).leaf([0,.28,0],.5,.18,.07,.15,.02,0x86c44a,S1);
+  o.stem(0,0,0,.62,.075,.06,4,0x8aa848,S2);for(let i=0;i<3;i++)o.paddle([0,.6,0],i*2.1,.55,.2,.25,.15,0x80c04a,S2);
+  o.stem(0,0,0,1.5,.11,.085,5,0x86a446,S34).stem(-.3,-.1,0,.55,.06,.045,3,0x8aa848,S34).paddle([-.3,.5,-.1],3.6,.35,.14,.2,.1,0x86c44a,S34);
+  for(let i=0;i<7;i++){const a=i*.9+.2;o.paddle([Math.cos(a)*.05,1.45+(i%3)*.06,Math.sin(a)*.05],a,.95-(i%2)*.15,.34,.38,.55+(i%3)*.12,i%3==2?0x8aa844:0x5fa63c,S34);}
+  o.stem(0,.08,1.4,1.0,.022,.02,3,0x7a9a40,S4,0,0,.26);for(let i=0;i<4;i++)o.blob([0,1.27-i*.1,.3+i*.02],[.13-i*.012,.055,.13-i*.012],0xb0c04a,0xd8d058,S4,0,50+i,true,i*.4);
+  o.blob([0,.88,.36],[.05,.09,.05],0x7a2440,0x9a3a52,S4,0,55,true);},   /* เครือกล้วย + หัวปลี (หันทางกล้อง) */
+ mango(o){o.mound(0,0,.26,.1,XSL,S1).stem(.1,0,0,.5,.012,.012,3,XBM,S1).stem(0,0,0,.3,.014,.01,3,0x5a4a30,S1).blob([0,.32,0],[.08,.06,.08],0x4a8a34,0x6aa040,S1,.4,60,true);
+  o.stem(0,0,0,.75,.04,.03,4,0x5a3e2a,S2).stem(.12,0,0,.8,.012,.012,3,XBM,S2).blob([0,.82,0],[.34,.26,.34],0x2f5e2a,0x4c7c36,S2,.3,61,true).blob([.1,1.02,.05],[.22,.18,.22],0x2f5e2a,0x4c7c36,S2,.3,62,true);
+  const c0=[0,1.95,0],R0=[1.22,.8,1.22];o.stem(0,0,0,1.05,.16,.12,5,0x5a3e2a,S34);for(let i=0;i<3;i++){const a=i*2.09+.4;o.stem(0,0,.9,1.55,.07,.04,3,0x5a3e2a,S34,0,Math.cos(a)*.55,Math.sin(a)*.55);}
+  o.blob([0,2.2,0],[.75,.6,.75],0x24501f,0x3c6a2c,S34,.2,63);for(let i=0;i<5;i++){const a=i*1.257+.3;o.blob([Math.cos(a)*.66,1.75+(i%2)*.16,Math.sin(a)*.66],[.6,.5,.6],0x224c1e,0x3a682a,S34,.2,64+i);}
+  for(let i=0;i<10;i++)o.blob(o.on(c0,R0,.2+i*.3,-.34+(i%3)*.2,1.05),[.085,.12,.085],0xc4b838,0xf4c444,S4,0,70+i,true);},   /* มะม่วงสุกบนผิวพุ่ม */
+ rubber_cup(o){o.mound(0,0,.2,.08,XSL,S1).stem(.08,0,0,.45,.012,.012,3,XBM,S1).stem(0,0,0,.3,.012,.01,3,0x7a8a5a,S1).blob([0,.33,0],[.07,.05,.07],0x5a9a3c,0x74b048,S1,.4,80,true);
+  o.stem(0,0,0,1.15,.035,.025,4,0xa89f86,S2);for(let i=0;i<3;i++){const a=i*2.1;o.blob([Math.cos(a)*.12,.95+i*.1,Math.sin(a)*.12],[.18,.12,.18],0x4a7e30,0x66a040,S2,.3,81+i,true);}
+  o.stem(0,0,0,2.5,.11,.065,5,0xb0a88e,S34).blob([0,2.55,0],[.62,.5,.6],0x355f26,0x52823a,S34,.2,84).blob([.3,2.2,-.1],[.45,.36,.42],0x355f26,0x52823a,S34,.2,85).blob([-.28,2.3,.05],[.4,.34,.4],0x355f26,0x52823a,S34,.2,86);
+  o.t([-.09,.95,.108],[.1,1.08,.1],[.1,1.04,.104],0x4a3a2a,S34,0,[0,0,1]).t([-.09,.95,.108],[.1,1.04,.104],[-.09,.91,.11],0x4a3a2a,S34,0,[0,0,1]);   /* รอยกรีด */
+  o.stem(-.07,.2,.58,.74,.05,.095,5,0x6a4a30,S34).t([-.12,.58,.2],[-.02,.58,.2],[-.07,.58,.25],0x5a3a24,S34,0,UPN).t([-.12,.58,.2],[-.07,.58,.15],[-.02,.58,.2],0x5a3a24,S34,0,UPN);   /* ถ้วยกะลา */
+  o.blob([-.07,.72,.2],[.085,.05,.085],0xf2eee2,0xffffff,S4,0,87,true).t([-.1,.93,.112],[-.075,.74,.18],[-.055,.93,.112],0xf2eee2,S4,0,[0,0,1]);}};   /* ก้อนยางขาวในถ้วย + น้ำยางไหล */
+const xMat=night=>{const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});m.onBeforeCompile=sh=>{sh.uniforms.uTime=K.U.uTime;
+  sh.vertexShader='uniform float uTime;attribute vec2 vr;attribute float lf;attribute vec2 aS;varying float vDry;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {float s=aS.x;float on=step(.5,s)*step(vr.x-.5,s)*step(s,vr.y+.5);vDry=aS.y*lf;float hy=max(0.,transformed.y);
+   vec4 ip=instanceMatrix*vec4(0.,0.,0.,1.);float ph=uTime*1.3+ip.x*1.7+ip.z*1.3;
+   transformed.x+=sin(ph)*.03*hy*lf*${night?'.5':'1.'};transformed.z+=cos(ph*.8)*.022*hy*lf;transformed*=on;}`);
+  sh.fragmentShader='varying float vDry;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);')
+   .replace('#include <color_fragment>','#include <color_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.68,.36)*(.55+l),vDry);}');};
+ m.customProgramCacheKey=()=>'h2x'+(night?'n':'d');return m;};
 /* ---------- สร้างฉาก ---------- */
 FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.night?'night':'day'):(o.t||(G.q&&(G.q('ft')||G.q('t')))||(()=>{const h=new Date().getHours();return h>=6&&h<16?'day':h>=16&&h<19?'eve':'night';})());
  const L=FB.LIGHT[tm]||FB.LIGHT.day,night=!!L.night,C0=FB.CAMS.field;
@@ -275,10 +376,10 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  /* ---- ดินแปลง (InstancedMesh แผ่นเดียว · สีต่อแปลง = แห้ง/เปียก/ล็อก) + ผิวน้ำในนา ---- */
  const soilTex=K.tex(256,256,(g,W,H)=>{g.fillStyle='#b9b0a6';g.fillRect(0,0,W,H);const r=K.rng(77);for(let y=0;y<H;y+=32){const q=g.createLinearGradient(0,y,0,y+32);q.addColorStop(0,'rgba(0,0,0,.22)');q.addColorStop(.35,'rgba(255,255,255,.2)');q.addColorStop(1,'rgba(0,0,0,.14)');g.fillStyle=q;g.fillRect(0,y,W,32);}
   for(let i=0;i<900;i++){g.fillStyle=['rgba(0,0,0,.13)','rgba(255,255,255,.14)','rgba(60,30,10,.12)'][i%3];const x=r()*W,y=r()*H,q=1+r()*3.4;g.beginPath();g.ellipse(x,y,q*1.5,q,0,0,6.3);g.fill();}});soilTex.wrapS=soilTex.wrapT=T.RepeatWrapping;
- const slab=(list,h,name,rep)=>{const geo=new T.BoxGeometry(1,1,1,1,1,1);geo.translate(0,-.5,0);const U=geo.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*rep[0],U.getY(i)*rep[1]);
+ const slab=(list,h,name,rep,par)=>{const geo=new T.BoxGeometry(1,1,1,1,1,1);geo.translate(0,-.5,0);const U=geo.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*rep[0],U.getY(i)*rep[1]);
   const sm=new T.MeshStandardMaterial({map:soilTex,roughness:1,envMapIntensity:.9});sm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n#ifdef USE_COLOR\n roughnessFactor=mix(.22,1.,smoothstep(.05,.2,dot(vColor.rgb,vec3(.333))));\n#endif');};sm.customProgramCacheKey=()=>'h2soil';
   const im=new T.InstancedMesh(geo,sm,list.length),d=new T.Object3D();list.forEach((p,i)=>{d.position.set(p.x,p.c[1],p.z);d.scale.set(p.w,h,p.d);d.updateMatrix();im.setMatrixAt(i,d.matrix);im.setColorAt(i,K.col(0x7a5236));});
-  im.receiveShadow=true;im.castShadow=false;im.name=name;GR.add(im);return im;};
+  im.receiveShadow=true;im.castShadow=false;im.name=name;(par||GR).add(im);return im;};
  const soilR=slab(F.plots,.3,'h2soilR',[2,2]),soilV=slab(F.beds,.4,'h2soilV',[1,3]);
  const SOIL={dry:K.col(0xb08a62),mud:K.col(0x6f4e34),wet:K.col(0x57402c),lock:K.col(0xb7a084),bed:K.col(0x80563a),bedWet:K.col(0x5c3e2a),bedLock:K.col(0xa48a70),stub:K.col(0xa98a54)};
  const wmat=new T.MeshStandardMaterial({color:K.col(night?0x34466a:0x9ad2de,0),roughness:.05,metalness:.5,transparent:true,opacity:night?.66:.62,envMapIntensity:1.9});
@@ -336,8 +437,44 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
   setWeeds(i,!S.lock&&S.weeds);setBirds(i,S.lock?0:S.birds||0);if(S.birds==2)S.birds=0;setLocks();};
  F.veg=(id,v)=>{const i=idx(F.beds,id);if(i<0)return;const S=F.state.veg[i]=Object.assign(F.state.veg[i]||{crop:null,st:0,wilt:0,wet:false,lock:false,weeds:false,birds:0},v||{});
   vegPut(i,S.lock?null:S.crop,S.lock?0:S.st,S.wilt);soilV.setColorAt(i,S.lock?SOIL.bedLock:S.wet?SOIL.bedWet:SOIL.bed);soilV.instanceColor.needsUpdate=true;setWeeds(4+i,!S.lock&&S.weeds);setBirds(4+i,S.lock?0:S.birds||0);if(S.birds==2)S.birds=0;setLocks();};
- F.pick=(x,z)=>{for(const p of F.plots)if(Math.abs(x-p.x)<p.w/2+.2&&Math.abs(z-p.z)<p.d/2+.2)return {kind:'rice',id:p.id,i:p.i};for(const p of F.beds)if(Math.abs(x-p.x)<p.w/2+.12&&Math.abs(z-p.z)<p.d/2+.12)return {kind:'veg',id:p.id,i:p.i};return null;};
- F.ok=(x,z)=>{if(x<-11.5||x>X0+7.5||z<FZ0-5||z>14.5+GZ)return false;if(Math.abs(x+3.4)<2.3&&Math.abs(z+2.9)<1.9)return false;if(inR(x,z,X0-IX,X0+IX,ZC-IZ,ZC+IZ)&&!(Math.abs(x-X0)<.25||Math.abs(z-ZC)<.25))return false;
+ /* ---- B10-3D ทุ่งขยาย: ไร่ f0–f3 + สวน o0–o3 · สร้างของจริง (ดิน คันดิน พืช 9 ชนิด เงา) ครั้งแรกที่เซิร์ฟเวอร์เปิด (F.ext(true)) → ปิดอยู่ = ฉากเหมือนเดิมทุกอย่าง
+    F.ext(on) → true ถ้าสถานะเปลี่ยน (ผู้เรียกสร้างตารางเดินใหม่) · F.extPlot(id|i,{crop,st,lock}) st: 0 ว่าง · 1 เมล็ด · 2 ต้นอ่อน · 3 โต · 4 พร้อมเก็บ (ยังไม่สร้าง = จำสถานะไว้)
+    งบเมื่อเปิด: ดิน 1 draw · คันดิน 1 draw · พืช 1 draw/ชนิดที่ปลูก (≤ 8) · เงาวงกลมใต้ไม้ยืนต้น 1 draw · ป้ายล็อก = instance ท้ายชุดเดิม (ปิด = ไม่วาด) */
+ let XG=null,XON=false,soilX=null,XC=null,xBl=null;
+ FB._ext=false;FB.NAVB[2]=X0+8;{const L=FB.NAVS;for(let i=L.length-1;i>=0;i--)if(FB.NAVX.indexOf(L[i])>=0)L.splice(i,1);}   /* ค่าระดับโมดูลค้างจากรอบก่อน → คืนค่าเริ่มทุกครั้งที่สร้างฉาก */
+ F.xplots=FB.XPLOTS.map(p=>Object.assign({},p,{c:[p.x,p.kind=='field'?.1:.08,p.z],pin:[p.x,1.3,p.z+.3]}));F.state.ext=[];
+ const SOILX={field:K.col(0xa8683f),fieldP:K.col(0x8a5232),orchard:K.col(0x7e5c3a),orchardP:K.col(0x6a4a2e)},xd=new T.Object3D();
+ const xBuild=()=>{XG=new T.Group();XG.name='h2ext';s.add(XG);soilX=slab(F.xplots,.25,'h2soilX',[2,1.6],XG);
+  {const b=K.GB2(),er=[.32,.2,.11],er2=[.22,.13,.07],gr=[.15,.25,.07];   /* คันดินรอบแถว + คั่นแปลง (แบบคันนา · ฐานจมดิน .1 กันลอยบนพื้นไม่เรียบ) */
+   const bund=(x0,x1,z0,z1,h,t)=>{const y=-.1,a=[x0,y,z0],bb=[x1,y,z0],c=[x1,y,z1],dd=[x0,y,z1],A=[x0+t,h,z0+t],B=[x1-t,h,z0+t],Cc=[x1-t,h,z1-t],Dd=[x0+t,h,z1-t];
+    b.quad(A,B,Cc,Dd,CL.white,gr);b.quad(dd,c,Cc,Dd,CL.white,[er2,er2,er,er]);b.quad(bb,a,A,B,CL.white,[er2,er2,er,er]);b.quad(a,dd,Dd,A,CL.white,[er2,er2,er,er]);b.quad(c,bb,B,Cc,CL.white,[er2,er2,er,er]);};
+   [[XF,XW],[XO,OW]].forEach(q=>{const x0=q[0]-q[1]/2-.3,x1=q[0]+q[1]/2+.3;bund(x0,x0+.3,EZ0,EZ1,.2,.08);bund(x1-.3,x1,EZ0,EZ1,.2,.08);
+    [EZ0,XZ[3]+XD/2,XZ[2]+XD/2,XZ[1]+XD/2,XZ[0]+XD/2].forEach(z=>bund(x0+.25,x1-.25,z,z+.3,.2,.08));});
+   const bg=new T.Group();bg.name='h2extBund';XG.add(bg);b.mesh(0xffffff,bg).castShadow=false;K.bake(bg);}   /* bake = สีจุดยอดแบบคันนา */
+  const xm=xMat(night),XS=new T.Sphere(new T.Vector3((EX0+EX1)/2,1.5,(EZ0+EZ1)/2),Math.hypot(EX1-EX0,EZ1-EZ0)/2+2.5);XC={};
+  Object.keys(FB.XCROPS).forEach(k=>{const c=FB.XCROPS[k],per=typeof c.lay[0]=='number'?c.lay[0]*c.lay[1]:c.lay.length,n=F.xplots.length*per,geo=(o=>{XGEO[k](o);return o.geo();})(XB()),im=new T.InstancedMesh(geo,xm,n),A=new Float32Array(n*2),at=new T.InstancedBufferAttribute(A,2);
+   at.setUsage(T.DynamicDrawUsage);geo.setAttribute('aS',at);im.count=0;im.boundingSphere=XS.clone();im.castShadow=false;im.receiveShadow=true;im.visible=false;im.name='h2x:'+k;XG.add(im);XC[k]={im,A,at,pl:F.xplots.map(()=>null)};});
+  xBl=P3.blobIM(XG,F.xplots.length*2);for(let i=0;i<F.xplots.length*2;i++)xBl.setMatrixAt(i,Z4);xBl.instanceMatrix.needsUpdate=true;
+  F.xplots.forEach((p,i)=>xApply(i));};
+ const xBlob=(i,L)=>{for(let j=0;j<2;j++){const q=L&&L[j];if(q){xd.position.set(q[0],F.xplots[i].c[1]+.012,q[1]);xd.rotation.set(0,0,0);xd.scale.set(q[2],1,q[2]*.85);xd.updateMatrix();xBl.setMatrixAt(i*2+j,xd.matrix);}else xBl.setMatrixAt(i*2+j,Z4);}xBl.instanceMatrix.needsUpdate=true;};
+ const xPack=V=>{let n=0;V.pl.forEach(L=>{if(!L)return;L.forEach(q=>{V.im.setMatrixAt(n,q[0]);V.A[n*2]=q[1];V.A[n*2+1]=q[2];n++;});});V.im.count=n;V.im.visible=n>0&&XON;V.im.instanceMatrix.needsUpdate=true;V.at.needsUpdate=true;};
+ const xPut=(i,crop,stg)=>{const p=F.xplots[i];Object.keys(XC).forEach(k=>{const V=XC[k];if(k!==crop&&V.pl[i]){V.pl[i]=null;xPack(V);}});const V=XC[crop],c=FB.XCROPS[crop];
+  if(!V||!stg){if(V&&V.pl[i]){V.pl[i]=null;xPack(V);}xBlob(i,null);return;}
+  const r=K.rng(i*31+crop.length*7),pts=[],dry=stg>=4?(c.dry||0):0;
+  if(typeof c.lay[0]=='number'){const nc=c.lay[0],nr=c.lay[1];for(let a=0;a<nr;a++)for(let b=0;b<nc;b++)pts.push([p.x-p.w/2+.2+(b+.5)*(p.w-.4)/nc+(r()-.5)*.08,p.z-p.d/2+.18+(a+.5)*(p.d-.36)/nr+(r()-.5)*.08,r()*6.28,.88+r()*.24]);}
+  else c.lay.forEach(q=>pts.push([p.x+q[0],p.z+q[1],(r()-.5)*.5,.94+r()*.12]));   /* ไม้ยืนต้นหันผลทางกล้อง (+z) */
+  V.pl[i]=pts.map(q=>{xd.position.set(q[0],p.c[1],q[1]);xd.rotation.set(0,q[2],0);xd.scale.setScalar(q[3]);xd.updateMatrix();return [xd.matrix.clone(),stg,dry];});xPack(V);
+  xBlob(i,c.tree?pts.map(q=>[q[0],q[1],c.tree*[.25,.45,1,1][stg-1]]):null);};
+ const xApply=i=>{if(!XC)return;const S=F.state.ext[i]||{lock:true},st0=S.lock||!S.crop?0:Math.max(0,Math.min(4,S.st|0)),k=F.xplots[i].kind;
+  xPut(i,S.lock?null:S.crop,st0);soilX.setColorAt(i,S.lock?SOIL.lock:st0?SOILX[k+'P']:SOILX[k]);soilX.instanceColor.needsUpdate=true;};
+ const navX=()=>{const L=FB.NAVS;for(let i=L.length-1;i>=0;i--)if(FB.NAVX.indexOf(L[i])>=0)L.splice(i,1);if(XON)FB.NAVX.forEach(q=>L.push(q));};
+ F.ext=on=>{on=!!on;if(on===XON)return false;XON=on;if(on&&!XG)xBuild();FB._ext=on;FB.NAVB[2]=on?X0+15.5:X0+8;if(XG)XG.visible=on;if(F._gx)F._gx(on);if(XC)Object.keys(XC).forEach(k=>{XC[k].im.visible=on&&XC[k].im.count>0;});navX();setLocks();rebTools();K.r.shadowMap.needsUpdate=true;return true;};
+ F.extOn=()=>XON;
+ F.extPlot=(id,v)=>{const i=idx(F.xplots,id);if(i<0)return;F.state.ext[i]=Object.assign(F.state.ext[i]||{crop:null,st:0,lock:true},v||{});
+  xApply(i);setLocks();};
+ F.pick=(x,z)=>{for(const p of F.plots)if(Math.abs(x-p.x)<p.w/2+.2&&Math.abs(z-p.z)<p.d/2+.2)return {kind:'rice',id:p.id,i:p.i};for(const p of F.beds)if(Math.abs(x-p.x)<p.w/2+.12&&Math.abs(z-p.z)<p.d/2+.12)return {kind:'veg',id:p.id,i:p.i};
+  if(XON)for(const p of F.xplots)if(Math.abs(x-p.x)<p.w/2+.15&&Math.abs(z-p.z)<p.d/2+.15)return {kind:p.kind,id:p.id,i:p.i%4};return null;};
+ F.ok=(x,z)=>{if(x<-11.5||(x>X0+7.5&&!(XON&&inXR(x,z)))||z<FZ0-5||z>14.5+GZ)return false;if(XON&&F.xplots.some(p=>Math.abs(x-p.x)<p.w/2&&Math.abs(z-p.z)<p.d/2))return false;if(Math.abs(x+3.4)<2.3&&Math.abs(z+2.9)<1.9)return false;if(inR(x,z,X0-IX,X0+IX,ZC-IZ,ZC+IZ)&&!(Math.abs(x-X0)<.25||Math.abs(z-ZC)<.25))return false;
   if(F.beds.some(p=>Math.abs(x-p.x)<p.w/2&&Math.abs(z-p.z)<p.d/2))return false;return Math.hypot(x-WAL[0],z-WAL[1])>WAL[2];};
  /* กล้องเข้าแปลง: จัดให้ "ทั้งแปลง" อยู่ในช่องว่างของจอ B={x0,y0,x1,y1} (px) = ระหว่างขอบล่าง HUD กับขอบบนแผ่น (FARMB.band() วัดจาก DOM จริง) — คำนวณด้วยกล้องจำลอง ไม่แตะกล้องเวที
     F.camFor(id)            แปลง/ช่องวาง: ใช้ FARMB.band() ตอนเรียก (เรียกหลังแผ่นเปิดแล้ว = พอดีช่อง · ก่อนเปิด = ประมาณแผ่นสูง 30% ของจอ)
@@ -349,8 +486,8 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
   const bw=Math.max(40,B.x1-B.x0),bh=Math.max(40,B.y1-B.y0);
   for(let i=0;i<18;i++){let a=pr();const sc=Math.max((a[2]-a[0])/bw,(a[3]-a[1])/bh);D=Math.min(70,Math.max(2.5,D*(1+(sc*1.04-1)*.85)));a=pr();const wpp=2*D*Math.tan(21*Math.PI/180)/K.H;lx+=((a[0]+a[2])/2-(B.x0+B.x1)/2)*wpp;lz+=((a[1]+a[3])/2-(B.y0+B.y1)/2)*wpp/Math.sin(pit);}
   return {pos:[lx+dir.x*D,dir.y*D,lz+dir.z*D],look:[lx,0,lz],fov:42};};
- F.camFor=(id,o)=>{o=o||{};const B=o.band||FB.band(),grp=id=='field'?F.plots:id=='garden'?F.beds:null;if(grp)return fitCam(grp,B,id=='field'?.9:.7,62);
-  const p=F.plots.find(q=>q.id===id)||F.beds.find(q=>q.id===id);if(p)return fitCam([p],B,p.kind=='rice'?.9:.75,p.kind=='rice'?60:56);
+ F.camFor=(id,o)=>{o=o||{};const B=o.band||FB.band(),grp=id=='field'?F.plots:id=='garden'?F.beds:id=='ext'?F.xplots:null;if(grp)return fitCam(grp,B,id=='field'?.9:id=='ext'?2.6:.7,62);
+  const p=F.plots.find(q=>q.id===id)||F.beds.find(q=>q.id===id)||F.xplots.find(q=>q.id===id);if(p)return fitCam([p],B,({rice:.9,veg:.75,field:1.8,orchard:2.8})[p.kind],p.kind=='rice'?60:p.kind=='orchard'?52:56);
   const sl=slotOf(id);if(sl){const far=sl.id=='g2'?8:sl.zone=='w'||sl.zone=='v'?3.6:sl.sz>2?6:4.6;return {pos:[sl.x+1.6,sl.y+far*.5,sl.z+far],look:[sl.x,sl.y+(sl.id=='g2'?1.3:.6),sl.z],fov:42};}return null;};
  /* ---- เอฟเฟกต์ ---- */
  const fxG=new T.Group();fxG.name='h2fxg';s.add(fxG);const FXS={straw:fxSprite(26,{shape:'sliver',mode:'arc',col:0xe8c050,col2:0xc89a34,size:.3,dur:1.6,seed:5}),sheafS:fxSprite(8,{shape:'leaf',mode:'arc',col:0xe9b136,col2:0xd2aa3a,size:.5,dur:1.5,seed:15}),
@@ -436,8 +573,12 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
   for(let i=0;i<260;i++){const x=X0-5.2+rr()*10.4,z=FZ1+.05+rr()*3.6;if(!okg(x,z)||pathD(x,z)<.55)continue;gp.push([x,hf(x,z)-.02,z,(z<FZ1+.5?1.2:.85)+rr()*.5,GC[Math.floor(rr()*9)]]);}
   for(let i=0;i<46;i++){const a=rr()*6.28,d=WAL[2]*(.9+rr()*.25),x=WAL[0]+Math.cos(a)*d,z=WAL[1]+Math.sin(a)*d*.85;gp.push([x,hf(x,z)-.04,z,1.5+rr()*.7,[0x5d8a34,0x6f9436,0x86a83e][i%3]]);}
   F.grass=K.grass2(s,gp,{seed:31});
-  const hg=new T.Group();hg.name='grassHigh';hg.userData.q='high';s.add(hg);const jr=K.rng(8282),g2=[];gp.forEach(q=>{for(let k=0;k<2;k++){const x=q[0]+(jr()-.5)*.6,z=q[2]+(jr()-.5)*.6;if(okg(x,z)&&pathD(x,z)>.9)g2.push([x,q[1],z,q[3]*(.7+jr()*.5),q[4]]);}});K.grass2(hg,g2,{seed:32});
-  const fl=[];for(let i=0;i<gp.length;i+=7)fl.push([gp[i][0]+.1,gp[i][1],gp[i][2]+.07]);K.flowers2(D,fl);}
+  const hg=new T.Group();hg.name='grassHigh';hg.userData.q='high';s.add(hg);const jr=K.rng(8282),g2=[];gp.forEach(q=>{for(let k=0;k<2;k++){const x=q[0]+(jr()-.5)*.6,z=q[2]+(jr()-.5)*.6;if(okg(x,z)&&pathD(x,z)>.9)g2.push([x,q[1],z,q[3]*(.7+jr()*.5),q[4]]);}});const gh=K.grass2(hg,g2,{seed:32});
+  /* B10-3D: หญ้าที่อยู่ในเขตทุ่งขยาย = ซ่อนเฉพาะตอนเปิด (สเกล 0 · จำเมทริกซ์เดิม) → ปิด = หญ้าเดิมครบทุกต้น ไม่เพิ่ม draw */
+  const inX=q=>inR(q[0],q[2],EX0-.2,EX1+.2,EZ0-.2,EZ1+.2),GH=[];
+  F._gx=on=>{if(!GH.length)[F.grass,gh].forEach(im=>{if(!im)return;const m4=new T.Matrix4(),L=[];for(let i=0;i<im.instanceMatrix.count;i++){im.getMatrixAt(i,m4);if(inX([m4.elements[12],0,m4.elements[14]]))L.push([i,m4.clone()]);}GH.push([im,L]);});
+   GH.forEach(q=>{q[1].forEach(e=>q[0].setMatrixAt(e[0],on?Z4:e[1]));q[0].instanceMatrix.needsUpdate=true;});};
+  const fl=[];for(let i=0;i<gp.length;i+=7)if(!inX(gp[i]))fl.push([gp[i][0]+.1,gp[i][1],gp[i][2]+.07]);K.flowers2(D,fl);}
  /* ---- บรรยากาศ: ควันครัว ใบไม้ร่วง ฝุ่นแดด/หิ่งห้อย ดาว ---- */
  K.root=null;const sm=P3.smoke('house_yai',-3.4,-2.9,.25);K.smoke2([[sm.x,sm.y,sm.z,1.2]],{op:night?.2:.36});K.leaves2(night?8:16,[4.3,.15,-1.4],[6.4,5.2,6.4],{seed:5});
  if(night){K.stars(260);K.fireflies(26,[X0,.4,ZC],[9,1.6,11]);K.motes(12,[2.2+GX,.3,8.4+GZ],[6,1.2,5]);K.glow(GR,-3.0,2.9,-1.5,2.4,0xffb460,.5);}
@@ -450,17 +591,26 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  const okA=(x,z)=>F.ok(x,z)&&!EX.some(e=>Math.hypot(x-e[0],z-e[1])<e[2]+.25)&&!inG(x,z,-1.2,5.6,5.6,11.2)&&pathD(x,z)>.75&&!inR(x,z,X0-4.8,X0+4,FZ0-.4,FZ1+.3);
  let cur=null,PKc=null;
  /* เครื่องมือ + ของแต่งบ้าน: กลุ่มแยก รวม draw ใหม่เมื่อเปลี่ยน (เหตุการณ์นาน ๆ ครั้ง) */
- const TOOLS={scare:[['scarecrow',X0,0,ZC,.3,1]],gate:[['bamboo_trough',X0-1.75,0,ZC,0,1]],tak:[['etaen',X0+5.3,0,ZC-2.6,-.5,1]],compost:[['compost_heap',-.3+GX,0,10.1+GZ,0,1]],can2:[['water_can',-.05+GX,0,8.75+GZ,2.2,1]],basket:[['granary_big',X0+4.5,0,FZ0-3.5,-.35,1]]};
+ const TOOLS={scare:[['scarecrow',X0,0,ZC,.3,1]],gate:[['bamboo_trough',X0-1.75,0,ZC,0,1]],tak:[['etaen',X0+5.3,0,ZC-2.6,-.5,1]],compost:[['compost_heap',-.3+GX,0,10.1+GZ,0,1]],can2:[['water_can',-.05+GX,0,8.75+GZ,2.2,1]],basket:[['granary_big',X0+4.5,0,FZ0-3.5,-.35,1]],
+  pole:[['basket_fruit',XO-1.25,0,EZ1+.8,.5,1.2,'prop']],cart:[['oxcart',XF+.6,0,EZ1+1.7,-.35,1]],bucket:[['bucket',XO+1.25,0,EZ1+.75,.8,1.2,'prop']]};   /* B10-3D: [โมเดล,x,y,z,ry,s,ชุด (ไม่ใส่ = farm)] */
+ /* B10-3D ส่วนประกอบโค้ดของเครื่องมือไร่/สวน (รวม draw กับกลุ่มเครื่องมือ) · ไม้สอยพาดหลักง่าม · อ้อย+กระสอบมันบนเกวียน · แคร่ตากยางก้อนถ้วย */
+ const TOOLX={pole:g=>{const x=XO-.3,z=EZ1+.85;for(const dx of[-.85,.85])K.c2(.03,.036,.5,0x8a6a44,CL.bark,x+dx,.25,z,g,5);const pl=K.c2(.022,.028,2.7,0xc8b070,CL.bark,x+.25,.52,z,g,5);pl.rotation.z=Math.PI/2;
+   const bk=K.c2(.1,.06,.16,0xb89a5a,CL.weave,x+1.62,.55,z,g,7);bk.rotation.z=Math.PI/2;},
+  cart:(g,PK)=>{const q=new T.Group();q.position.set(XF+.6,0,EZ1+1.7);q.rotation.y=-.35;g.add(q);for(let i=0;i<6;i++){const m=K.c2(.034,.034,1.5,i%2?0x8a5a46:0x9a6a50,CL.bark,-.2,1.03+Math.floor(i/3)*.065,-.28+(i%3)*.075+Math.floor(i/3)*.04,q,5);m.rotation.z=Math.PI/2;}
+   if(PK&&PK.prop){P3.put(q,PK.prop,'sack',.45,.97,.2,.4,1,{night});P3.put(q,PK.prop,'sack',.55,.97,-.2,1.7,.95,{night});}},
+  bucket:g=>{const x=XO+1.25,z=EZ1+.75;K.b2(.62,.05,.26,0x9a7a50,CL.plankH,x+.6,.2,z+.05,g);for(const dx of[-.24,.24])K.b2(.05,.18,.22,0x8a6a44,CL.plankH,x+.6+dx,.09,z+.05,g);
+   for(let i=0;i<3;i++)K.c2(.075,.065,.06,0xf0ece0,CL.white,x+.42+i*.18,.255,z+.05,g,7);}};
  let toolG=null,decoG=null,ghostG=null,lockIM=null;
  /* ป้ายล็อก: ปลดล็อก = กุญแจ/ป้ายเด้งขึ้น (ย่อ-ยืด) แล้วล้มหงายหายไป + ประกาย + ฝุ่น */
  const lPrev={},lAn={},lT=new T.Matrix4(),lR=new T.Matrix4(),lV=new T.Vector3();
- const setLocks=()=>{woodLocks();for(let i=0;i<10;i++){const S=i<4?F.state.rice[i]:F.state.veg[i-4],lk=!!(S&&S.lock);if(lPrev[i]===true&&!lk&&F._live&&lockIM){lAn[i]=K.U.uTime.value;const e=lockIM[0].userData.m0[i].elements;F.fx._unlock(e[12],e[13]+1.0,e[14]);}lPrev[i]=lk;}
-  if(!lockIM)return;lockIM.forEach(im=>{for(let i=0;i<10;i++){if(lAn[i]!=null)continue;im.setMatrixAt(i,lPrev[i]?im.userData.m0[i]:Z4);}im.instanceMatrix.needsUpdate=true;});};
+ const NL=10+F.xplots.length;   /* B10-3D: ป้ายล็อก 0–3 นา · 4–9 ผัก · 10–17 ไร่/สวน (แสดงเฉพาะเมื่อทุ่งขยายเปิด · ปิด = หายเงียบ ไม่เล่นท่าปลด) */
+ const setLocks=()=>{woodLocks();for(let i=0;i<NL;i++){const S=i<4?F.state.rice[i]:i<10?F.state.veg[i-4]:F.state.ext[i-10],lk=!!(S&&S.lock)&&(i<10||XON);if(lPrev[i]===true&&!lk&&F._live&&lockIM&&(i<10||XON)){lAn[i]=K.U.uTime.value;const e=lockIM[0].userData.m0[i].elements;F.fx._unlock(e[12],e[13]+1.0,e[14]);}lPrev[i]=lk;}
+  if(!lockIM)return;lockIM.forEach(im=>{im.count=XON?NL:10;for(let i=0;i<NL;i++){if(lAn[i]!=null)continue;im.setMatrixAt(i,lPrev[i]?im.userData.m0[i]:Z4);}im.instanceMatrix.needsUpdate=true;});};
  st.ticks.push(t=>{let any=false;for(const k in lAn){any=true;const i=+k,u=Math.min(1,(t-lAn[k])/1.0);let hop=0,sy=1,sx=1,ang=0,sc=1;
    if(u<.12){sy=1-.3*(u/.12);sx=1+.18*(u/.12);}else if(u<.42){const v=(u-.12)/.3;hop=.42*Math.sin(v*3.14159);sy=1+.25*Math.sin(v*3.14159);sx=1-.1*Math.sin(v*3.14159);}else{const v=(u-.42)/.58;ang=-1.5*v*v;sc=1-smoothstep01((v-.75)/.25);}
    if(lockIM)lockIM.forEach(im=>{lT.copy(im.userData.m0[i]);lT.multiply(lR.makeTranslation(0,hop,0)).multiply(lR.makeRotationX(ang)).scale(lV.set(sx*sc,sy*sc,sx*sc));im.setMatrixAt(i,u>=1?Z4:lT);im.instanceMatrix.needsUpdate=true;});if(u>=1)delete lAn[k];}});
  const smoothstep01=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
- const rebTools=()=>{dropAll(toolG);toolG=null;const pk=PKc&&PKc[S_FARM];if(!pk||!st.scene)return;toolG=new T.Group();toolG.name='h2tools';s.add(toolG);const WG={};Object.keys(TOOLS).forEach(k=>{if(F.state.tools[k])TOOLS[k].forEach(q=>P3.put(wGrp(WG,toolG,q[0])||toolG,pk,q[0],q[1],q[2],q[3],q[4],q[5],{night}));});if(!F.state.tools.basket)P3.put(wGrp(WG,toolG,'granary')||toolG,pk,'granary',X0+4.5,0,FZ0-3.5,-.35,1,{night});K.bake(toolG);wBake(WG);woodTools();K.r.shadowMap.needsUpdate=true;};
+ const rebTools=()=>{dropAll(toolG);toolG=null;const pk=PKc&&PKc[S_FARM];if(!pk||!st.scene)return;toolG=new T.Group();toolG.name='h2tools';s.add(toolG);const WG={};Object.keys(TOOLS).forEach(k=>{if(F.state.tools[k]&&(!FB.XTOOLS[k]||XON))TOOLS[k].forEach(q=>{const P=q[6]?PKc[q[6]]:pk;if(P)P3.put(wGrp(WG,toolG,q[0])||toolG,P,q[0],q[1],q[2],q[3],q[4],q[5],{night});});if(TOOLX[k]&&F.state.tools[k]&&XON)TOOLX[k](toolG,PKc);});if(!F.state.tools.basket)P3.put(wGrp(WG,toolG,'granary')||toolG,pk,'granary',X0+4.5,0,FZ0-3.5,-.35,1,{night});K.bake(toolG);wBake(WG);woodTools();K.r.shadowMap.needsUpdate=true;};
  const rebDeco=()=>{dropAll(decoG);decoG=null;dropAll(ghostG);ghostG=null;if(F._lampL){F._lampL.forEach(l=>s.remove(l));F._lampL=null;}const pk=PKc&&PKc[S_DECO];if(!pk||!st.scene)return;decoG=new T.Group();decoG.name='h2deco';s.add(decoG);const lamps=[];
   /* ของใต้ถุน: วัสดุเรืองอ่อน (เหมือนแสงสะท้อนจากลานที่ bake ไว้) ให้อ่านรูปทรงออกในเงาเรือน */
   if(!F._uMat||F._uMat.map!==pk.map){F._uMat=P3.mat(pk,false,night).clone();F._uMat.emissive=new T.Color(1,.93,.8);F._uMat.emissiveMap=pk.map;F._uMat.emissiveIntensity=night?.2:.42;}
@@ -481,7 +631,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
   if(PK[S_FARM]){Object.keys(HI).forEach(n=>{const k=FB.WOOD_PI[n];if(!k){P3.inst(g,PK[S_FARM],n,HI[n],{night});return;}const R=WPI[k]||(WPI[k]={old:HI[n].map(()=>true),tr:[],m0:[],ims:null}),A=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[],B=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[],C=P3.inst(g,PK[S_FARM],n,HI[n],{night})||[];wInst(A,'old1');wInst(B,'new0');wInst(C,k+'T');R.m0=[];if(A[0])for(let i=0;i<HI[n].length;i++){const m4=new T.Matrix4();A[0].getMatrixAt(i,m4);R.m0.push(m4);}R.ims=[A,B,C];wpiSet(k);});Object.keys(HID).forEach(n=>P3.inst(dg,PK[S_FARM],n,HID[n],{night}));}
   const bl=P3.blobIM(g,ANI.length),bd=P3.blobIM(dg,ANI.length),AL=ANI.map((q,i)=>{const big=q.n=='buffalo',A=P3.animal(q.det?dg:g,PK.anim,q.n,{st,x:q.x,y:hf(q.x,q.z)+(q.y||0),z:q.z,ry:q.ry,s:q.s||1,clip:q.clip,t:i*.9});
     if(!A||!q.r)return A;return P3.roam(A,{home:[q.x,q.z],r:q.r,speed:big?.42:.5,walkScale:big?.55:.8,hf,ok:okA,graze:big?.75:.6,seed:51+i*7,blob:{im:q.det?bd:bl,i,s:big?2.1*(q.s||1):.5}});});
-  lockIM=PK[S_FARM]?P3.inst(g,PK[S_FARM],'lock_sign',F.plots.map(p=>[p.x,p.c[1],p.z+p.d/2-.9,.2,1.25]).concat(F.beds.map(p=>[p.x,p.c[1],p.z+.1,-.15,.9])),{night,noShadow:true}):null;if(lockIM){wInst(lockIM,'lock');}if(lockIM)lockIM.forEach(im=>{im.frustumCulled=false;im.userData.m0=[];for(let i=0;i<10;i++){const m4=new T.Matrix4();im.getMatrixAt(i,m4);im.userData.m0.push(m4);}});
+  lockIM=PK[S_FARM]?P3.inst(g,PK[S_FARM],'lock_sign',F.plots.map(p=>[p.x,p.c[1],p.z+p.d/2-.9,.2,1.25]).concat(F.beds.map(p=>[p.x,p.c[1],p.z+.1,-.15,.9]),F.xplots.map(p=>[p.x,p.c[1],p.z+p.d/2-.5,.15,1.05])),{night,noShadow:true}):null;if(lockIM){wInst(lockIM,'lock');}if(lockIM)lockIM.forEach(im=>{im.frustumCulled=false;im.userData.m0=[];for(let i=0;i<NL;i++){const m4=new T.Matrix4();im.getMatrixAt(i,m4);im.userData.m0.push(m4);}});
   if(PK[S_FARM]&&PK[S_FARM].models.sheaf){const q=PK[S_FARM].models.sheaf[0],sg2=q.geo.clone(),n=7,R=new Float32Array(n*3),rr=K.rng(41);for(let i=0;i<n*3;i++)R[i]=rr();sg2.setAttribute('aR',new T.InstancedBufferAttribute(R,3));
    sheafIM=new T.InstancedMesh(sg2,sheafMat(P3.mat(PK[S_FARM],false,night)),n);sheafIM.frustumCulled=false;sheafIM.castShadow=false;sheafIM.visible=false;sheafIM.name='h2fx:sheaf';sheafIM.userData.tEnd=-1;g.add(sheafIM);}else sheafIM=null;
   /* ระดับต่ำ (เงา Basic แข็ง/ของเล็กไม่มีเงานุ่ม): เงาวงกลมนุ่มใต้ของหลัก 1 draw */
@@ -496,7 +646,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  /* เชือกกระป๋องสั่น (ไล่นก): โยกกลุ่มเครื่องมือเล็กน้อย 1.2 วิ — CPU เฉพาะช่วงสั่น */
  st.ticks.push(t=>{if(F._cansT==null)return;const u=(t-F._cansT)/1.2;if(u>1){F._cansT=null;if(toolG)toolG.rotation.z=0;return;}if(toolG)toolG.rotation.z=Math.sin(u*40)*.012*(1-u);});
  /* สถานะเริ่ม: แปลงว่างทั้งหมด (H2-C ตั้งจริงจากเซิร์ฟเวอร์) */
- F.plots.forEach((p,i)=>F.rice(i,{}));F.beds.forEach((p,i)=>F.veg(i,{}));F._live=true;
+ F.plots.forEach((p,i)=>F.rice(i,{}));F.beds.forEach((p,i)=>F.veg(i,{}));F.xplots.forEach((p,i)=>F.extPlot(i,{}));F._live=true;
  K.r.shadowMap.needsUpdate=true;return st;};
 /* ตัวอย่างสถานะสำหรับภาพตรวจ/ทดสอบ (ไม่ใช้ในเกมจริง): FARMB.demo(F,ชุด) */
 FB.demo=(F,n)=>{const ks=Object.keys(FB.CROPS);n=n||0;

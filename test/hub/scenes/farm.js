@@ -30,9 +30,9 @@ const MEM={};
 const h2v=()=>{if(G.S&&G.S.KEYS&&G.S.KEYS['h2.v1']){const v=G.S.json('h2.v1');return v&&typeof v=='object'?v:{};}return MEM.v||{};};
 const h2save=fn=>{const v=h2v();v.mgSeen=v.mgSeen||{};fn(v);if(G.S&&G.S.KEYS&&G.S.KEYS['h2.v1'])G.S.json('h2.v1',v);else MEM.v=v;return v;};
 /* ---------- ผัง ---------- */
-const slotOf=id=>({kind:id&&id[0]=='p'?'rice':'veg',i:+String(id).slice(1)});
-const sid=(kind,i)=>(kind=='rice'?'p':'b')+i;
-const defOf=id=>{const B=window.FARMB;if(!B)return null;const s=slotOf(id);return (s.kind=='rice'?B.PLOTS:B.BEDS)[s.i]||null;};
+const slotOf=id=>({kind:id&&id[0]=='p'?'rice':id&&id[0]=='f'?'field':id&&id[0]=='o'?'orchard':'veg',i:+String(id).slice(1)});   /* B10-3D: f = ไร่ · o = สวน */
+const sid=(kind,i)=>(kind=='rice'?'p':kind=='field'?'f':kind=='orchard'?'o':'b')+i;
+const defOf=id=>{const B=window.FARMB;if(!B)return null;const s=slotOf(id);if(s.kind=='field'||s.kind=='orchard')return (B.XPLOTS||[]).find(p=>p.id===id)||null;return (s.kind=='rice'?B.PLOTS:B.BEDS)[s.i]||null;};
 const fid=id=>{const d=defOf(id);return d?d.id:null;};                     /* r1..r4 / v1..v6 ของ FARMB */
 const crops=()=>(FS().farm&&FS().farm.crops)||{};
 const hasTool=k=>{const t=FS().farm&&FS().farm.tools;return !!(t&&t.find(x=>x.id==k&&x.has));};
@@ -154,7 +154,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   const st=await FARMB.build(p.t?{t:p.t}:undefined);FC.st=st;FC.F=st.farm;if(G.deco)G.deco.attach(()=>FC.F);await ready;if(G.deco)G.deco.sync();
   const sp=spw(FC.vw),prev=K.st;K.st=st;
   const ps=[K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85,wear:1}).then(c=>{FC.A.player=c;}),K.char('fit1_yai',{x:g3([.05,0,8.45])[0],z:g3([.05,0,8.45])[2],ry:Math.PI*.5,anim:'Idle',h:2.2}).then(c=>{FC.A.yai=c;})];
-  K.st=prev;await Promise.all(ps);K.use(st);FC.navInit();
+  K.st=prev;await Promise.all(ps);K.use(st);FC.extVis(true);FC.navInit();   /* B10-3D: ตั้งทุ่งขยายก่อนสร้างตารางเดิน (ไม่สร้างซ้ำตอนเข้าฉาก) */
   FC.camSnap(FC.vw);FC.refreshVis(true);if(G.deco)G.deco.sync();else if(FS().home)FC.F.deco.set(home3d(FS().home));
   G.HUD.show('farm');FC.hud();FC.pins();
   h2save(v=>{v.lastVisit=now();});
@@ -199,8 +199,19 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
    else if(!p.c)v={lock:false,crop:null,st:0,wet:false,weeds:false,birds:0,wilt:0};
    else{const stg=FA().stage(p,t),age=t!=null&&p.r?(t-p.r)/3600e3:0;v={lock:false,crop:p.c,st:stg>=5?3:stg>=3?2:1,wet:evDone(p,'water'),weeds:evOpen(p,'weed',t),birds:evOpen(p,'bird',t)?1:0,wilt:stg>=5&&age>24?+Math.min(.8,(age-24)/48*.8).toFixed(2):0};}
    const k=JSON.stringify(v);if(force||FC.vis['b'+i]!==k){const was=FC.vis['b'+i];FC.vis['b'+i]=k;if(was&&JSON.parse(was).birds==1&&!v.birds)v.birds=2;F.veg(i,v);}}
-  const tl=(S.farm&&S.farm.tools)||[],tk=['compost','basket','can2','scare','gate','tak'].map(k=>k+(tl.find(x=>x.id==k&&x.has)?1:0)).join(',');
+  FC.extVis(force);   /* B10-3D ทุ่งขยาย (ไร่/สวน) */
+  const tl=(S.farm&&S.farm.tools)||[],tk=['compost','basket','can2','scare','gate','tak','pole','cart','bucket'].map(k=>k+(tl.find(x=>x.id==k&&x.has)?1:0)).join(',');
   if(FC.vis.tools!==tk){FC.vis.tools=tk;let last=null;tk.split(',').forEach(q=>{const k=q.slice(0,-1),on=q.slice(-1)=='1';F.state.tools[k]=on;last=[k,on];});if(last)F.tool(last[0],last[1]);}FC.woodVis(S);FC.vis.woodOk=!!(S.farm&&S.me);if(wq)F.woodQuiet(0);},   /* ผลตรวจ H1/M1: จนกว่าข้อมูลจริงชุดแรกมาถึง อายุไม้ตั้งทันที (ไม่เฟด/ไม่ประกาย) */
+ /* B10-3D ทุ่งขยาย: แสดงเมื่อเซิร์ฟเวอร์ส่ง farm.f2 = 1 (h2/on ∧ regions/isan/on ∧ jobs/farm/on) · ปิด = ซ่อนทั้งแถว (แปลง/ต้นที่ค้างในกระเป๋าไม่แสดง) · สลับ = ตารางเดินใหม่
+    ตั้งสถานะแปลงก่อนเปิดแถว (ข้อมูลชุดแรก = ไม่เล่นท่าปลดป้ายล็อก) · ระดับภาพ: 1 เมล็ด (0–20%) · 2 ต้นอ่อน (20–50) · 3 โต (50–100 · ไม้ยืนต้นที่เก็บแล้ว p.h>0 ค้างที่ 3 จนสุกรอบใหม่) · 4 พร้อมเก็บ */
+ extVis(force){const F=FC.F;if(!F||!F.ext)return;const S=FS(),t=now(),on2=!!(S.farm&&S.farm.f2===1&&FA().on());
+  if(on2)(window.FARMB.XPLOTS||[]).forEach(d=>{const p=S.plots[d.id];let v;
+   if(!p)v={lock:true,crop:null,st:0};else if(!p.c)v={lock:false,crop:null,st:0};
+   else{const stg=FA().stage(p,t);v={lock:false,crop:p.c,st:stg>=5?4:p.tree&&p.h>0?3:stg>=3?3:stg};}
+   const k=JSON.stringify(v);if(force||FC.vis[d.id]!==k){FC.vis[d.id]=k;F.extPlot(d.id,v);}});
+  if(F.ext(on2)&&FC.nav&&FC.nav.rebuild){const N=FC.nav,pl=FC.A.player;N.terrain();N.rebuild(null,true);   /* สวิตช์เปลี่ยนกลางฉาก (นาน ๆ ครั้ง): เขตเดินใหม่ทันที (ตารางเดิม · เปิดกลางฉากที่เข้ามาตอนปิด = เดินเข้าแถวใหม่ได้หลังเข้าฉากรอบหน้า) */
+   if(pl&&!N.free(pl.position.x,pl.position.z,.2)){const k=N.nearest(pl.position.x,pl.position.z,.23,-1,9,true);FC.walk=null;N.stop(N.bind('player',pl));K.play(pl,'Idle');   /* ปิดขณะยืนในแถวใหม่ → วางที่จุดเดินได้ใกล้สุด */
+    if(k>=0){pl.position.x=N.cx(k);pl.position.z=N.cz(k);if(pl.userData.blob!=null)K.setBlob(pl.userData.blob,pl.position.x,0,pl.position.z,pl.userData.h*.55,FC.st);}}}},
  /* FARM35 ไม้เก่า/ใหม่ (BOARD 3.5): ของที่ซ่อม/อัปเกรดด้วยเครื่องมือ/ปลดล็อกแปลง ตั้งเองใน farm_build (F.wood) · เล้า/แคร่/เกวียน ไม่มีของซื้อผูก → ซ่อมตามเลเวลอาชีพ (ภาพเท่านั้น ไม่แตะเซิร์ฟเวอร์)
     WOODLV[คีย์] = [เลเวลที่เริ่มซ่อม (เก่า → ตามต้นฉบับ), เลเวลที่ใหม่เอี่ยม] */
  WOODLV:{coop:[4,8],krae:[6,12],cart:[9,16]},
@@ -219,6 +230,8 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
    if(stg>=5){ripe++;L.push({id,xyz,icon:kind=='rice'?'sickle':'basket',text:T(kind=='rice'?'h2c.pin.harvest':'h2c.pin.pick'),sub:cname(p.c),cls:'sel',act:'fplot:'+id});continue;}
    L.push({id,xyz,icon:'sand',text:cname(p.c),sub:T('h2c.pin.left',{t:fmtH(Math.max(0,(p.r-t)/1000))}),act:'fplot:'+id,_t:id});}
   if(kind=='rice'){const g=S.farm&&S.farm.grain;L.push({id:'barn',xyz:F.pins.granary,icon:'barn',text:T('h2c.pin.barn'),sub:g?N(g.n)+'/'+N(g.cap):'',act:'fbarn'});}
+  if(kind=='rice'&&F.extOn&&F.extOn()&&own&&nx)['field','orchard'].forEach(nk=>{const i=own[nk]||0,d=i<4?F.xplots[(nk=='orchard'?4:0)+i]:null;if(!d||!nx[nk]||S.plots[d.id])return;   /* B10-3D: หมุดปลดแปลงไร่/สวนถัดไป (เลเวล/ราคาจากเซิร์ฟเวอร์) */
+   L.push({id:d.id,xyz:d.pin,icon:'lock',text:T('h2c.pin.unlock'),sub:T('h2c.pin.unlockSub',{n:nx[nk].lv,c:N(nx[nk].cost)}),cls:nx[nk].lv<=sk()?'':'lock',act:'funlock:'+nk});});
   else{if(ripe>=2)L.push({id:'all',xyz:g3([2.75,1.75,8.4]),icon:'basket',text:T('h2c.pin.pickAll'),cls:'sel',act:'fpick:all'});
    L.push({id:'stall',xyz:F.pins.stallBuy,icon:'stall',text:T('h2c.pin.stall'),act:'fstall'},{id:'deco',xyz:F.pins.stallDeco,icon:'basket',text:T('h2c.pin.deco'),act:'fdeco'});
    L.push({id:'say',xyz:g3([.05,2.45,8.45]),say:1,who:T('h2c.yai'),text:FC.yaiLine(),cls:'tap',act:'fyai'});}
@@ -227,7 +240,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   return T(ev?'h2c.say.ev':ripe?(FC.vw=='garden'?'h2c.say.pick':'h2c.say.ripe'):S.yai?'h2c.say.done':'h2c.say.0');},
  pins(){if(!FC.st)return;if(FC.mgP||(G.FMG&&G.FMG.active())||(FC.focusId&&FC.sheetOpen())){G.P.clear();FC.sig=FC.sigOf();return;}   /* แผ่นแปลงเปิด = ซ่อนหมุดในฉาก ไม่ให้บังแปลงที่เลือก */
  const L=FC.pinList();FC.sig=FC.sigOf();G.P.set(L,{range:[110,150]});},
- sigOf(){const S=FS(),t=now();return FC.vw+'|'+Object.keys(S.plots).sort().map(id=>{const p=S.plots[id];if(!p||!p.c)return id+':e';return id+':'+FA().stage(p,t)+':'+['bird','weed','water'].filter(k=>evOpen(p,k,t)).join(',');}).join(';')+'|'+(S.farm?S.farm.own.bed+','+S.farm.own.paddy:'')+'|'+(S.farm&&S.farm.grain?S.farm.grain.n:'')+'|'+sk();},
+ sigOf(){const S=FS(),t=now();return FC.vw+'|'+Object.keys(S.plots).sort().map(id=>{const p=S.plots[id];if(!p||!p.c)return id+':e';return id+':'+FA().stage(p,t)+':'+['bird','weed','water'].filter(k=>evOpen(p,k,t)).join(',');}).join(';')+'|'+(S.farm?S.farm.own.bed+','+S.farm.own.paddy+','+(S.farm.own.field||0)+','+(S.farm.own.orchard||0)+','+(S.farm.f2||0):'')+'|'+(S.farm&&S.farm.grain?S.farm.grain.n:'')+'|'+sk();},
  tick(){FC.refreshVis();if(FC.sigOf()!==FC.sig)FC.pins();else{const t=now();G.P.items.forEach(it=>{if(!it._t)return;const p=FA().plot(it._t);if(!p)return;const s=T('h2c.pin.left',{t:fmtH(Math.max(0,(p.r-t)/1000))});if(s!==it.sub){it.sub=s;G.P.fill(it.e,it);}});}},
  /* ---------- ผู้เล่นเดิน (ตกแต่ง — ไม่บล็อกการกระทำ) ---------- */
  /* COLL: K.NAV เดินอ้อมของ/แปลง · ปลายทางในแปลง/สิ่งกีดขวาง = จุดใกล้สุดที่ไปถึงได้ (คันนา/ขอบแปลง) · นอกขอบโลก = ไม่เดิน */
@@ -349,7 +362,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
    await FA().state().catch(()=>null);}
   catch(e){errToast(e);await FA().state().catch(()=>null);}finally{busy=false;FC.refreshVis(true);FC.pins();rerender();FC.chips();}},
  async unlockFlow(what){const S=FS(),nx=S.farm&&S.farm.next&&S.farm.next[what];if(!nx||!U())return;if(nx.lv>sk()){G.toast(T('h2.skillShort',{n:nx.lv}),2200,'lock');return;}
-  U().confirm({title:T('h2c.cfUnlock'),icon:what=='paddy'?'rice':'sprout',rows:[[T('h2c.cfWhat'),T(what=='paddy'?'h2c.job.paddy':'h2c.job.bed')],[T('h2c.cfPrice'),U().coin(nx.cost)]],note:T('h2c.cfNote'),
+  U().confirm({title:T('h2c.cfUnlock'),icon:what=='paddy'?'rice':'sprout',rows:[[T('h2c.cfWhat'),T('h2c.job.'+(what=='paddy'||what=='field'||what=='orchard'?what:'bed'))],[T('h2c.cfPrice'),U().coin(nx.cost)]],note:T('h2c.cfNote'),
    onOk:async ctrl=>{try{await FA().unlock(what);ctrl.close();toast('h2c.unlocked',null,2000,'check');await FA().state();}catch(e){ctrl.close();errToast(e);}FC.refreshVis(true);FC.pins();}});},
  afterXp(r){const x=r&&r.xp;if(x&&x.skn)toast('h2c.lv',{n:FS().me&&FS().me.sk?FS().me.sk.lv:''},2600,'rice');FC.chips();},
  tryDeco(id){const F=FC.F;if(!F||!F.deco)return;const sl=slotFor(id);if(!sl)return;closeAll();F.deco.ghost(id,sl);FC._gh=1;FC.camTo(F.camFor(sl)||F.cams.home);clearTimeout(FC._gt);FC._gt=setTimeout(()=>{FC._gh=0;if(FC.F){FC.F.deco.ghost(null);FC.camTo(FC.base());}},4500);},
@@ -374,7 +387,10 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
  drag(dx,dy,ph,e){if(G.FMG&&G.FMG.active())return;if(K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
   if(ph=='move'){FC.pan=Math.max(-3.2,Math.min(3.2,FC.pan-dx*.012));}},
  tap(x,y){if(!FC.st||(G.FMG&&G.FMG.active()))return;const TT=THREE,ray=new TT.Raycaster();ray.setFromCamera(new TT.Vector2(x/K.W*2-1,-(y/K.H)*2+1),FC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
-  for(const yy of [.12,0]){const pt=o.clone().addScaledVector(dir,(yy-o.y)/dir.y),hit=FC.F.pick(pt.x,pt.z);if(hit){const id=sid(hit.kind,hit.i);const p=FA().plot(id);
+  for(const yy of [.12,0]){const pt=o.clone().addScaledVector(dir,(yy-o.y)/dir.y),hit=FC.F.pick(pt.x,pt.z);
+   if(hit&&(hit.kind=='field'||hit.kind=='orchard')){const S=FS(),nk=hit.kind;if(!FA().plot(hit.id)){if(S.farm&&(S.farm.own[nk]||0)===hit.i&&S.farm.next&&S.farm.next[nk])FC.unlockFlow(nk);else if(S.farm&&S.farm.next&&S.farm.next[nk])G.toast(T('h2c.pin.lock',{n:S.farm.next[nk].lv}),1600,'lock');return;}
+    FC.toPlot(hit.id);return;}   /* B10-3D: แผ่นปลูก/เก็บ + มินิเกม pick/cane/latex ของไร่/สวน ยังไม่อยู่ในชุดนี้ → เดินไปที่แปลง */
+   if(hit){const id=sid(hit.kind,hit.i);const p=FA().plot(id);
     if(!p){const S=FS(),nk=hit.kind=='rice'?'paddy':'bed';if(S.farm&&S.farm.own[nk]===hit.i)FC.unlockFlow(nk);else if(S.farm&&S.farm.next&&S.farm.next[nk])G.toast(T('h2c.pin.lock',{n:S.farm.next[nk].lv}),1600,'lock');return;}
     FC.act('fplot',id);return;}}
   const pt=o.clone().addScaledVector(dir,-o.y/dir.y);if(FC.nav||FC.F.ok(pt.x,pt.z))FC.walkTo(pt.x,pt.z);},
