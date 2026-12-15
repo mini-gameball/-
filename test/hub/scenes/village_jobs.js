@@ -13,7 +13,8 @@
    ถึงจุด (เปิดอยู่): IS.arrive(k) → document 'job-spot' {r,k,a} + G.job.spot(k,a,'isan') ถ้ามี (ไม่มี = toast สั้น "เร็วๆ นี้") · สวิตช์เปลี่ยนทีหลัง → document 'job-avail' (หรือ 'h2-avail') = หมุดหมู่บ้านวาดใหม่
    ใช้ (village_build.js): JB.build({G,D,ins,ins2,put2,gy}) หลัง VMK.build ก่อน K.bake · JB.ground/pk (สีพื้น) · JB.clear (กันหญ้า/หิน/พุ่มสุ่มทับจุด) · JB.pier (พื้นท่าน้ำเดินได้)
    จุดยึด: JB.A = {fish:{pier,stand,cast,yo,lines[6],boat,trap,creel}, weave:{loom[2],dye,hong,shed,tailor}, cook:{stall,vendor,stand,counter,mortar,queue[4]}, tailor:{…}, toss:{yard,line,throw,kids[2],stand}}
-   ry = ทิศที่หันแบบ rotation.y ของตัวละคร (หันไป (sin ry, cos ry)) */
+   ry = ทิศที่หันแบบ rotation.y ของตัวละคร (หันไป (sin ry, cos ry))
+   V3D (16 ธ.ค.): IS.rig = {yo:{L,N,pv,tip,butt,ax,u}, loom:[{beater,shuttle,bz,bp,hw,s0}]} ชิ้นที่มินิเกมในฉาก (scenes/village_jmg3.js) ขยับ — ภาพนิ่งเหมือนเดิม ยกเว้นกี่ (ฟืมย้ายมาใกล้ม้านั่ง = กี่กระตุก) */
 (function(){
 'use strict';
 if(!window.K||!window.THREE)return;
@@ -66,33 +67,42 @@ const rod=(p,a,b,r,hex,cell,seg,o)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2
 const grp=(p,x,y,z,ry)=>{const g=new T.Group();g.position.set(x,y||0,z);g.rotation.y=ry||0;p.add(g);return g;};
 const bez=(a,c,b,t)=>[0,1,2].map(i=>(1-t)*(1-t)*a[i]+2*t*(1-t)*c[i]+t*t*b[i]);
 const curve=(p,a,c,b,n,r,hex,cell)=>{let q=a;for(let i=1;i<=n;i++){const w=bez(a,c,b,i/n);rod(p,q,w,r,hex,cell,4,{ns:1});q=w;}};
+/* V3D: กลุ่มชิ้นที่มินิเกมขยับ (ไม่รวมกับก้อนใหญ่ของฉาก · K.bake ของมันเอง = 1 draw/ก้อน · ไม่ทอดเงาเพราะแผนที่เงาไม่อัปเดตทุกเฟรม) */
+const rel=(a,o)=>[a[0]-o[0],a[1]-o[1],a[2]-o[2]];
+const kg=(p,name,o)=>{const g=grp(p,o[0],o[1],o[2],0);g.name=name;g.userData.keep=true;return g;};
+const bk=g=>{K.bake(g).forEach(m=>{m.castShadow=false;});g.traverse(m=>{if(m.isMesh)m.castShadow=false;});return g;};
 const torus=(p,R,r,hex,x,y,z,sx,sy,sz,ry)=>{const g=K.vgrad2(K.setCell2(new T.TorusGeometry(R,r,5,12),CL().weave,.1,.5,.1,.5),.7,1.06),m=K.m(g,K.A2(hex),x,y,z,p);m.scale.set(sx,sy,sz);m.rotation.y=ry||0;m.castShadow=false;return m;};
 /* ผืนลายเรขาคณิต (ข้าวหลามตัดมัดหมี่) จากสีจุดยอด: ระนาบ u (ซ้าย-ขวา) × v (ตามยาว) · P(u,v) → [x,y,z] */
 const weaveCloth=(b,P,nu,nv,C,o)=>{o=o||{};const L=C.map(lin),cell=9,uv=[.5,.5];for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const u0=i/nu,u1=(i+1)/nu,v0=j/nv,v1=(j+1)/nv,cu=(i+.5)/nu,cv=(j+.5)/nv;
   let k=0;if(o.kind=='stripe')k=j%4==0?1:j%4==2?2:0;else{const du=Math.abs(((cu*o.rep)%1)-.5),dv=Math.abs(((cv*o.rep*(o.asp||1))%1)-.5),d=du+dv;k=d<.1?2:d<.21?1:d>.43?3:0;}
   const col=L[Math.min(k,L.length-1)],A=P(u0,v0),B=P(u1,v0),Cc=P(u1,v1),Dd=P(u0,v1);b.tri(A,B,Cc,cell,uv,uv,uv,[col,col,col]);b.tri(A,Cc,Dd,cell,uv,uv,uv,[col,col,col]);}};
 /* ---------- กี่ทอผ้า (พิกัดท้องถิ่น: หน้า/คนทอ = +z · กว้าง x 1.15 · ยาว z 1.9 · สูง 1.65) — IS.mk.loom ให้ B5 สร้างกี่ตัวที่สองที่จุดยึดเดียวกันได้ ---------- */
-const loom=(p,d,x,z,ry,o)=>{o=o||{};const g=grp(p,x,0,z,ry),gd=d===p?g:grp(d,x,0,z,ry),hw=.55,hz=.92,H=1.65,wd=WD;
+/* V3D (16 ธ.ค. · มินิเกมทอผ้า W2): กี่กระตุกพื้นบ้าน — ฟืมแขวนที่ z=BZ ใกล้คนทอ (เดิม -.06 ไกลเกินแขนเด็ก) แกว่งเข้าหาตัวตอนกระทบ · กระสวยวิ่งบนรางล่างของฟืมระหว่างกล่องสองข้าง
+   ฟืม (+กล่องกระสวย) และกระสวย = กลุ่มเก็บแยก (keep · 1 draw ต่อก้อน · ไม่ทอดเงา) → g.userData.rig = {beater, shuttle, bz, bp} ให้ scenes/village_jmg3.js ขยับ · ตะกอย้ายตามไปหลังฟืม · ผืนที่ทอแล้ว = BZ → ไม้รับหน้าผ้า */
+const loom=(p,d,x,z,ry,o)=>{o=o||{};const g=grp(p,x,0,z,ry),gd=d===p?g:grp(d,x,0,z,ry),hw=.55,hz=.92,H=1.65,wd=WD,BZ=.52,BP=H-.06;
  [[-hw,-hz],[hw,-hz],[-hw,hz],[hw,hz]].forEach(q=>K.b2(.075,H,.075,wd,CL().plankV,q[0],H/2,q[1],g,{lo:.6,hi:1}));
  for(const sx of[-hw,hw])K.b2(.07,.07,2*hz+.1,wd,CL().plankH,sx,H-.03,0,g,{lo:.8,hi:1});
- for(const zz of[-hz,-.12,hz])K.b2(2*hw+.1,.07,.07,wd,CL().plankH,0,H-.03,zz,g,{lo:.8,hi:1});
+ for(const zz of[-hz,.19,BZ,hz])K.b2(2*hw+.1,.07,.07,wd,CL().plankH,0,H-.03,zz,g,{lo:.8,hi:1});
  for(const sx of[-hw,hw])K.b2(.06,.06,2*hz,0x5a3e28,CL().plankH,sx,.32,0,g,{lo:.7,hi:.9});   /* คานล่าง */
  K.b2(2*hw+.06,.08,.09,WDL,CL().plankH,0,.72,.8,g,{lo:.75,hi:1});                          /* ไม้รับหน้าผ้า */
  K.c2(.065,.065,2*hw+.04,0x7a5a3c,CL().plankV,0,.8,-.84,g,8,{rz:R90});K.c2(.085,.085,2*hw-.16,CREAM,CL().weave,0,.8,-.84,g,10,{rz:R90,u0:.1,u1:.5});   /* ไม้ม้วนด้ายยืน + ด้ายพัน */
  K.c2(.07,.07,2*hw-.12,0x8a3040,CL().weave,0,.5,.74,g,10,{rz:R90,u0:.1,u1:.5});              /* ผ้าที่ทอแล้วม้วนใต้หน้าผ้า */
  const b=K.GB2(),bw=hw-.08;
  /* ด้ายยืน (ไม้ม้วนหลัง → ฟืม) · ผืนที่ทอค้าง (ฟืม → ไม้รับหน้าผ้า) ลายข้าวหลามตัดมัดหมี่ */
- weaveCloth(b,(u,v)=>[-bw+2*bw*u,.88-.12*v,-.84+.78*v],14,3,[CREAM,INDIGO,0xb8342c],{kind:'stripe'});
- weaveCloth(b,(u,v)=>[-bw+2*bw*u,.762,-.04+.8*v],24,16,o.cols||[INDIGO,CREAM,0xd8a838,0x8a3040],{rep:4,asp:.85});
+ weaveCloth(b,(u,v)=>[-bw+2*bw*u,.88-.12*v,-.84+(BZ+.84)*v],14,3,[CREAM,INDIGO,0xb8342c],{kind:'stripe'});
+ weaveCloth(b,(u,v)=>[-bw+2*bw*u,.762,BZ+.03+(.77-BZ)*v],24,7,o.cols||[INDIGO,CREAM,0xd8a838,0x8a3040],{rep:4,asp:.85*(.77-BZ)/.8});
  b.mesh(0xffffff,g);
- /* ฟืม (กรอบแขวน) + ตะกอ 2 ชุด + เชือกแขวน · ไม้เหยียบ 2 · ม้านั่ง · กระสวยบนผืนผ้า */
- K.b2(2*hw-.06,.04,.05,0x5a3e28,CL().plankH,0,.98,-.06,g);K.b2(2*hw-.06,.04,.05,0x5a3e28,CL().plankH,0,.7,-.06,g);K.b2(2*hw-.1,.24,.012,0x7a6448,CL().weave,0,.84,-.06,g,{lo:.6,hi:.9});
- for(const zz of[-.3,-.44]){K.b2(2*hw-.1,.03,.03,0x6a4c34,CL().plankH,0,1.05,zz,g);K.b2(2*hw-.1,.03,.03,0x6a4c34,CL().plankH,0,.6,zz,g);K.b2(2*hw-.14,.42,.008,CREAM,CL().weave,0,.83,zz,g,{lo:.8,hi:1.05});}
- for(const sx of[-.42,.42]){rod(g,[sx,H-.06,-.06],[sx,1.0,-.06],.006,0x8a7a5a,CL().white,4,{ns:1});rod(g,[sx,H-.06,-.37],[sx,1.07,-.37],.006,0x8a7a5a,CL().white,4,{ns:1});}
+ /* ตะกอ 2 ชุด + เชือกแขวน (หลังฟืม) · ฟืมแขวน + กล่องกระสวย (กลุ่มแกว่ง) · ไม้เหยียบ 2 · ม้านั่ง · กระสวยในกล่องซ้าย */
+ for(const zz of[.26,.12]){K.b2(2*hw-.1,.03,.03,0x6a4c34,CL().plankH,0,1.05,zz,g);K.b2(2*hw-.1,.03,.03,0x6a4c34,CL().plankH,0,.6,zz,g);K.b2(2*hw-.14,.42,.008,CREAM,CL().weave,0,.83,zz,g,{lo:.8,hi:1.05});}
+ for(const sx of[-.42,.42])rod(g,[sx,H-.06,.19],[sx,1.07,.19],.006,0x8a7a5a,CL().white,4,{ns:1});
+ const RB=kg(g,'jb_beater',[0,BP,BZ]),y=v=>v-BP;
+ K.b2(2*hw-.06,.04,.05,0x5a3e28,CL().plankH,0,y(.98),0,RB);K.b2(2*hw+.02,.035,.09,0x5a3e28,CL().plankH,0,y(.66),0,RB);K.b2(2*hw-.1,.28,.012,0x7a6448,CL().weave,0,y(.82),0,RB,{lo:.6,hi:.9});
+ for(const sx of[-1,1]){K.b2(.1,.06,.09,0x4e3622,CL().plankH,sx*(hw-.04),y(.71),0,RB);rod(RB,[sx*.42,0,0],[sx*.42,y(1.0),0],.006,0x8a7a5a,CL().white,4,{ns:1});}
+ const SHG=kg(g,'jb_shuttle',[-(hw-.07),.705,BZ]);{const m=K.s2(.03,0x8a5a34,0,0,0,SHG,8,5,{lo:.7,hi:1.1});m.scale.set(4.2,1,1.2);K.c2(.016,.016,.08,0xd8a838,CL().weave,0,.01,0,SHG,6,{rz:R90});}
+ bk(RB);bk(SHG);g.userData.rig={beater:RB,shuttle:SHG,bz:BZ,bp:BP,hw,s0:[-(hw-.07),.705,BZ]};
  for(const sx of[-.14,.14])K.b2(.07,.04,.85,WDL,CL().plankH,sx,.06,.15,g,{rx:-.08});
  K.b2(1.0,.05,.28,WDL,CL().plankH,0,.48,1.13,g,{lo:.75,hi:1});for(const sx of[-.42,.42])K.b2(.06,.46,.22,wd,CL().plankV,sx,.23,1.13,g);
- {const m=K.s2(.03,0x8a5a34,.15,.79,.28,gd,8,5,{lo:.7,hi:1.1});m.scale.set(4.2,1,1.2);m.rotation.y=.1;K.c2(.016,.016,.08,0xd8a838,CL().weave,.15,.8,.28,gd,6,{rz:R90});}
- if(o.seatHint)K.b2(.4,.04,.28,0x8a3040,CL().weave,0,.51,1.13,gd);   /* เบาะผ้าบนม้านั่ง */
+  if(o.seatHint)K.b2(.4,.04,.28,0x8a3040,CL().weave,0,.51,1.13,gd);   /* เบาะผ้าบนม้านั่ง */
  return g;};
 IS.mk={loom:(p,a,o)=>loom(p,p,a.x,a.z,a.ry||0,o)};
 /* ---------- หนอง: ท่าน้ำ ยอ เบ็ดราว ไซ ข้อง เรือ ตอไม้ คันเบ็ด ---------- */
@@ -112,10 +122,13 @@ const buildFish=(o,nav,A)=>{const G=o.G,D=o.D,x0=PX0-.45,x1=PX1+.1,n=Math.round(
  /* ยอ: ง่ามไม้ริมฝั่งเหนือ + คันโยกไม้ไผ่ + เชือก + โครงไม้ไผ่โค้งสี่แฉก + ตาข่าย (ยกพ้นน้ำ) */
  {const PV=[PD[0]-.55,1.25,PD[1]-2.85],NC=[PD[0]-.92,PD[1]-.6],dx=NC[0]-PV[0],dz=NC[1]-PV[2],dH=Math.hypot(dx,dz),ux=dx/dH,uz=dz/dH,TIP=[NC[0],2.35,NC[1]],k=(TIP[1]-PV[1])/dH,BT=[PV[0]-ux*1.2,PV[1]-k*1.2,PV[2]-uz*1.2];
   K.c2(.05,.06,PV[1],0x6a4c34,CL().bark,PV[0],PV[1]/2,PV[2],G,6);for(const s of[-1,1])rod(G,[PV[0],PV[1]-.05,PV[2]],[PV[0]+uz*s*.12,PV[1]+.18,PV[2]-ux*s*.12],.025,0x6a4c34);
-  rod(G,BT,TIP,.035,BAM,CL().bark,6);rod(G,[BT[0],BT[1],BT[2]],[BT[0],BT[1]-.25,BT[2]],.01,0xb8a878,CL().white,4,{ns:1});
-  const HB=[NC[0],1.85,NC[1]],r=.62,C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(q=>[NC[0]+q[0]*r,.16,NC[1]+q[1]*r]);rod(G,TIP,HB,.008,0xb8a878,CL().white,4,{ns:1});
-  C.forEach(c=>curve(G,HB,[HB[0]*.3+c[0]*.7,HB[1]+.25,HB[2]*.3+c[2]*.7],c,5,.014,BAM,CL().bark));
-  const ny=(u,v)=>.16-.24*(1-u*u)*(1-v*v);for(let i=0;i<=4;i++){const t=-1+i/2;let qa=null,qb=null;for(let j=0;j<=4;j++){const s=-1+j/2,a=[NC[0]+t*r,ny(t,s),NC[1]+s*r],b2=[NC[0]+s*r,ny(s,t),NC[1]+t*r];if(qa){rod(D,qa,a,.005,0x3a3428,CL().white,3,{ns:1});rod(D,qb,b2,.005,0x3a3428,CL().white,3,{ns:1});}qa=a;qb=b2;}}
+  /* V3D (16 ธ.ค.): คันโยก (หมุนรอบง่าม PV) + ยอ (แขวนที่ปลายคัน) = กลุ่มเก็บแยก (keep) 2 ก้อน → มินิเกมยกยอ (scenes/village_jmg3.js) ขยับได้ · ไม่ทอดเงา (เงาคงที่) */
+  const YL=kg(G,'jb_yoL',PV),YN=kg(G,'jb_yoN',TIP),r0=a=>rel(a,PV),r1=a=>rel(a,TIP);
+  rod(YL,r0(BT),r0(TIP),.035,BAM,CL().bark,6);rod(YL,r0(BT),r0([BT[0],BT[1]-.25,BT[2]]),.01,0xb8a878,CL().white,4,{ns:1});
+  const HB=[NC[0],1.85,NC[1]],r=.62,C=[[-1,-1],[1,-1],[1,1],[-1,1]].map(q=>[NC[0]+q[0]*r,.16,NC[1]+q[1]*r]);rod(YN,r1(TIP),r1(HB),.008,0xb8a878,CL().white,4,{ns:1});
+  C.forEach(c=>curve(YN,r1(HB),r1([HB[0]*.3+c[0]*.7,HB[1]+.25,HB[2]*.3+c[2]*.7]),r1(c),5,.014,BAM,CL().bark));
+  const ny=(u,v)=>.16-.24*(1-u*u)*(1-v*v);for(let i=0;i<=4;i++){const t=-1+i/2;let qa=null,qb=null;for(let j=0;j<=4;j++){const s=-1+j/2,a=[NC[0]+t*r,ny(t,s),NC[1]+s*r],b2=[NC[0]+s*r,ny(s,t),NC[1]+t*r];if(qa){rod(YN,r1(qa),r1(a),.005,0x3a3428,CL().white,3,{ns:1});rod(YN,r1(qb),r1(b2),.005,0x3a3428,CL().white,3,{ns:1});}qa=a;qb=b2;}}
+  bk(YL);bk(YN);IS.rig.yo={L:YL,N:YN,pv:PV.slice(),tip:TIP.slice(),butt:BT.slice(),ax:[uz,0,-ux],u:[ux,uz]};
   nav.push({c:[PV[0],PV[2],.1],tag:'jb_fish'});const st=[BT[0]-ux*.35,BT[2]-uz*.35];
   A.yo={pivot:PV.map(f3),tip:TIP.map(f3),butt:BT.map(f3),net:[f3(NC[0]),f3(NC[1])],r,stand:[f3(st[0]),f3(st[1]),f3(Math.atan2(ux,uz))]};}
  /* เบ็ดราว 6 หลักริมกกฝั่งใต้ (สายลงน้ำ + ทุ่นเล็ก) */
@@ -147,7 +160,7 @@ const buildWeave=(o,nav,A)=>{const G=o.G,D=o.D,S=SH,FL=S.fl,xs=[S.x-1.4,S.x,S.x+
  {const b0=[S.x+.55,0,S.z-S.d/2-.9],t0=[S.x+.55,FL+.1,S.z-S.d/2-.08];for(const dx of[-.2,.2])rod(G,[b0[0]+dx,b0[1],b0[2]],[t0[0]+dx,t0[1],t0[2]],.03,0x8a6a48,CL().bark,5);
   for(let i=1;i<6;i++){const t=i/6,z=b0[2]+(t0[2]-b0[2])*t,y=b0[1]+(t0[1]-b0[1])*t;K.b2(.46,.04,.05,0x8a6a48,CL().plankH,b0[0],y,z,G);}nav.push({line:[[b0[0],b0[2]],[t0[0],t0[2]+.05]],r:.24,tag:'jb_weave'});}
  /* กี่ตัวที่ 1 (ทอค้าง) · ช่องกี่ตัวที่ 2 = ของเก็บใต้ถุน (กระสอบ ตะกร้าหลอดด้าย ไม้ม้วน) */
- loom(G,D,LM[0].x,LM[0].z,LM[0].ry,{seatHint:1});nav.push({box:[LM[0].x,LM[0].z-.05,.62,.98,0],tag:'jb_loom'},{box:[LM[0].x,LM[0].z+1.13,.52,.16,0],tag:'jb_loom'});
+ IS.rig.loom[0]=loom(G,D,LM[0].x,LM[0].z,LM[0].ry,{seatHint:1}).userData.rig;nav.push({box:[LM[0].x,LM[0].z-.05,.62,.98,0],tag:'jb_loom'},{box:[LM[0].x,LM[0].z+1.13,.52,.16,0],tag:'jb_loom'});
  {const x=LM[1].x,z=LM[1].z;o.ins('sack',x-.25,0,z-.55,.4,1.1,1);o.ins('sack',x+.3,0,z-.7,1.6,1.0,1);o.ins('basket',x+.2,0,z+.35,.3,1.15,1);
   K.c2(.2,.17,.26,0xc2a468,CL().weave,x-.3,.13,z+.25,G,9,{lo:.65,hi:1.05});for(let i=0;i<7;i++){const a=i*.9,r=i?.1:0;K.c2(.025,.025,.14,[INDIGO,0xb8342c,0xd8a838,CREAM][i%4],CL().weave,x-.3+Math.cos(a)*r,.3,z+.25+Math.sin(a)*r,D,6,{rz:R90*.6,ry:a});}
   K.c2(.06,.06,1.1,0x7a5a3c,CL().plankV,x+.05,.07,z-.05,G,8,{rx:R90,ry:.2});nav.push({box:[x,z-.1,.6,.95,0],tag:'jb_weave'});}
@@ -222,7 +235,7 @@ const buildToss=(o,nav,A)=>{const G=o.G,D=o.D,t=TY,y=.012;
  A.yard={x:t.x,z:t.z,w:t.w,d:t.d,ry:0,dir:[-1,0]};A.line=[[t.lx,f3(t.z-1.2)],[t.lx,f3(t.z+1.2)]];A.throw=[[t.tx,f3(t.z-.55)],[t.tx,f3(t.z+.55)]];
  A.kids=[[f3(t.tx-.2),f3(t.z+.3),f3(-R90)],[f3(t.lx+.45),f3(t.z-.55),f3(R90+.35)]];A.stand=[f3(IS.SPOT.toss.to[0]),f3(IS.SPOT.toss.to[1]),f3(-R90)];A.seat=[f3(t.x+.1),f3(t.z-1.75)];};
 /* ---------- สร้างทั้งหมด (เรียกจาก VB.build หลัง VMK.build · พิกัดโลก · ก่อน K.bake) ---------- */
-IS.build=o=>{const G=new T.Group(),D=new T.Group();G.name='jb_isan';D.name='jb_isand';G.userData.m3=1;D.userData.m3=1;o.G.add(G);o.D.add(D);const nav=[],A={fish:{},weave:{},toss:{}},oo=Object.assign({},o,{G,D});
+IS.build=o=>{IS.rig={loom:[]};const G=new T.Group(),D=new T.Group();G.name='jb_isan';D.name='jb_isand';G.userData.m3=1;D.userData.m3=1;o.G.add(G);o.D.add(D);const nav=[],A={fish:{},weave:{},toss:{}},oo=Object.assign({},o,{G,D});
  buildFish(oo,nav,A.fish);buildWeave(oo,nav,A.weave);buildToss(oo,nav,A.toss);
  const M=window.VMK&&VMK.JA;if(M){A.cook=M.cook;A.tailor=M.tailor;A.weave.tailor=M.tailor;
   const c=M.cook,tl=M.tailor;IS.SPOT.cook.to=[c.stand[0],c.stand[1]];IS.SPOT.cook.face=[c.stand[0]+Math.sin(c.stand[2])*2,c.stand[1]+Math.cos(c.stand[2])*2];IS.SPOT.cook.pin=[c.stall.x,3.3,c.stall.z];

@@ -56,7 +56,7 @@ const rod=(p,a,b,r,hex)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hy
 const kradong=(p,x,y,z,r,o)=>{o=o||{};const g=new T.Group();g.position.set(x,y,z);if(o.rx)g.rotation.x=o.rx;if(o.ry)g.rotation.y=o.ry;if(o.rz)g.rotation.z=o.rz;p.add(g);
  K.c2(r,r*.96,.03,WEAVE,CL().weave,0,.015,0,g,14,{lo:.82,hi:1});K.c2(r+.014,r+.014,.045,0xa8854a,CL().weave,0,.022,0,g,14,{lo:.75,hi:.95,u1:.25});return g;};
 const pile=(p,x,y,z,r,n,hex,sz,seed,o)=>{const R=K.rng(seed||7);o=o||{};const hs=Array.isArray(hex)?hex:[hex];for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*r,h=(1-d/r)*(o.dome==null?.05:o.dome),s=sz*(.8+R()*.4);
-  const m=K.s2(s,hs[i%hs.length],x+Math.cos(a)*d,y+h+s*.6,z+Math.sin(a)*d,p,o.ws||6,o.hs||4,{lo:.7,hi:1.1});if(o.sy)m.scale.y=o.sy;if(o.sx){m.scale.x=o.sx;m.rotation.y=R()*PI;}}};
+  const m=K.s2(s,hs[i%hs.length],x+Math.cos(a)*d,y+h+s*.6,z+Math.sin(a)*d,p,o.ws||5,o.hs||3,{lo:.7,hi:1.1});   /* V3D: ของกองเล็ก 5×3 ส่วน (เดิม 6×4) — งบสามเหลี่ยมเฟรมเงาของตลาด ≤ 700k (ขนาด 2–4 ซม. มองไม่ออก) */if(o.sy)m.scale.y=o.sy;if(o.sx){m.scale.x=o.sx;m.rotation.y=R()*PI;}}};
 /* ปลาแห้ง (แผ่นแบนรูปปลา) — GB2 ในระนาบ xy ของตัวเอง */
 const fishGB=(b,cx,cy,cz,s,ry,col,rot,flat)=>{const c=Math.cos(ry),n=Math.sin(ry),cr=Math.cos(rot||0),sr=Math.sin(rot||0),P=(u,v)=>{const X=(u*cr-v*sr)*s,Y=(u*sr+v*cr)*s;return flat?[cx+X*c+Y*n,cy,cz-X*n+Y*c]:[cx+X*c,cy+Y,cz-X*n];},
   q=[[-.95,0],[-.55,.32],[.15,.36],[.6,.14],[.6,-.14],[.15,-.36],[-.55,-.32]],L=lin(col),Dk=L.map(v=>v*.62);
@@ -149,7 +149,10 @@ const mannequin=(g,d,x,z,hex)=>{const p=new T.Group();p.position.set(x,0,z);g.ad
 /* ครกไม้ใหญ่ + สากไม้ (มะละกอสับในครก) */
 const mortarW=(g,d,x,y,z)=>{K.c2(.15,.115,.27,0x8a5a34,CL().plankV,x,y+.135,z,g,12,{lo:.65,hi:1});K.c2(.162,.162,.035,0x6e4426,CL().plankV,x,y+.28,z,g,12,{lo:.8,hi:1});
  K.c2(.12,.12,.012,0x3a2414,null,x,y+.29,z,g,12,{lo:1,hi:1});pile(d,x,y+.29,z,.08,7,[0xc8dc8a,0xd84a30],.022,95,{sx:2,sy:.5,dome:.01});
- rod(g,[x+.03,y+.22,z-.02],[x+.15,y+.66,z-.1],.024,0xc89a60);K.s2(.032,0xb88a50,x+.155,y+.675,z-.105,g,6,4);};
+ /* V3D (16 ธ.ค.): สาก = กลุ่มเก็บแยก (keep · 1 draw · ไม่ทอดเงา) จุดกำเนิด = ปลายล่างในครก → มินิเกมตำ (scenes/village_jmg3.js) หยิบขึ้นมาตำได้ ไม่มีสากซ้อนสองอัน */
+ const PG=new T.Group();PG.name='mk_pestle';PG.userData.keep=true;PG.position.set(x+.03,y+.22,z-.02);g.add(PG);
+ rod(PG,[0,0,0],[.12,.44,-.08],.024,0xc89a60);K.s2(.032,0xb88a50,.125,.455,-.085,PG,6,4);K.bake(PG).forEach(m=>{m.castShadow=false;});PG.traverse(m=>{if(m.isMesh)m.castShadow=false;});
+ VMK.pestle=PG;};
 /* มะละกอดิบวางบนตะกร้า */
 const papayas=(g,x,y,z,n,seed)=>{const R=K.rng(seed||9);for(let i=0;i<n;i++){const a=i/n*6.283+R()*.5,r=i==n-1?0:.1,m=K.s2(.062,i%3?0x5e9a36:0x6aa83e,x+Math.cos(a)*r,y+(i==n-1?.06:0),z+Math.sin(a)*r,g,8,6,{lo:.7,hi:1.1});m.scale.set(1,1.5,1);m.rotation.set(R90+(R()-.5)*.4,a,0);}};
 /* ---------- สินค้าตามแผง (พิกัดในแผง · หน้าแผง = +z) ---------- */
@@ -191,7 +194,7 @@ const GOODS={
   [[-.62,'shirt',[0x3a4f9a,0xf0e2b8]],[-.05,'sin',[0x8a3040,0xd8a838,0x2e2a44]],[.5,'shirt',[0x2f7f6a,0xf0e2b8]],[.98,'sin',[0x3a4f9a,0xe8dcc0,0xb8342c]]].forEach(q=>{rod(g,[q[0],HB-.3,-D/2+.14],[q[0],HB-.4,-D/2+.14],.004,0x6a6a6a);garment(bd,q[0],HB-.4,-D/2+.14,q[1],q[2]);});
   mannequin(g,d,.98,-.24,0x5a74c0);stool(g,-.62,-.36,0);bd.mesh(0xffffff,g);},
  /* B2 แผงส้มตำของหลาน (ผู้เล่น = คนขาย ยืนหลังโต๊ะ · ลูกค้าต่อคิวหน้าแผง): ครกไม้ใหญ่+สาก · ตะกร้ามะละกอดิบ · ถาดมะละกอสับ · พริก มะเขือเทศ มะนาว ถั่วฝักยาว · ขวดน้ำปลา/ปลาร้า (ไม่มีฉลาก) · จานซ้อน · กระติบข้าวเหนียว */
- somtam(g,d,b,s,o){mortarW(g,d,.0,TY+.023,.38);
+ somtam(g,d,b,s,o){mortarW(g,d,.0,TY+.023,.38);K.b2(.36,.19,.3,0x8a6a48,CL().plankH,0,.095,-.08,g,{lo:.7,hi:.95});   /* V3D: ลังไม้รองเท้าหลังโต๊ะ (เด็กขึ้นยืนตำ · สูง .23 ม.) */
   kradong(g,.6,TY+.03,.38,.22);pile(d,.6,TY+.06,.38,.15,16,[0xc8dc8a,0xb4cc74,0xd8e6a0],.03,81,{sx:2.8,sy:.45,dome:.03});   /* มะละกอสับ */
   kradong(g,-.58,TY+.03,.42,.2);pile(d,-.58,TY+.06,.42,.14,16,[0xc8352a,0xd84a30,0x3f8a30],.022,83,{sx:2.4,dome:.03});   /* พริก */
   pile(d,-.92,TY+.05,.28,.08,5,[0xd84a30,0xe85a3a],.042,85,{dome:.02});pile(d,-.3,TY+.05,.6,.06,4,[0x7ab83a,0x6aa832],.03,87,{dome:.01});   /* มะเขือเทศ · มะนาว */

@@ -19,7 +19,7 @@ const mkSet=()=>{const M=window.VMK;if(!M)return;PT.market.face=M.buy.face;for(c
 const jbSet=()=>{const J=JB();if(!J)return;J.keys().forEach(k=>{const S=J.SPOT[k];PT[k]={to:S.to.slice(),face:S.face.slice(),job:1};});};   /* B2: จุดอาชีพ (สร้างหลัง VB.build — แผงส้มตำ/ร้านตัดชุดใช้จุดยึดจาก VMK.JA) */
 const SPAWN=VB.SPAWN,OFF=new T.Vector3(2.6,13.2,15.2),LOFF=new T.Vector3(0,0,-4.2);
 const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
- async enter(p){VC.look=null;await GG.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e));await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));await GG.L.script('scenes/village_market.js').catch(e=>console.warn('mk36',e));mkSet();await GG.L.script('scenes/village_jobs.js').catch(e=>console.warn('jobs',e));const st=await VB.build();VC.st=st;jbSet();VC.A={};VC.walk=null;VC.goal=null;VC._c3g=null;
+ async enter(p){VC.look=null;await GG.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e));await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));await GG.L.script('scenes/village_market.js').catch(e=>console.warn('mk36',e));mkSet();await GG.L.script('scenes/village_jobs.js').catch(e=>console.warn('jobs',e));await GG.L.script('scenes/village_jmg3.js').catch(e=>console.warn('jmg3',e));const st=await VB.build();VC.st=st;jbSet();VC.A={};VC.walk=null;VC.goal=null;VC._c3g=null;
   const prev=K.st;K.st=st;const kids=GG.kids&&GG.kids.length?GG.kids:['keng','fang'];
   const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85,wear:1}],['yai','fit1_yai',{x:NP.yai[0],z:NP.yai[1],ry:.6,anim:'Idle',h:2.2}],
    ['kidA',kids[0],{x:NP.kidA[0],z:NP.kidA[1],ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:NP.kidB[0],z:NP.kidB[1],ry:-1.7,anim:'Idle',h:1.8}]];   /* HATBUG: kidB เดิม 'Cheer' วนไม่หยุด → ยืนดู + วงจร K.yard */
@@ -53,7 +53,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
  navInit(){VC.nav=null;if(!K.NAV)return;VC.nav=K.MAP3.nav(K.NAV.build(VC.st,{name:'village',cs:.15,wb:4,x0:-26.5,z0:-35,x1:29.5,z1:43,hf:VB.hf,walk:VC.ok,shapes:(VB.NAV||[]).concat(window.VMK&&VMK.NAV||[]).concat(JB()&&JB().NAV||[])}));   /* MAP3: เขตตารางตามโลกใหม่ (VB.WC) */VC.bindAll();},
  bindAll(){const N=VC.nav,A=VC.A;if(!N||!A.player)return;N.bind('player',A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}});
   ['yai','kidA','kidB','pho','mae','lung'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));},
- exit(){if(K.CAM3)K.CAM3.drop();if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};VC.yd=null;VC.am=null;VC.bt=null;VC.mk=null;VC.nav=null;GG.A.stop('amb');},
+ exit(){if(GG.JV3)GG.JV3.drop();if(K.CAM3)K.CAM3.drop();if(VC.st){K.dispose(VC.st);VC.st=null;}VC.A={};VC.yd=null;VC.am=null;VC.bt=null;VC.mk=null;VC.nav=null;GG.A.stop('amb');},
  pins(){const sel=VC.questGoal();GG.P.set([{id:'yai',xyz:M3([-3.4,5.4,-2.9],'yai'),icon:'home',text:'บ้านยาย',cls:sel=='yai'?'sel':'',act:'go:yai'},
   {id:'marble',xyz:M3([2.2,1.2,1.6],'yard'),icon:'marble',text:'ลานดิน',sub:'ดีดลูกแก้ว',cls:sel=='marble'?'sel':'',act:'go:marble'},
   {id:'market',xyz:window.VMK?VMK.buy.pin:M3([5.6,2.4,4.6],'market'),icon:'stall',text:'ตลาดนัด',act:'go:market'},   /* MARKET36: หมุดเดิมย้ายไปอยู่เหนือแผงรับซื้อ */
@@ -70,7 +70,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
  /* ขอบโลก + หนอง (เรือน/ของทุกชิ้น = collider ของ K.NAV) */
  ok(x,z){return VB.ok(x,z);},   /* MAP3: ขอบโลก (วงรีเหลี่ยม VB.WC) + หนอง */
- frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;if(VC.yd)VC.yd.tick(d,true);if(VC.am)VC.am.tick(d);if(VC.bt)VC.bt.tick(d);if(VC.mk)VC.mk.tick(d);const p=VC.A.player;if(!p)return;const w=VC.walk;
+ frame(d,rd){rd=rd||d;if(!VC.st||!VC.look)return;if(VC.yd)VC.yd.tick(d,true);if(VC.am)VC.am.tick(d);if(VC.bt)VC.bt.tick(d);if(VC.mk)VC.mk.tick(d);const p=VC.A.player;if(!p)return;if(GG.JV3&&GG.JV3.frame(rd))return;const w=VC.walk;   /* V3D: มินิเกมอาชีพในฉาก (scenes/village_jmg3.js) คุมท่า/กล้องระหว่างเล่น · ลูกค้าคิวส้มตำ/ปลาเข้าข้อง */
   if(VC.nav){const pa=VC.nav.bind('player',p);if(!w&&pa.path)VC.nav.stop(pa);const ev=VC.nav.update(pa,rd);if(w&&ev){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}}   /* COLL: เดินตามเส้นทาง + ชน (ยืนอยู่ก็ถูกสัตว์/ตัวละครดันเบาๆ) */
   else if(w){const dx=w.x-p.position.x,dz=w.z-p.position.z,dd=Math.hypot(dx,dz);
    if(dd<.08){VC.walk=null;VC.mark.visible=false;K.play(p,'Idle');if(VC.goal)VC.arrive(VC.goal);}

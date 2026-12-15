@@ -49,9 +49,10 @@ async function go(key,fn,after){if(S.busy)return null;S.busy=true;const old=S.ri
 const gotTxt=g=>Object.keys(g||{}).map(c=>name(c)+' ×'+N(g[c])).join(' · ');
 function afterMade(r){if(r&&r.sell)pT=0;const g=r&&r.got||{};if(Object.keys(g).length)toast(T('job.got',{x:gotTxt(g)}),ico(Object.keys(g)[0]));if(r&&r.q1&&Object.keys(r.q1).length)toast(T('job.gotQ'),'sparkle',2600);
  if(r&&r.sell&&r.sell.got!=null)toast(T('job.served',{n:N(r.sell.got)}),'coin');}
-/* มินิเกม: มีตัวเล่น (G.JMG.play · C2) → mgStart → เล่น → ส่ง {sid,h} · ไม่มี/ล้มเหลว = null (คุณภาพฐาน) */
+/* มินิเกม: มีตัวเล่น (G.JMG.play · C2) → mgStart → เล่น → ส่ง {sid,h} · ไม่มี/ล้มเหลว = null (คุณภาพฐาน)
+   V3D: ภาพในฉากหมู่บ้าน = o.view ของ G.JMG (สัญญาเดียวกับ F3) จาก G.JV3.view (scenes/village_jmg3.js) · ไม่อยู่หมู่บ้าน/สร้างไม่ได้ = null → ภาพ 2D เดิม · V.end ปิดฉากเสมอ */
 async function playMg(k,id,slot){const a=S.view[jk(k)]&&S.view[jk(k)].acts[id];if(!a||!a.mg||!(G.JMG&&G.JMG.play))return null;
- try{const m=await F().jobMgStart(jk(k),id,slot);const h=await G.JMG.play({ev:m.ev,ttl:m.ttl,minMs:m.minMs,kind:m.mg});const hh=Array.isArray(h)?h:h&&h.h;return Array.isArray(hh)&&hh.length?{sid:m.sid,h:hh}:null;}
+ try{const m=await F().jobMgStart(jk(k),id,slot);const V=G.JV3&&G.JV3.view?G.JV3.view({ev:m.ev,kind:m.mg,job:jk(k)}):null;let h;try{h=await G.JMG.play({ev:m.ev,ttl:m.ttl,minMs:m.minMs,kind:m.mg,view:V?V.view:undefined});}finally{if(V)V.end(h);}const hh=Array.isArray(h)?h:h&&h.h;return Array.isArray(hh)&&hh.length?{sid:m.sid,h:hh}:null;}
  catch(e){if(e&&e.code=='no-mg')return null;errToast(e);throw Object.assign(new Error('mg'),{quiet:true,code:e&&e.code,net:!!(e&&e.net)});}}   /* mgStart พลาด = เตือนครั้งเดียวแล้วยกเลิก (ไม่เล่นต่อ/ไม่ส่งซ้ำ) */
 const J=G.job=Object.assign(G.job||{},{_c1:1,S,KEYS,on,refresh,load,name,ico,errMsg,
  any:()=>['fish','cook','weave'].some(k=>on(k)),
