@@ -128,7 +128,8 @@ const F=G.farm=Object.assign(G.farm||{},{_api:1,S,stats,CFG,ALLOWED,pending,
  plant:(plot,crop)=>call('farm',{op:'plant',plot,crop}),
  plantAll:(crop)=>call('farm',{op:'plantAll',crop}),
  care:(plot,ev)=>call('farm',{op:'care',plot,ev}),
- harvest:(plot)=>call('farm',{op:'harvest',plot}),
+ harvest:(plot,mg)=>call('farm',{op:'harvest',plot,mg}),                       /* F2: mg = {sid,h[]} จาก G.JMG (ไม่ส่ง = คุณภาพฐาน) */
+ mgStart:(plot)=>call('farm',{op:'mgStart',plot}),                                  /* F2: รอบมินิเกมเก็บเกี่ยว (เฉพาะ farm.f2=1) → {sid,mg,ev,ttl,minMs} */
  unlock:(what)=>call('farm',{op:'unlock',what}),
  place:(slot,id)=>call('farm',{op:'place',slot,id}),
  /* C1 อาชีพ (op job.*) — k = fish|cook|weave · rid ใหม่ต่อการกด (ส่ง rid เดิมซ้ำได้ = replay) · mg = {sid, h[]} จาก G.JMG */
