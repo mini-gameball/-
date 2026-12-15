@@ -13,6 +13,7 @@
 (function(){
 const T=THREE,K=window.K,G=window.G,C=window.H1_CFG||{};if(!K||K.WEAR)return;
 const SLOTS=['shirt','pants','accb','acch','shoes','hair','item'];   /* = ลำดับวางลายของ charui W() */
+const MANF='chars.acfe6170.json',TFR=/^tiles\.[0-9a-f]{8}\.jpg$/;   /* W3: chars.json รุ่นใหม่ (ชื่อตามเนื้อหา · เดิมไม่แตะ) */
 const OID=/^o_[a-z0-9_]{1,30}$/,KIDS=['kla','keng','fang','oi'],CK='marble.cosCache';
 const TONES={light:[212,164,128],tan:[188,134,98],deep:[160,108,78],dark:[122,80,56]};   /* = สีผิวปลายทางของ charui (ตาราง e) */
 const TONE0={kla:'tan',keng:'deep',fang:'light',oi:'tan'};   /* = chars.json kids[*].tone — ใช้ตัดสิน "ต้องโหลดไหม" ก่อนมี chars.json เท่านั้น (มีไฟล์แล้วใช้ค่าในไฟล์) */
@@ -40,15 +41,29 @@ W.want=b=>{const c=W.cache(),s=W.srv;let pk='',pend=false;try{pk=okK(G.S.hub().p
  let mk='';try{mk=okK(G.S?G.S.raw('marble.av.k'):localStorage.getItem('marble.av.k'));}catch(e){}
  const sk=s&&s.k||'';return {b,k:(pend?pk||mk||sk:sk||pk||mk)||(c.av&&c.av.k)||'',o:s?s.o:c.o,src:s?'srv':'cache'};};
 
+/* ---------- W3 ชุดทอเอง "ขอบทอง" (q:1 · ภาพอย่างเดียว · CAREERS W3) ----------
+   chars.json items[id].q1 = แผ่นปะ [sx,sy,w,h,dx,dy] ทับ tile ธรรมดา · ชิ้นไหนเป็นขอบทอง = marble.cosCache.q {id:1} (คีย์ร่วมกับหน้าตัวละคร charui)
+   ที่มา: คำตอบร้านตัดชุด (h2-farm op job.tailor · {q, parts}) = ทันที · ชิ้นทอเองที่ใส่อยู่อ่าน wallet/<uid>/inv/<id>/q (สำเร็จ = ครั้งเดียวต่อรอบเปิด · ล้ม = ลองใหม่ 2 วิ → 6 วิ · สูงสุด 3 ครั้ง) */
+const CRAFT=/^o_[a-z]+_craft_[a-z0-9_]+$/;
+const cleanQ=q=>{const r={};if(q&&typeof q=='object'&&!Array.isArray(q))Object.keys(q).forEach(k=>{if(OID.test(k)&&q[k]===1)r[k]=1;});return r;};
+W.goldMap=()=>{let c=null;try{c=JSON.parse((G.S?G.S.raw(CK):localStorage.getItem(CK))||'null');}catch(e){c=null;}return cleanQ(c&&typeof c=='object'?c.q:null);};
+const setGold=(id,on)=>{const q=W.goldMap();if(!!q[id]===!!on)return false;if(on)q[id]=1;else delete q[id];putCache('q',q);return true;};
+const qT={};
+W.pullGold=o=>{const a=G.acct;if(!a||!a.uid||!a._get)return;Object.keys(o||{}).forEach(s=>{const id=o[s];if(typeof id!='string'||!CRAFT.test(id)||qT[id]===-1||(qT[id]|0)>=3||qT[id+'@'])return;
+ qT[id]=(qT[id]|0)+1;qT[id+'@']=1;a._get('wallet/'+a.uid+'/inv/'+id+'/q').then(v=>{qT[id]=-1;delete qT[id+'@'];if(setGold(id,v===1))W.refresh('gold');},
+  ()=>{setTimeout(()=>{delete qT[id+'@'];if(W.srv)W.pullGold(W.srv.o);},2000*Math.pow(3,qT[id]-1));});});};
+document.addEventListener('h2-farm',e=>{const d=e&&e.detail,r=d&&d.res;if(!d||d.op!=='job.tailor'||!r||!r.parts||typeof r.parts!='object')return;
+ let ch=false;Object.keys(r.parts).forEach(id=>{if(OID.test(id))ch=setGold(id,r.q===1)||ch;});if(ch)W.refresh('gold');});
+
 /* ---------- แผนการแต่ง (ต้องมี chars.json · ไม่มีไฟล์ = ตัดสินจากข้อมูลดิบว่าต้องโหลดไหม) ---------- */
 W.plan=b=>{const w=W.want(b),M=A.man;
  if(!M){const n=Object.keys(w.o).length,td=!!w.k&&w.k!==TONE0[b];return n||td?{need:['man']}:{sig:'none',geo:false,tex:false};}
  const kid=M.kids&&M.kids[b];if(!kid)return {sig:'none',geo:false,tex:false};
- const items={};SLOTS.forEach(s=>{const id=w.o[s],it=id&&own(M.items,id)?M.items[id]:null;if(it&&it.slot===s&&typeof it.mesh=='string'&&Array.isArray(it.tile))items[s]=id;});
+ const items={},gold={},gq=W.goldMap();SLOTS.forEach(s=>{const id=w.o[s],it=id&&own(M.items,id)?M.items[id]:null;if(it&&it.slot===s&&typeof it.mesh=='string'&&Array.isArray(it.tile)){items[s]=id;if(gq[id]&&Array.isArray(it.q1)&&it.q1.length)gold[s]=1;}});
  const k=w.k||kid.tone,toneOn=k!==kid.tone&&!!(M.skin&&M.skin[kid.tone]&&TONES[k]),geo=Object.keys(items).length>0,tex=geo||toneOn;
- const kk=toneOn?k:kid.tone,tsig=b+'|'+kk+'|'+SLOTS.map(s=>items[s]||'').join(','),fresh=!(A.tex&&A.tsig===tsig);   /* atlas เดิมตรงแล้ว = ไม่ต้องใช้ภาพต้นทาง */
+ const kk=toneOn?k:kid.tone,tsig=b+'|'+kk+'|'+SLOTS.map(s=>(items[s]||'')+(gold[s]?'*':'')).join(','),fresh=!(A.tex&&A.tsig===tsig);   /* atlas เดิมตรงแล้ว = ไม่ต้องใช้ภาพต้นทาง */
  const need=[];if(tex&&fresh&&!A.kid[b])need.push('kid');if(geo&&!A.geo)need.push('parts');if(geo&&fresh&&!A.tiles)need.push('tiles');
- const p={b,k:kk,items,geo,tex,src:w.src,need,tsig};if(need.length)return p;
+ const p={b,k:kk,items,gold,geo,tex,src:w.src,need,tsig};if(need.length)return p;
  if(geo){const sel={};let shirt=null;
   SLOTS.forEach(s=>{const mesh=items[s]?M.items[items[s]].mesh:kid.d&&kid.d[s];if(mesh){sel[mesh]=1;if(s=='shirt')shirt=mesh;}});   /* = charui a1() */
   sel[(M.body||{})[shirt||'shirt_tee']]=1;sel.head=1;sel[kid.legs&&A.geo[kid.legs]?kid.legs:'legs']=1;
@@ -69,13 +84,14 @@ const img=buf=>new Promise((res,rej)=>{const u=URL.createObjectURL(new Blob([buf
  im.onload=()=>{URL.revokeObjectURL(u);res(im);};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));};im.src=u;});
 const ld={
  man:()=>once('man',()=>{const L=W.bases(),errs=[];let i=0;
-  const next=()=>{if(i>=L.length){if(!A.warned){A.warned=1;console.warn('wear: โหลด chars.json ไม่ได้ ('+errs.join(' · ')+') → ตัวผู้เล่นใช้ชุดเดิม · ลองใหม่อัตโนมัติ · APK ตั้ง H1_CFG.wearBase ได้');}throw new Error('chars.json');}
-   const base=L[i++];return getBuf(base+'chars.json','json',{cache:'no-cache'}).then(b=>{const m=JSON.parse(new TextDecoder().decode(b));
-    if(!m||!m.kids||!m.items||!m.layout)throw new Error('chars.json shape');A.man=m;A.baseUrl=base;return m;}).catch(e=>{errs.push(base+': '+(e&&e.message||e));return next();});};
+  const F=[];L.forEach(b=>{F.push([b,MANF],[b,'chars.json']);});   /* แต่ละที่: ไฟล์รุ่นใหม่ก่อน แล้วค่อย chars.json เดิม (APK เก่า) */
+  const next=()=>{if(i>=F.length){if(!A.warned){A.warned=1;console.warn('wear: โหลด chars.json ไม่ได้ ('+errs.join(' · ')+') → ตัวผู้เล่นใช้ชุดเดิม · ลองใหม่อัตโนมัติ · APK ตั้ง H1_CFG.wearBase ได้');}throw new Error('chars.json');}
+   const [base,fn]=F[i++];return getBuf(base+fn,'json',{cache:'no-cache'}).then(b=>{const m=JSON.parse(new TextDecoder().decode(b));
+    if(!m||!m.kids||!m.items||!m.layout)throw new Error('chars.json shape');A.man=m;A.baseUrl=base;return m;}).catch(e=>{errs.push(base+fn+': '+(e&&e.message||e));return next();});};
   return next();}),
  kid:b=>{const u=url('kid_'+b+'.jpg');return once('kid@'+u,()=>getBuf(u,'jpg').then(img).then(im=>{A.kid[b]=im;return im;}));},
  /* tiles.jpg (1024×3776 ≈ 15.5 MB เมื่อถอดรหัส): เก็บไฟล์บีบอัด (~0.5 MB) · ภาพที่ถอดแล้วคืนหน่วยความจำ 30 วิหลังสร้าง atlas (เปลี่ยนชุดหลังจากนั้น = ถอดใหม่จากไฟล์ในหน่วยความจำ ไม่โหลดซ้ำ) */
- tiles:()=>{const u=url('tiles.jpg');return once('tiles@'+u,()=>(A.tilesBuf&&A.tilesU===u?Promise.resolve(A.tilesBuf):getBuf(u,'jpg').then(b=>{A.tilesBuf=b;A.tilesU=u;return b;})).then(img).then(im=>{A.tiles=im;return im;}));},
+ tiles:()=>{const u=url(A.man&&TFR.test(A.man.tilesF)?A.man.tilesF:'tiles.jpg');return once('tiles@'+u,()=>(A.tilesBuf&&A.tilesU===u?Promise.resolve(A.tilesBuf):getBuf(u,'jpg').then(b=>{A.tilesBuf=b;A.tilesU=u;return b;})).then(img).then(im=>{A.tiles=im;return im;}));},
  parts:()=>{const u=url('parts.glb');return once('parts@'+u,()=>getBuf(u,'glb').then(buf=>new Promise((res,rej)=>new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).parse(buf,'',res,rej))).then(g=>{
   const geo={};let bones=null;g.scene.traverse(o=>{if(o.isMesh&&o.geometry&&!own(geo,o.name))geo[o.name]=o.geometry;if(o.isSkinnedMesh&&!bones)bones=o.skeleton.bones.map(x=>x.name);});
   if(!bones)throw new Error('parts: no skin');A.geo=geo;A.bones=bones;return geo;}));}};
@@ -83,7 +99,7 @@ let relT=null;
 W.releaseTiles=()=>{clearTimeout(relT);relT=null;if(!A.tiles)return;A.tiles=null;Object.keys(A.P).forEach(k=>{if(k.indexOf('tiles@')===0)A.P[k]=null;});ev('tiles-free');};
 /* ดาวน์โหลดเริ่มคู่ขนานทันที (ไม่รอ chars.json) เมื่อข้อมูลดิบบอกว่ามีชิ้นที่ใส่ — ใช้ตอนบูตให้มาพร้อมตัวละคร */
 W.kick=b=>{if(!W.on||KIDS.indexOf(b)<0)return;const w=W.want(b),n=Object.keys(w.o).length,td=!!w.k&&w.k!==TONE0[b];if(!n&&!td)return;
- const q=f=>f().catch(()=>null);q(ld.man);q(()=>ld.kid(b));if(n){q(ld.parts);if(!A.tiles)q(ld.tiles);}};
+ const q=f=>f().catch(()=>null);q(ld.man);q(()=>ld.kid(b));if(n){q(ld.parts);if(!A.tiles)q(()=>ld.man().then(()=>ld.tiles()));}};   /* ชื่อไฟล์ลายอยู่ใน chars.json → รอ manifest (ไฟล์เล็ก) ก่อน */
 /* ลองใหม่เอง (ออฟไลน์/ไฟล์เสีย): 21 วิ → 63 วิ → 189 วิ · กลับมาออนไลน์ = ลองทันที */
 let rT=null,rN=0;const retryLater=()=>{if(rT||rN>=3)return;rT=setTimeout(()=>{rT=null;rN++;W.refresh('retry');},21000*Math.pow(3,rN));};
 addEventListener('online',()=>{A.fail={};rN=0;W.refresh('online');});
@@ -107,7 +123,8 @@ function baseCv(b,k){const key=b+'|'+k;if(A.base&&A.baseKey===key)return A.base;
 function atlas(p,ref){if(A.tex&&A.tsig===p.tsig)return A.tex;
  if(!A.atlas){A.atlas=document.createElement('canvas');A.atlas.width=A.atlas.height=1024;}
  const g=A.atlas.getContext('2d'),L=A.man.layout;g.drawImage(baseCv(p.b,p.k),0,0);
- SLOTS.forEach(s=>{const id=p.items[s];if(!id||!L[s])return;const t=A.man.items[id].tile,l=L[s];g.drawImage(A.tiles,t[0],t[1],t[2],t[3],l[0],l[1],l[2],l[3]);});
+ SLOTS.forEach(s=>{const id=p.items[s];if(!id||!L[s])return;const it=A.man.items[id],t=it.tile,l=L[s];g.drawImage(A.tiles,t[0],t[1],t[2],t[3],l[0],l[1],l[2],l[3]);
+  if(p.gold&&p.gold[s]){const kx=l[2]/t[2],ky=l[3]/t[3];it.q1.forEach(r=>{if(Array.isArray(r)&&r.length===6)g.drawImage(A.tiles,r[0],r[1],r[2],r[3],l[0]+r[4]*kx,l[1]+r[5]*ky,r[2]*kx,r[3]*ky);});}});   /* W3 ขอบทอง q:1 = แผ่นปะ [sx,sy,w,h,dx,dy] */
  if(A.tiles){clearTimeout(relT);relT=setTimeout(W.releaseTiles,30000);}
  if(!A.tex){const x=A.tex=new T.CanvasTexture(A.atlas);x.flipY=false;x.colorSpace=T.SRGBColorSpace;x.name='wear_atlas';
   if(ref){x.wrapS=ref.wrapS;x.wrapT=ref.wrapT;x.magFilter=ref.magFilter;x.minFilter=ref.minFilter;x.anisotropy=ref.anisotropy;}
@@ -149,7 +166,7 @@ W.refresh=why=>{if(!W.on)return;prune();let n=0;W.live.forEach(e=>{if(W.apply(e.
 /* ---------- ข้อมูลจริงจากเซิร์ฟเวอร์ (eq ของ getMe/equip/buy) → ใช้ทันที + จำในเครื่อง (รูปแบบเดียวกับเกมดีด reconcile) ---------- */
 W.fromEq=eq=>{if(!eq||typeof eq!='object')return;const o=cleanO(eq.o),av=eq.av&&typeof eq.av=='object'?eq.av:null;
  const b=av&&KIDS.indexOf(av.b)>=0?av.b:'',k=av?okK(av.k):'';W.srv={o,k,b,t:Date.now()};
- putCache('o',o);if(b){const pa=W.cache().av,kk=k||(pa&&pa.b===b&&pa.k)||'';putCache('av',kk?{b,k:kk}:{b});}W.refresh('srv');};   /* ไม่มีสีผิวในคำตอบ = คงสีเดิมในแคช ไม่เขียน k:'' */
+ putCache('o',o);W.pullGold(o);if(b){const pa=W.cache().av,kk=k||(pa&&pa.b===b&&pa.k)||'';putCache('av',kk?{b,k:kk}:{b});}W.refresh('srv');};   /* ไม่มีสีผิวในคำตอบ = คงสีเดิมในแคช ไม่เขียน k:'' */
 /* แคชเปลี่ยนจากที่อื่น (แท็บเกมดีด/หน้าตัวละคร · กลับมาจาก bfcache) = ข้อมูลใหม่กว่าที่เซิร์ฟเวอร์ตอบรอบก่อน */
 const fromCache=why=>{const c=W.cache();if(W.srv){W.srv.o=c.o;if(c.av&&c.av.k)W.srv.k=c.av.k;}W.refresh(why);};
 addEventListener('hub-eq',e=>W.fromEq(e&&e.detail&&e.detail.eq));
@@ -165,6 +182,6 @@ K.char=(name,o)=>{const st=K.st,p=char0(name,o);if(!W.on||!o||!o.wear)return p;
  return p.then(s=>{if(!s)return s;const done=()=>{W.apply(s);return s;};
   try{prune();W.live.push({s,st});const pl=W.plan(name);if(pl.need&&pl.need.length)return wait(W.load(name),4000).then(done);W.apply(s);}catch(e){console.warn('wear',e);}return s;});};   /* แต่งไม่ได้ = คืนตัวเดิมเสมอ (ฉากไม่ล้ม) */
 W.stat=()=>{const pl=G.player,p=KIDS.indexOf(pl)>=0?W.plan(pl):null;
- return {on:W.on,b:pl,base:A.baseUrl||null,bases:W.bases(),tiles:!!A.tiles,plan:p&&{sig:p.sig,need:p.need,items:p.items,k:p.k,geo:p.geo,tex:p.tex,meshes:p.meshes},srv:W.srv,live:W.live.length,ms:W.ms,bytes:W.bytes,
+ return {on:W.on,b:pl,base:A.baseUrl||null,bases:W.bases(),tiles:!!A.tiles,plan:p&&{sig:p.sig,need:p.need,items:p.items,gold:p.gold,k:p.k,geo:p.geo,tex:p.tex,meshes:p.meshes},srv:W.srv,live:W.live.length,ms:W.ms,bytes:W.bytes,
   dressed:W.live.map(e=>({stage:e.st.name,sig:e.s.userData.wearSig||null,v:(meshOf(e.s)||{geometry:{attributes:{position:{count:0}}}}).geometry.attributes.position.count}))};};
 })();

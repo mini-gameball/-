@@ -367,7 +367,7 @@ var D={
  "h2c.t.w_badge1":["ป้ายช่างทอ (ทองแดง)","Weaver badge (copper)"],
  "h2c.t.w_badge2":["ป้ายช่างทอ (เงิน)","Weaver badge (silver)"],
  "h2c.t.w_badge3":["ป้ายช่างทอ + ผ้าทอแขวนราว","Weaver badge + hanging cloth"],
- "h2c.c.o_acch_craft_khaoma":["ผ้าขาวม้าคาดเอว","Khaoma waist sash"],
+ "h2c.c.o_acch_craft_khaoma":["ผ้าขาวม้าโพกหัว","Khaoma head wrap"],
  "h2c.c.o_shirt_craft_cotton":["เสื้อฝ้ายตัวหลวม","Loose cotton shirt"],
  "h2c.c.o_pants_craft_mudmee":["ผ้าซิ่น/กางเกงมัดหมี่","Mudmee skirt or trousers"],
  "h2c.c.o_set_craft_mudmee":["ชุดมัดหมี่เต็มชุด","Full mudmee outfit"],

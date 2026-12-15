@@ -92,7 +92,7 @@ const L={
  'job.cloth':['ผ้าที่ทอได้','Cloth to weave'],'job.thread':['ด้ายและสีย้อม','Thread and dye'],'job.readyN':['พร้อมเก็บ {n}','{n} ready'],
  'job.goodN':['คุณภาพดี {a}/{b}','Good quality {a}/{b}'],'job.goldNote':['ผ้าคุณภาพดีครบ = ขอบทอง (ตัดใหม่ได้ 1 ครั้ง)','All cloth good quality = gold trim (remake once)'],
  'job.preview':['ดูตัวอย่าง','Preview'],'job.pvNote':['ใส่ได้ที่หน้าตัวละคร หมวดชุดทอเอง','Wear it on the character page, handwoven group'],
- 'job.sl.shirt':['เสื้อ','Shirt'],'job.sl.pants':['กางเกง/ผ้านุ่ง','Pants / skirt'],'job.sl.acch':['ของคาดเอว','Sash'],
+ 'job.sl.shirt':['เสื้อ','Shirt'],'job.sl.pants':['กางเกง/ผ้านุ่ง','Pants / skirt'],'job.sl.acch':['ผ้าโพกหัว/หมวก','Headwear'],
  'job.tailorHint':['ผ้าจากกี่ของตัวเอง + ค่าจ้างเหรียญหลัก','Your own cloth + a main-coin fee'],
  };
 const WHY={day:'day',lack:'not-enough',cap:'cap-full',cool:'cool',tool:'tool',lv:'skill',busy:'slot-busy',own:'owned'};
