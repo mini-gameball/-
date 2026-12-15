@@ -92,7 +92,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
    if(!G.L.has(name)&&key!='player'&&key!='yai'&&key.indexOf('kid')<0)return null;const ch=await K.char(name,Object.assign({x:0,z:0,h:1.9},o));return HC.adopt(key,ch,st);};
   /* เด็ก: ใช้เลยถ้าดาวน์โหลดเสร็จแล้ว ไม่งั้นเติมทีหลัง (ไม่อยู่ในโหลดแรก) */
   const kn=[['kidA',kids[0]],['kidB',kids[1]]],now=kn.filter(k=>G.L.got(k[1])||A[k[0]]&&A[k[0]].userData.name==k[1]);
-  const prev=K.st;K.st=st;const all=Promise.all([mk('player',want,{h:1.95}),mk('yai','fit1_yai',{h:2.2})].concat(now.map(k=>mk(k[0],k[1],{}))));K.st=prev;await all;
+  const prev=K.st;K.st=st;const all=Promise.all([mk('player',want,{h:1.95,wear:1}),mk('yai','fit1_yai',{h:2.2})].concat(now.map(k=>mk(k[0],k[1],{}))));K.st=prev;await all;
   HC.placeOver();if(now.length<2)HC.lazyKids(kn);},
  /* HATBUG: cast() ถูกเรียกทั้งใน ensure() และ enter() → เดิม lazyKids ทำงานซ้อน 2 ชุด สร้างเด็กซ้ำ (หมวกสองใบ) · ตอนนี้ทำทีละชุดต่อเวที + adopt ตรวจซ้ำหลัง await */
  async lazyKids(kn){const st=HC.st;if(HC._lk&&HC._lk.st===st)return HC._lk.p;const job={st};HC._lk=job;

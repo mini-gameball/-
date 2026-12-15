@@ -71,11 +71,17 @@ var A=G.acct={mode:C.fb||'off',uid:null,db:null,auth:null,ready:false,coins:null
   if(!first&&off){try{off();}catch(e){}off=null;}});},
  linked:function(){var u=A.auth&&A.auth.currentUser;return !!(u&&u.isAnonymous===false);},
  /* เรียก Cloud Function · ยังไม่ deploy/ออฟไลน์ = reject (ข้อความ = รหัส) */
- call:function(name,data){
+ call:function(name,data){var n=++A._eqN;return A._call(name,data).then(function(r){A._eq(r,n);return r;});},
+ _call:function(name,data){
   if(A.mode=='mock'&&A.ready){var f=window.__mockFns&&window.__mockFns[name];return f?Promise.resolve().then(function(){return f(data||{},A.uid);}):Promise.reject(new Error('not-deployed'));}
   if(A.mode!='live'||!A.ready)return Promise.reject(new Error('offline'));                 /* ยังไม่รู้ uid (ออฟไลน์/รอเซสชัน) = ไม่เรียก (mock ทำเหมือน live) */
   return G.L.script(SDK+'firebase-functions-compat.js').then(function(){
    return withTimeout(firebase.app().functions('asia-southeast1').httpsCallable(name,{timeout:8000})(data||{}),9000);}).then(function(r){return r&&r.data;});},
+ /* §20 WEAR: คำตอบที่มี eq (getMe · equip · buy · กาชา ฯลฯ) = ของที่ใส่จริงจากเซิร์ฟเวอร์ → แจ้ง 'hub-eq' (engine/wear.js แต่งตัวผู้เล่นใหม่ทันที) · lastEq = มาก่อน wear.js โหลด */
+ /*   ลำดับคำขอ (_eqN): คำตอบของคำขอที่ส่งก่อน (เช่น getMe เก่า) มาถึงหลังคำตอบของคำขอที่ใหม่กว่า (equip) = ไม่ทับ (ไม่ย้อนชุด/สีผิว) */
+ lastEq:null,_eqN:0,_eqAt:0,
+ _eq:function(r,n){if(!r||typeof r!='object'||!r.eq||typeof r.eq!='object'||Array.isArray(r.eq))return;if(n!=null){if(n<A._eqAt)return;A._eqAt=n;}A.lastEq=r.eq;
+  try{window.dispatchEvent(new CustomEvent('hub-eq',{detail:{eq:r.eq}}));}catch(e){console.warn('hub-eq',e);}},
  _get:function(path){if(!A.db)return Promise.reject(new Error('offline'));return withTimeout(A.db.ref(path).once('value'),8000).then(function(s){return s.val();});},
 
  /* ---------- อ่าน ---------- */

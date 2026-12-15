@@ -76,16 +76,21 @@ G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.exist
  let route=back&&done&&!nn?'village':done&&!nn?'hub':(h.seenOpening||done)?'create':'opening';
  const force=C.dev&&G.q('go');if(force&&NEXT.loading.indexOf(force)>=0)route=force;
  if(back)history.replaceState(null,'',location.pathname+location.search);
- app.route=route;G.player=h.profile.b||ex.av.b||'kla';
+ /* WEAR: ข้อมูลตัวละครรุ่นเก่า/เสีย — โปรไฟล์ฮับที่ตัวพื้นฐานไม่อยู่ในชุดปัจจุบัน = ใช้ marble.av.b / kla แทน (ไม่โหลด <ชื่อเก่า>_merged.glb ที่ไม่มีจนตัวผู้เล่นหาย) · ไม่เขียนทับค่าที่เก็บไว้ */
+ const okB=b=>G.acct.AV_B.indexOf(b)>=0?b:null;if(h.profile.b&&!okB(h.profile.b))console.warn('profile.b ไม่รู้จัก ใช้ตัวสำรอง',h.profile.b);
+ app.route=route;G.player=okB(h.profile.b)||ex.av.b||'kla';
+ const dress=route!='opening'&&route!='create';                /* WEAR: ฉากที่มีตัวผู้เล่นเดินได้ (ชุมทาง/หมู่บ้าน/ทุ่งนา) → โหลดชุดที่ใส่ไว้มาพร้อมโหลดแรก */
  G.acct.init();                                               /* ไม่รอ: บัญชีมาทีหลังได้ */
  const kids=['keng','fang','oi','kla'].filter(k=>k!==G.player).slice(0,2);G.kids=kids;
  const needHub=route=='opening'||route=='hub';
  /* three r187 (แกน) → หลังภาพ (เฉพาะเครื่องที่น่าจะได้ระดับสูง โหลดคู่ขนานกับเอนจิน · พลาด = เล่นต่อแบบไม่มีหลังภาพ) + เอนจิน/ฉาก */
  const qs=MGB_RES.quality(),wantPost=C.post&&(qs=='high'||qs=='auto'&&MGB_RES.autoTier()=='high');
- const tasks=[{w:3,run:pr=>G.L.script(C.three).then(()=>{pr(.6);return Promise.all([wantPost?G.L.script(C.post).catch(e=>console.warn('post',e.message)):null,G.L.seq(C.engine)]);})},
+ const tasks=[{w:3,run:pr=>G.L.script(C.three).then(()=>{pr(.6);return Promise.all([wantPost?G.L.script(C.post).catch(e=>console.warn('post',e.message)):null,
+   G.L.seq(C.engine).then(()=>G.L.script('engine/wear.js').then(()=>{if(dress&&K.WEAR)K.WEAR.kick(G.player);},e=>console.warn('wear',e&&e.message)))]);})},   /* WEAR: หลัง life.js (ห่อ K.char ทับ) · เริ่มดาวน์โหลดชุดคู่ขนานกับตัวละคร */
   {w:2,run:pr=>G.L.glb(G.player,pr)},{w:1.6,run:pr=>G.L.glb('fit1_yai',pr)}];
  /* เด็ก 2 คน (ลานลูกแก้ว) ไม่อยู่ในโหลดแรกแล้ว (P1 รอบ 2 · งบ ≤6.5 MB): เริ่มโหลดทันทีหลังเข้าฉาก · ฉากเปิดใช้ตอนช็อตลาน (~14 วิ) · ฮับเติมเข้าลานเมื่อมาถึง (HC.lazyKids) */
  tasks.push({w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})});
+ if(dress)tasks.push({w:.6,run:()=>K.WEAR?K.WEAR.prep(G.player):null});   /* §20 WEAR: ชุดที่ใส่พร้อมก่อนสร้างฉาก = เห็นตัวใส่ชุดตั้งแต่เฟรมแรก (ไม่มีอะไรต้องแต่ง = ผ่านทันที ไม่โหลดเพิ่ม) */
  if(route=='opening')tasks.push({w:1,run:()=>G.SC.opening.prepare()});
  if(needHub)tasks.push({w:2,run:()=>G.SC.hub.ensure()});
  const labels=['กำลังเตรียมรถไฟ…','ยายกำลังนึ่งข้าวเหนียว…','รถไฟกำลังเข้าชุมทาง…'];

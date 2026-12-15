@@ -21,7 +21,7 @@ const SPAWN=VB.SPAWN,OFF=new T.Vector3(2.6,13.2,15.2),LOFF=new T.Vector3(0,0,-4.
 const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
  async enter(p){VC.look=null;await GG.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e));await GG.L.script('engine/collide.js').catch(e=>console.warn('coll',e));await GG.L.script('scenes/village_market.js').catch(e=>console.warn('mk36',e));mkSet();await GG.L.script('scenes/village_jobs.js').catch(e=>console.warn('jobs',e));const st=await VB.build();VC.st=st;jbSet();VC.A={};VC.walk=null;VC.goal=null;VC._c3g=null;
   const prev=K.st;K.st=st;const kids=GG.kids&&GG.kids.length?GG.kids:['keng','fang'];
-  const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85}],['yai','fit1_yai',{x:NP.yai[0],z:NP.yai[1],ry:.6,anim:'Idle',h:2.2}],
+  const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85,wear:1}],['yai','fit1_yai',{x:NP.yai[0],z:NP.yai[1],ry:.6,anim:'Idle',h:2.2}],
    ['kidA',kids[0],{x:NP.kidA[0],z:NP.kidA[1],ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:NP.kidB[0],z:NP.kidB[1],ry:-1.7,anim:'Idle',h:1.8}]];   /* HATBUG: kidB เดิม 'Cheer' วนไม่หยุด → ยืนดู + วงจร K.yard */
   if(GG.L.has('pho'))ld.push(['pho','pho',{x:NP.pho[0],z:NP.pho[1],ry:.4,anim:'Idle',h:2.2}]);   /* HATBUG r3: เดิม 'Hoe' วน → วงจร VC.bt */
   const ps=ld.map(l=>K.char(l[1],l[2]).then(c=>{VC.A[l[0]]=c;}));K.st=prev;await Promise.all(ps);K.use(st);
