@@ -336,8 +336,8 @@ function qSync(c){const n=qWant(),live=QN.list.filter(q=>q.st!=='out');
  live.slice(0,n).forEach((q,i)=>{const s=qSpot(c,i);if(s&&q.slot!==i){q.slot=i;qWalk(c,q,s[0],s[1],s[2]);}});
  if(live.length+QN.busy<n&&c.vc.nav){const i=live.length+QN.busy,name=qModel(),sx=c.A.cook.stall,pl=c.p.position,far=!sx||Math.hypot(pl.x-sx.x,pl.z-sx.z)>16,qs=qSpot(c,i),o0=far&&qs?qs:qOut(c),st=c.st;QN.busy++;QN.seq++;   /* ผู้เล่นอยู่ไกล = ยืนรอที่คิวเลย (ถึงแผงครั้งแรกก็เห็นคิว) · ใกล้ = เดินเข้าคิว */
   QN.pend.push(name);const un=()=>{QN.busy--;const j=QN.pend.indexOf(name);if(j>=0)QN.pend.splice(j,1);};
-  const prev=K.st;K.st=st;let pr;try{pr=K.char(name,{x:o0[0],z:o0[1],ry:0,h:1.8,anim:'Idle'});}finally{K.st=prev;}
-  pr.then(o=>{un();if(!o)return;if(QN.st!==st||!st.scene){K.dropChar(o,st);return;}const q={o,name,id:QN.seq,st:'in',slot:-1};if(far&&qs){q.slot=i;q.goal=qs;o.rotation.y=qs[2];o.visible=false;const N=c.vc.nav;if(N)q.ag=N.bind('jv3q'+q.id,o,{r:.2,mass:1,speed:1.5,anchored:true,turn:8});}QN.list.push(q);qSync(c);},()=>{un();});}}
+  const prev=K.st;K.st=st;let pr;try{pr=K.char(name,{x:o0[0],z:o0[1],ry:0,h:1.8,anim:'Idle',blob:false});}finally{K.st=prev;}
+  pr.then(o=>{un();if(!o)return;if(QN.st!==st||!st.scene){K.dropChar(o,st);return;}const q={o,name,id:QN.seq,st:'in',slot:-1};o.userData.blob=qBlob(st);if(o.userData.blob!=null)K.setBlob(o.userData.blob,0,-60,0,.01,st);o.visible=false;qIdle(q);   /* ซ่อนก่อน · qVis เปิดตัว+เงาพร้อมกัน */if(far&&qs){q.slot=i;q.goal=qs;o.rotation.y=qs[2];o.visible=false;const N=c.vc.nav;if(N)q.ag=N.bind('jv3q'+q.id,o,{r:.2,mass:1,speed:1.5,anchored:true,turn:8});}QN.list.push(q);qSync(c);},()=>{un();});}}
 function qLeave(c,q){if(q.st==='out')return;q.st='out';q.slot=-1;q.t=0;const o=qOut(c);qWalk(c,q,o[0],o[1],0);}
 /* งบสามเหลี่ยม (เพดานระดับสูง 700k): ลูกค้าวาดเฉพาะตอนผู้เล่นอยู่ใกล้แผง (≤ 14 ม.) และอยู่ในกรอบกล้อง · ตัว glb ปิด frustumCulled ไว้ จึงคัดเอง */
 const _fr=new T.Frustum(),_pm=new T.Matrix4(),_sp=new T.Sphere(),LODD=7;
@@ -347,16 +347,24 @@ function qLod(q){if(q.lod!==undefined)return q.lod;q.lod=null;q.o.traverse(m=>{i
  for(let i=0;i<P.count;i++){const k=Math.floor((P.getX(i)-bb.min.x)/c)+','+Math.floor((P.getY(i)-bb.min.y)/c)+','+Math.floor((P.getZ(i)-bb.min.z)/c)+(U?','+Math.floor(U.getX(i)*6)+','+Math.floor(U.getY(i)*6):'');let r=map.get(k);if(r==null){r=i;map.set(k,i);}rep[i]=r;}
  const out=[],seen=new Set();for(let j=0;j<I.count;j+=3){const a=rep[I.getX(j)],b=rep[I.getX(j+1)],d=rep[I.getX(j+2)];if(a===b||b===d||a===d)continue;const k=a<b?(b<d?a+','+b+','+d:a<d?a+','+d+','+b:d+','+a+','+b):(a<d?b+','+a+','+d:b<d?b+','+d+','+a:d+','+b+','+a);if(seen.has(k))continue;seen.add(k);out.push(a,b,d);}
  const L=new T.BufferGeometry();for(const n in g.attributes)L.setAttribute(n,g.attributes[n]);L.setIndex(out);L.boundingSphere=g.boundingSphere;L.boundingBox=g.boundingBox;q.full=g;q.lod=L;return L;}
-function qVis(c){const cam=c.st.cam,s=c.A.cook&&c.A.cook.stall;if(!s)return;const pl=c.p.position,near=Math.hypot(pl.x-s.x,pl.z-s.z)<14||!!(M&&M.kind==='pound');
+/* งบเฟรมเงา (สูงสุด 700k): ประมาณ = สามเหลี่ยมเฟรมปกติล่าสุด + ส่วนแผนที่เงา (วัดจากเฟรมเงาล่าสุด · ยังไม่เคยวัด = 220k) · ร่างเต็มได้ ≤ 1 ตัว (ใกล้กล้องสุด ≤ 7 ม.) เมื่อเหลือที่พอ */
+const TB={main:0,sh:220000,cap:700000,full:3600};
+function triBudget(){const L=K.last;if(!L||!L.tris)return;if(L.sh){if(TB.main)TB.sh=Math.max(0,L.tris-TB.main);}else TB.main=L.tris;}
+function qVis(c){const cam=c.st.cam,s=c.A.cook&&c.A.cook.stall;if(!s)return;triBudget();let best=null;const fullNow=QN.list.find(q=>q.mesh&&q.full&&q.mesh.geometry===q.full);const pl=c.p.position,near=Math.hypot(pl.x-s.x,pl.z-s.z)<14||!!(M&&M.kind==='pound');
  _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  QN.list.forEach(q=>{const o=q.o,v=near&&_fr.intersectsSphere(_sp.set(_sp.center.set(o.position.x,.9,o.position.z),1.1));
-  if(v){const L=qLod(q);if(L&&q.mesh){const g=cam.position.distanceTo(_sp.center)>LODD?L:q.full;if(q.mesh.geometry!==g)q.mesh.geometry=g;}}if(o.visible!==v){o.visible=v;if(o.userData.blob!=null&&c.st.blobs)K.setBlob(o.userData.blob,v?o.position.x:0,v?0:-60,v?o.position.z:0,v?o.userData.h*.55:.01,c.st);}});}
+  if(v){const L=qLod(q);if(L&&q.mesh){const d=cam.position.distanceTo(_sp.center),want=d<=LODD&&(!best||d<best.d);if(want)best={q,d};if(q.mesh.geometry!==L)q.mesh.geometry=L;}}if(o.visible!==v){o.visible=v;if(o.userData.blob!=null&&c.st.blobs)K.setBlob(o.userData.blob,v?o.position.x:0,v?0:-60,v?o.position.z:0,v?o.userData.h*.55:.01,c.st);}});
+ if(best){const extra=fullNow&&fullNow===best.q?0:TB.full;if(TB.main+TB.sh+extra<=TB.cap-2000)best.q.mesh.geometry=best.q.full;}QN.tb=[TB.main,TB.sh];}
 function qTick(c,rd){if(QN.st!==c.st){qDrop();QN.st=c.st;}QN.tk-=rd;if(QN.tk<=0){QN.tk=.5;qSync(c);}
  const N=c.vc.nav;QN.list.slice().forEach(q=>{if(q.walk&&q.ag&&N){q.wt+=rd;const ev=N.update(q.ag,rd);if(ev||!q.ag.path||q.wt>9){N.stop(q.ag);q.walk=0;q.ag.anchored=true;if(q.st!=='out'){K.play(q.o,'Idle',.3);q.o.rotation.y=q.goal[2];}}}
   if(q.st==='out'){q.t+=rd;if(!q.walk||q.t>9)qKill(c.st,q);}});qVis(c);}
-function qKill(st,q){const i=QN.list.indexOf(q);if(i>=0)QN.list.splice(i,1);const N=VCf()&&VCf().nav;if(N&&q.ag)N.drop(q.ag);if(q.mesh&&q.full)q.mesh.geometry=q.full;   /* ร่างเต็มกลับก่อนคืน GPU (บัฟเฟอร์ร่วม) แล้วค่อยทิ้ง index ของร่างไกล */
+function qKill(st,q){const i=QN.list.indexOf(q);if(i>=0)QN.list.splice(i,1);const bi=q.o.userData.blob;q.o.userData.blob=null;if(bi!=null){if(st&&st.blobs)K.setBlob(bi,0,-60,0,.01,st);if(QN.bst===st)QN.bfree.push(bi);}   /* ช่องเงาวงกลมคืนเข้ากองของเวที (ใช้ซ้ำ ไม่เพิ่มช่องใหม่) */const N=VCf()&&VCf().nav;if(N&&q.ag)N.drop(q.ag);if(q.mesh&&q.full)q.mesh.geometry=q.full;   /* ร่างเต็มกลับก่อนคืน GPU (บัฟเฟอร์ร่วม) แล้วค่อยทิ้ง index ของร่างไกล */
  try{K.dropChar(q.o,st);}catch(e){}if(q.lod)try{q.lod.dispose();}catch(e){}}
 function qDrop(){QN.list.slice().forEach(q=>qKill(QN.st,q));QN.list=[];}
+/* เงาวงกลมลูกค้า: จองครั้งเดียวต่อเวที 4 ช่อง (st.blobs มี 16 ช่อง · K.dropChar แค่ซ่อนช่อง ไม่คืน) → หมุนใช้ซ้ำตลอดการเสิร์ฟ */
+function qBlob(st){if(QN.bst!==st){QN.bst=st;QN.bfree=[];QN.bn=0;}if(QN.bfree.length)return QN.bfree.pop();if(QN.bn>=4||!K.addBlob)return null;const cap=st.blobs?st.blobs.instanceMatrix.count:16;if(st.blobs&&st.blobs.count>=cap)return null;QN.bn++;return K.addBlob(0,-60,0,.01,st);}
+/* ร่างไกลสร้างตอนเครื่องว่าง (ไม่กระตุกตอนเห็นครั้งแรก) */
+function qIdle(q){const f=()=>{try{if(QN.list.indexOf(q)>=0)qLod(q);}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:1500});else setTimeout(f,200);}
 /* เสิร์ฟ (op 'run|cook|<เมนู>|<ช่องคิว>|<n>') → ลูกค้าคนนั้นเดินออก · ที่เหลือขยับเข้าคิวตอน sync */
 function qServed(i){const c=ctx();if(!c)return;const live=QN.list.filter(q=>q.st!=='out').sort((a,b)=>a.slot-b.slot),q=live[i];if(q){if(q.o)K.once(q.o,'Wave','Idle');setTimeout(()=>qLeave(c,q),500);}}
 
@@ -390,6 +398,6 @@ function drop(){if(M){if(G.JMG&&G.JMG.active&&G.JMG.active())G.JMG.abort('scene'
 
 G.JV3={view:vopen,frame,drop,active:()=>!!M,kinds:Object.keys(BUILD),
  stat:()=>({kind:M&&M.kind,t:M?now(M):null,n:M&&M.I?M.I.n:0,err:M&&M.P?{R:M.P.arms.R&&M.P.arms.R.err,L:M.P.arms.L&&M.P.arms.L.err,mx:M.emax||0,at:M.emaxAt}:null,bad:!!(M&&M.bad),
-  q:QN.list.map(q=>({name:q.name,st:q.st,slot:q.slot,lod:!!(q.mesh&&q.lod&&q.mesh.geometry===q.lod),vis:q.o.visible,x:+q.o.position.x.toFixed(2),z:+q.o.position.z.toFixed(2)})),qBusy:QN.busy,fx:FX.length,hid:!!(M&&M.hid)}),
+  tb:QN.tb,bn:QN.bn,q:QN.list.map(q=>({name:q.name,st:q.st,slot:q.slot,blob:q.o.userData.blob,lod:!!(q.mesh&&q.lod&&q.mesh.geometry===q.lod),vis:q.o.visible,x:+q.o.position.x.toFixed(2),z:+q.o.position.z.toFixed(2)})),qBusy:QN.busy,fx:FX.length,hid:!!(M&&M.hid)}),
  _open:open,_close:()=>{if(M)close(M);},_qWant:qWant};
 })();
