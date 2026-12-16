@@ -249,7 +249,7 @@ body.land .ln-card small,.mc .ln-card.sel small{display:block}
 #pow{position:absolute;left:50%;right:auto;top:auto;bottom:calc(var(--sab) + 60px);transform:translateX(-50%);width:min(56vw,240px);height:6px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.28);overflow:hidden}
 #pow i{position:absolute;left:0;top:0;bottom:0;right:auto;width:0;height:100%!important;border-radius:0;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);filter:saturate(.35) brightness(.85);transition:none}
 #pow.armed i{background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);filter:none}
-#pow .tk{position:absolute;left:10%;right:auto;top:0;bottom:0;width:2px;height:auto;background:rgba(255,255,255,.85);box-shadow:none}
+#pow .tk{position:absolute;left:10%;right:auto;top:0;bottom:0;width:2px;height:auto;background:rgba(255,255,255,.85);box-shadow:none;min-width:0;min-height:0;padding:0;border:0;border-radius:0}   /* R4: ขีด 10% ใช้คลาส .tk ซ้ำกับปุ่ม (min-width 120 · min-height 44) → เป็นก้อนขาวบังแถบ · ล้างค่าปุ่มออก */
 #pow.armed .tk{display:none}
 #powl{position:absolute;left:50%;right:auto;top:auto;bottom:calc(var(--sab) + 68px);transform:translateX(-50%);font-size:11px;background:none;border:0;padding:0;border-radius:0;text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.6);white-space:nowrap;color:#fdebd0}
 #powl.armed{color:#fff}
@@ -291,3 +291,20 @@ body.land #mhome .plate{align-self:flex-start;margin-top:calc(var(--sat))}
 @keyframes tbump{0%{transform:scale(.6)}60%{transform:scale(1.35);color:#fcd34d}100%{transform:scale(1)}}
 #over .rr .pt{margin-left:auto;color:#ffe3a3;font-weight:700}
 @media (prefers-reduced-motion:reduce){.tpop{animation-duration:.01s;animation-delay:1.2s}#score .p.bump b{animation:none}}
+/* R4 (เจ้าของ 16 ธ.ค. 07:24): แถบเหรียญบนจอ หน้าแรก + ในเกม · แบบชิปเหรียญเกมดีด (#coin-chip) · ตัวเลขจากเซิร์ฟเวอร์เท่านั้น */
+#thud{position:absolute;right:calc(8px + var(--sar));top:calc(60px + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:6}
+#thud .hp{display:flex;align-items:center;gap:4px;height:24px;box-sizing:border-box;padding:0 8px 0 4px;border-radius:999px;background:rgba(18,10,4,.5);border:1px solid rgba(251,191,36,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fdebd0;font-weight:800;font-size:12px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap}
+#thud .hp.hide{display:none}
+#thud .hp small{font-size:9px;font-weight:700;padding:2px 4px;border-radius:5px;background:rgba(251,191,36,.22);color:#fde68a}
+#thud .hp b{color:#fcd34d;display:inline-block}
+#thud .hp.t{border-color:rgba(214,219,222,.7)}#thud .hp.t b{color:#eef1f3}#thud .hp.t small{background:rgba(214,219,222,.2);color:#e5e7eb}
+#thud .hp.p{border-color:rgba(134,239,172,.55)}#thud .hp.p b{color:#bbf7d0}#thud .hp.p small{background:rgba(134,239,172,.18);color:#bbf7d0}
+#thud .hp svg{width:14px;height:14px;flex:none}
+#thud .hp.pop b{animation:coinPop .6s ease-out}
+@keyframes coinPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.hgain{position:absolute;transform:translate(-100%,-50%);font-size:18px;font-weight:800;color:#fcd34d;-webkit-text-stroke:.8px #7a3a06;text-shadow:0 2px 0 #7a3a06,0 3px 8px rgba(0,0,0,.75);white-space:nowrap;pointer-events:none;z-index:31;animation:hgainUp 1.8s ease-out forwards}
+.hgain.t{color:#f3f4f6;-webkit-text-stroke:.8px #4b5563;text-shadow:0 2px 0 #4b5563,0 3px 8px rgba(0,0,0,.75)}
+.hgain.p{color:#bbf7d0;-webkit-text-stroke:.8px #14532d;text-shadow:0 2px 0 #14532d,0 3px 8px rgba(0,0,0,.75)}
+@keyframes hgainUp{0%{opacity:0;margin-top:10px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-26px}}
+@media (orientation:landscape) and (max-height:500px){#thud{top:calc(8px + var(--sat));right:calc(62px + var(--sar))}}
+@media (prefers-reduced-motion:reduce){#thud .hp.pop b{animation:none}.hgain{animation-duration:.01s;animation-delay:1.6s}}
