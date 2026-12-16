@@ -295,6 +295,8 @@ body.land #mhome .plate{align-self:flex-start;margin-top:calc(var(--sat))}
 #thud{position:absolute;right:calc(8px + var(--sar));top:calc(60px + var(--sat));display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:6}
 #thud .hp{display:flex;align-items:center;gap:4px;height:24px;box-sizing:border-box;padding:0 8px 0 4px;border-radius:999px;background:rgba(18,10,4,.5);border:1px solid rgba(251,191,36,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fdebd0;font-weight:800;font-size:12px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap}
 #thud .hp.hide{display:none}
+#thud .hn{display:none;max-width:112px;padding:5px 9px;border-radius:12px;background:rgba(18,10,4,.6);border:1px solid rgba(251,191,36,.55);color:#fde68a;font-size:11.5px;font-weight:600;line-height:1.35;text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#thud.nn .hn{display:block}#thud.nn .hp{display:none}
 #thud .hp small{font-size:9px;font-weight:700;padding:2px 4px;border-radius:5px;background:rgba(251,191,36,.22);color:#fde68a}
 #thud .hp b{color:#fcd34d;display:inline-block}
 #thud .hp.t{border-color:rgba(214,219,222,.7)}#thud .hp.t b{color:#eef1f3}#thud .hp.t small{background:rgba(214,219,222,.2);color:#e5e7eb}
