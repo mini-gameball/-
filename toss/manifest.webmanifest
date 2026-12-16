@@ -1,0 +1,20 @@
+{
+  "name": "ทอยเส้น · ปิดเทอมที่บ้านยาย",
+  "short_name": "ทอยเส้น",
+  "description": "ทอยเหรียญให้ใกล้เส้นที่สุด การละเล่นพื้นบ้านไทย แบบ 3 มิติ",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e0953e",
+  "theme_color": "#3c4a7a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
