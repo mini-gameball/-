@@ -327,6 +327,7 @@ body.land.has-bell #mmenu{top:calc(40px + var(--sat))}   /* R5: แผงตั�
 #pts-bar .pb-top{display:flex;align-items:center;gap:5px;line-height:1;white-space:nowrap}
 #pts-bar .pb-n{font-weight:800;font-size:15px;color:#fcd34d;display:inline-block;transition:color .3s}
 #pts-bar.up .pb-n{color:#bbf7d0}
+#pts-bar.dn{border-color:#fca5a5;box-shadow:0 0 0 2px rgba(252,165,165,.55),0 0 18px rgba(252,165,165,.5),0 4px 12px rgba(0,0,0,.4)}#pts-bar.dn .pb-n{color:#fecaca}   /* toss5b: แพ้ = แดง (ค่าเดียวกับเกมดีด) */
 #pts-bar .pb-u{font-size:10px;font-weight:600;opacity:.75}
 #pts-bar .pb-n.bump{animation:pbBump .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pbBump{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
@@ -338,5 +339,6 @@ body.land.has-bell #mmenu{top:calc(40px + var(--sat))}   /* R5: แผงตั�
 .hgain{position:absolute;transform:translate(-100%,-50%);font-size:18px;font-weight:800;color:#fcd34d;-webkit-text-stroke:.8px #7a3a06;text-shadow:0 2px 0 #7a3a06,0 3px 8px rgba(0,0,0,.75);white-space:nowrap;pointer-events:none;z-index:31;animation:hgainUp 1.8s ease-out forwards}
 .hgain.t{color:#f3f4f6;-webkit-text-stroke:.8px #4b5563;text-shadow:0 2px 0 #4b5563,0 3px 8px rgba(0,0,0,.75)}
 .hgain.p{color:#bbf7d0;-webkit-text-stroke:.8px #14532d;text-shadow:0 2px 0 #14532d,0 3px 8px rgba(0,0,0,.75)}
+.hgain.p.dn{color:#fca5a5;-webkit-text-stroke:.8px #7f1d1d;text-shadow:0 2px 0 #7f1d1d,0 3px 8px rgba(0,0,0,.75)}
 @keyframes hgainUp{0%{opacity:0;margin-top:10px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-26px}}
 @media (prefers-reduced-motion:reduce){#coin-chip.pop .n,#tc-chip.pop .n,#pts-bar .pb-n.bump,#bell-dot,#bell-btn.bb-ring{animation:none}#pts-bar{transition:none}.hgain{animation-duration:.01s;animation-delay:1.6s}}
