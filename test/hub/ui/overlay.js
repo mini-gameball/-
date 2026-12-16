@@ -24,7 +24,7 @@ const P=G.P={items:[],obs:[],range:[110,0],
  /* เปลี่ยนภาษากลางฉาก: เขียนป้ายหมุดใหม่ทั้งหมด */
  relang(){P.items.forEach(p=>{P.fill(p.e,p);P.measure(p);});},
  clear(){P.items.forEach(p=>p.e.remove());P.items=[];const s=$('leaders');if(s)s.innerHTML='';},
- obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);
+ obstacles(){P.obs=[...document.querySelectorAll('#hud .obs,#screen .obs,#ui>.hbell.on')].map(e=>{const q=e.getBoundingClientRect();return {l:q.left,r:q.right,t:q.top,b:q.bottom};}).filter(b=>b.r>b.l);
   if(P.far){const e=document.querySelector('#hud .hcam');if(e){const q=e.getBoundingClientRect();if(q.width>0)P.obs.push({l:q.left-10,r:q.right+10,t:q.top-10,b:q.bottom+10});}}   /* MAP3 รอบ 3: หมุดเกาะขอบจอเว้นระยะจากปุ่มมุมกล้อง */
   /* FIX31: แถบคำแนะนำล่าง (ไอคอน+ข้อความ ไม่ใช่ทั้งแถว) เป็นสิ่งกีดขวางด้วย · ดันป้ายขึ้น (up) · ถ้าจางหาย (opacity 0) ไม่นับ */
   const h=document.querySelector('#hud .hint');if(h&&parseFloat(getComputedStyle(h).opacity)>.1){let l=1e9,r=-1e9,t=1e9,b=-1e9;[...h.children].forEach(c=>{const q=c.getBoundingClientRect();if(q.width>0){l=Math.min(l,q.left);r=Math.max(r,q.right);t=Math.min(t,q.top);b=Math.max(b,q.bottom);}});if(r>l)P.obs.push({l:l-6,r:r+6,t:t-2,b:b+2,up:1});}},
