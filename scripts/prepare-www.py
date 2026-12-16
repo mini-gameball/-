@@ -10,6 +10,8 @@ shutil.copytree(os.path.join(site, 'flags'), os.path.join(www, 'flags'))
 if os.path.isdir(os.path.join(site, 'chars')): shutil.copytree(os.path.join(site, 'chars'), os.path.join(www, 'chars'))   # v5.26: หน้าตัวละครโหลด chars/ (ต้องฝังในแอป ไม่งั้นขึ้น 'โหลดไม่สำเร็จ')
 hub_src = os.path.join(site, os.path.dirname(page), 'hub')   # v5.28.5: ฝังฮับ "ปิดเทอมที่บ้านยาย" ทั้งโฟลเดอร์ (เจ้าของสั่ง 9 ธ.ค.) — ปุ่ม/การ์ด "ไปหมู่บ้าน" (hub/) และหน้าต่างแลกเหรียญ (hub/ui/*) ใช้ได้ในแอป
 shutil.copytree(hub_src, os.path.join(www, 'hub'))
+toss_src = os.path.join(site, os.path.dirname(page), 'toss')   # 5.29.4: ฝังทอยเส้น (หมุดลานทอยในฮับเปิด ../toss/)
+if os.path.isdir(toss_src): shutil.copytree(toss_src, os.path.join(www, 'toss'))
 hp = os.path.join(www, 'hub', 'index.html'); hs = io.open(hp, encoding='utf-8').read()
 hi = hs.find('<head>'); assert hi >= 0, 'hub: no <head>'
 hs = hs[:hi + 6] + '\n<script src="../app-shell.js"></script>' + hs[hi + 6:]   # ล็อกอิน Google แบบ native + UA ไม่มี wv เหมือนหน้าเกม
