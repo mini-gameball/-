@@ -1,0 +1,2 @@
+/* ค่าตั้งรุ่นเว็บ (สร้างโดย build.py) */
+window.TOSS_CFG = Object.assign({"ver": "toss1.0", "chars": "chars/", "fb": "live", "hub": "../hub/", "shop": false, "reward": false, "capSrv": false, "scripts": [{"url": "vendor/three.r187.min.js", "sri": "sha384-QjoyfLZEbSD7i5/jOu0OaP/ZPzrZVzG1Ih1DWJXarzDuPTTBfIO9I4G9SpHDRmV3", "w": 12}, {"url": "toss.js", "sri": "sha384-t6zLwTwtj+rn4P7Bo0p1XiSLrTdhD77GqH5H5u36lYZMsfjYLDADBQvkRiCEIvP0", "w": 3}]}, window.TOSS_CFG_OVERRIDE || {});

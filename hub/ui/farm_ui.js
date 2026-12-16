@@ -46,7 +46,19 @@ const NEWIC={
  gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2-4-6-3-5-1 0 1 2 1 5 1zM12 9c2-4 6-3 5-1 0 1-2 1-5 1z"/>',
  chest:'<path d="M4 11a8 6 0 0 1 16 0z"/><rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M4 15h16"/><rect x="10.5" y="13.5" width="3" height="3.4" rx=".6"/>',
  swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
- up:'<path d="M12 19V5M6 11l6-6 6 6"/>'};
+ up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+ /* CAREERS-FARM: พืชไร่/สวน + เครื่องมือ f2 (เส้นเดียวหัวมนแบบเดียวกัน) */
+ corn:'<path d="M12 21c-3-2-4-6-4-10 0-3 2-6 4-8 2 2 4 5 4 8 0 4-1 8-4 10z"/><path d="M12 5v14M9 9h6M9 13h6"/><path d="M8 18c-2-1-3-3-3-5M16 18c2-1 3-3 3-5"/>',
+ peanut:'<path d="M9 3.5c-3 1.5-3 5 0 6.5s3 4 0 6c-1 1-1 3 1 4 3 1 6-1 6-4 0-2-1-3-2-4 1-1 2-2 2-4 0-3-4-6-7-4.5z"/><circle cx="11" cy="8" r=".7"/><circle cx="13.5" cy="16" r=".7"/>',
+ cassava:'<path d="M5 19c-1-2 0-4 2-6l8-8c2-1 4 0 4 2 0 1-1 2-2 3l-8 8c-2 2-3 2-4 1z"/><path d="M8 14l2 2M11 11l2 2"/>',
+ cane:'<path d="M8 21L10 4M13 21l1-17M17 21l-1-17"/><path d="M9 9h2M9.5 14h2M13.5 8h2M14 15h2"/><path d="M10 4c-2-1-4-1-5 0M14 4c2-1 4-1 5 0"/>',
+ durian:'<circle cx="12" cy="13" r="7"/><path d="M12 6V3M8 8L6.5 6.5M16 8l1.5-1.5M5 13H3M19 13h2M7.5 18L6 19.5M16.5 18l1.5 1.5"/><path d="M9 11l1.5 1.5M13 14l1.5 1.5M9 15l1 1"/>',
+ banana:'<path d="M5 6c1 8 6 13 14 12-1 1-3 2-5 2-6 0-10-5-9-14z"/><path d="M6 6L5 4"/>',
+ mango:'<path d="M12 4c5 0 8 4 7 9s-5 8-9 7-6-5-5-9c1-3 3-7 7-7z"/><path d="M12 4c0-1 1-2 2-2"/>',
+ cup:'<path d="M6 8h12l-1.5 11h-9z"/><path d="M6 8c0-2 12-2 12 0"/><path d="M9 12h6"/>',
+ pole:'<path d="M4 20L16 6"/><path d="M16 6c1-2 3-3 5-2-1 2-2 3-4 3"/><path d="M14 8l-3-1M18 4l1 3"/>',
+ oxcart:'<circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M3 12h18l-2 3H5zM6 12V7M18 12V7M12 12V8"/>',
+ bucket:'<path d="M5 8h14l-2 12H7z"/><path d="M5 8c0-3 14-3 14 0"/><path d="M8 4c0-2 8-2 8 0"/>'};
 if(window.ICONS)for(const k in NEWIC)if(!window.ICONS[k])window.ICONS[k]=NEWIC[k];
 const ic=(n,s)=>window.ic(n,s);
 /* ---------- นาฬิกาเซิร์ฟเวอร์: เวลาแสดงผล = serverNow + (performance.now() − t ที่ได้คำตอบ) · ไม่ใช้ Date.now() ตัดสินอะไร ---------- */
@@ -55,11 +67,12 @@ const now=()=>CK.ok?CK.off+performance.now():null;
 const sync=(serverNow)=>{if(typeof serverNow=='number'&&isFinite(serverNow)){CK.off=serverNow-performance.now();CK.ok=true;}};
 const pad=n=>(n<10?'0':'')+n;
 const fmtDur=(sec,withSec)=>{sec=Math.max(0,sec);if(withSec){sec=Math.floor(sec);return pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60);}const tm=Math.ceil(sec/60);return Math.floor(tm/60)+':'+pad(tm%60);};   /* นาทีปัดขึ้น: เหลือ 17:41:30 แสดง 17:42 (ไม่บอกเวลาน้อยกว่าจริง) */
+const fmtDays=sec=>{const m=Math.ceil(Math.max(0,sec)/60),h=Math.floor(m/60);return h>=48?T('h2c.tick.d',{d:Math.floor(h/24),h:h%24}):Math.floor(m/60)+':'+pad(m%60);};   /* CAREERS-FARM: ≥ 48 ชม. แสดงเป็นวัน (ทุเรียน 7 วัน) */
 const thClock=(ms)=>{const t=new Date(ms+7*3600e3);return pad(t.getUTCHours())+':'+pad(t.getUTCMinutes());};   /* แสดงนาฬิกาไทย (UTC+7) ของเวลาเซิร์ฟเวอร์ */
 const remain=(until)=>{const n=now();return n==null?null:Math.max(0,(until-n)/1000);};
 setInterval(()=>{const els=document.querySelectorAll('[data-until]');if(!els.length)return;
  els.forEach(e=>{const r=remain(+e.dataset.until);if(r==null)return;const fmt=e.dataset.fmt||'hms',lab=e.querySelector('.tx');
-  const txt=r<=0?T('h2.ready'):(fmt=='hm'?fmtDur(r):fmtDur(r,true));if(lab&&lab.textContent!==txt)lab.textContent=txt;
+  const txt=r<=0?T('h2.ready'):(fmt=='hmd'?fmtDays(r):fmt=='hm'?fmtDur(r):fmtDur(r,true));if(lab&&lab.textContent!==txt)lab.textContent=txt;
   if(r<=0&&!e.dataset.zero){e.dataset.zero=1;try{document.dispatchEvent(new CustomEvent('h2-tick-zero',{detail:e.dataset.id||null}));}catch(x){}}});},1000);
 /* ---------- ชิ้นส่วน ---------- */
 const coin=(n,cls)=>'<span class="h2rw '+(cls||'')+'"><span class="h2coin">'+ic('coin',14)+'</span>'+(n==null?'':N(n))+'</span>';
@@ -131,28 +144,30 @@ document.addEventListener('h2-money',hudCoinsUpdate);
 const hdr=(title,icon)=>({title,icon});
 const V={};
 /* แผ่นแปลง (ทุ่ง) */
-V.plot=vm=>{const st=vm.st,ripe=st=='ripe',emp=st=='empty',n=now(),rem=vm.readyAt!=null&&n!=null?Math.max(0,(vm.readyAt-n)/1000):null;
+V.plot=vm=>{const st=vm.st,ripe=st=='ripe',emp=st=='empty',n=now(),rem=vm.readyAt!=null&&n!=null?Math.max(0,(vm.readyAt-n)/1000):null,tx=vm.tx||{};
  const stT=emp?T('h2.plot.empty'):ripe?T('h2.plot.ripe'):st=='young'?T('h2.plot.young'):T('h2.plot.grow');
  const done=(vm.care||[]).filter(c=>c.done).length;
+ /* ไร่/สวน (vm.ext): นับถอยหลังเป็นวัน · ไม้ยืนต้นที่เก็บแล้ว = "เก็บได้อีกใน" (จากรอบ re ของเซิร์ฟเวอร์) */
+ const wait=!ripe&&rem!=null?(vm.ext?'<div class="h2row" style="margin-top:7px;gap:6px;font-size:12px"><span>'+T(vm.regrow?'h2c.plot.regrow':'h2c.plot.first',{t:''}).trim()+'</span><span class="h2lockt" data-until="'+vm.readyAt+'" data-fmt="hmd">'+ic('sand',12)+'<span class="tx">'+fmtDays(rem)+'</span></span></div>':
+  '<div class="h2lockt" data-until="'+vm.readyAt+'" data-fmt="hm" style="margin-top:7px">'+ic('sand',12)+'<span class="tx">'+T('h2.plot.readyIn',{t:fmtDur(rem)})+'</span></div>'):'';
  let h='';
- if(!emp)h+='<div class="h2row sb" style="margin-top:8px;font-size:12px;gap:8px"><span style="min-width:0">'+stT+' · '+T('h2.plot.cycle',{h:vm.cycleH})+'</span>'+tg((ripe?100:Math.min(99,vm.pct||0))+'%',ripe?'ok':'',ripe?'check':'')+'</div>'+bar(ripe?100:vm.pct)+
-  (!ripe&&rem!=null?'<div class="h2lockt" data-until="'+vm.readyAt+'" data-fmt="hm" style="margin-top:7px">'+ic('sand',12)+'<span class="tx">'+T('h2.plot.readyIn',{t:fmtDur(rem)})+'</span></div>':'');
- else h+='<div class="t" style="margin-top:8px">'+T('h2.plot.emptyHint')+'</div>';
+ if(!emp)h+='<div class="h2row sb" style="margin-top:8px;font-size:12px;gap:8px"><span style="min-width:0">'+stT+' · '+T('h2.plot.cycle',{h:vm.cycleH})+'</span>'+tg((ripe?100:Math.min(99,vm.pct||0))+'%',ripe?'ok':'',ripe?'check':'')+'</div>'+bar(ripe?100:vm.pct)+wait+(vm.tree?'<div class="t" style="font-size:11px;margin-top:5px">'+T('h2c.plot.tree')+'</div>':'');
+ else h+='<div class="t" style="margin-top:8px">'+(tx.hint||T('h2.plot.emptyHint'))+'</div>';
  if(!emp)h+='<div class="h2row sb" style="margin-top:12px;align-items:flex-end;gap:8px"><div style="min-width:0"><div class="t" style="font-size:11px">'+T('h2.plot.care',{n:done,m:(vm.care||[]).length})+'</div><div class="h2dots" style="margin-top:4px">'+(vm.care||[]).map(c=>'<b class="'+(c.done?'ok':'')+'" title="'+T('h2.care.'+c.k)+'">'+ic(c.k=='water'?'can':c.k=='weed'?'weed':'bird',13)+'</b>').join('')+'</div></div>'+
-  '<div style="text-align:right"><div class="t" style="font-size:11px">'+T('h2.plot.est')+'</div><div class="h1" style="color:#ffe7a8">'+T('h2.plot.estN',{n:N(vm.est)})+'</div></div>'+
+  '<div style="text-align:right"><div class="t" style="font-size:11px">'+T('h2.plot.est')+'</div><div class="h1" style="color:#ffe7a8">'+(tx.est?T('h2c.plot.est1',{n:N(vm.est),u:tx.est}):T('h2.plot.estN',{n:N(vm.est)}))+'</div></div>'+
   (vm.barn&&vm.barn.max>0?'<div style="text-align:right"><div class="t" style="font-size:11px">'+T('h2.plot.barn')+'</div><div class="h2s">'+N(vm.barn.n)+'/'+N(vm.barn.max)+'</div></div>':'')+'</div>';
- const pa=vm.plantAll||{};
+ const pa=vm.plantAll;
  h+='<div class="h2row h2foot" style="gap:10px"><div style="flex:1;min-width:0">'+
-  (ripe?tkx(T('h2.plot.harvest'),'sickle','',T('h2.mg10'),'plot-harvest:'+vm.id):emp?tkx(T('h2.plot.plant'),'sprout','',T('h2.plot.pickSeed'),'plot-plant:'+vm.id):tkx(T('h2.plot.notYet'),'sand','wait',rem!=null?T('h2.plot.readyIn',{t:fmtDur(rem)}):''))+'</div>'+
-  rbx('tractor',T('h2.plot.plantAll'),pa.lock?'lock':'',pa.lock?T('h2.skill',{n:pa.lv}):'','plot-all')+'</div>';
+  (ripe?tkx(tx.harvest||T('h2.plot.harvest'),'sickle','',T('h2.mg10'),'plot-harvest:'+vm.id):emp?tkx(tx.plant||T('h2.plot.plant'),'sprout','',T('h2.plot.pickSeed'),'plot-plant:'+vm.id):tkx(T('h2.plot.notYet'),'sand','wait',rem!=null?(vm.ext?fmtDays(rem):T('h2.plot.readyIn',{t:fmtDur(rem)})):''))+'</div>'+
+  (pa===null?'':rbx('tractor',T('h2.plot.plantAll'),(pa||{}).lock?'lock':'',(pa||{}).lock?T('h2.skill',{n:pa.lv}):'','plot-all'))+'</div>';
  return {title:(vm.name||'')+(vm.cropName?' · '+vm.cropName:''),icon:vm.cropIco||'rice',html:h};};
 /* ปลูกอะไรดี (สวน) */
-V.plant=vm=>{const card=s=>{const lk=s.lock;return '<div class="h2seed'+(s.sel?' sel':'')+(lk?' lock':'')+'"'+(lk?'':' data-act="seed:'+s.k+'"')+'>'+ci(s.ico,'',22)+'<div><b>'+E(s.name)+'</b><span class="sd">'+(lk?T('h2.skillShort',{n:lk.lv}):T('h2.seedLine',{h:s.hours,c:s.cost?(s.cost==1?T('h2.seedCost1'):T('h2.seedCost',{n:N(s.cost)})):T('h2.free')})+'<br>'+T('h2.yield',{y:s.yield}))+'</span>'+(lk?'':'<span class="sd1">'+T('h2.seedShort',{h:s.hours,y:E(s.yield||'–'),c:s.cost?(s.cost==1?T('h2.seedCost1'):T('h2.seedCost',{n:N(s.cost)})):T('h2.free')})+'</span>')+'</div>'+
+V.plant=vm=>{const card=s=>{const lk=s.lock,cs=s.cost?(s.cost==1?T('h2.seedCost1'):T('h2.seedCost',{n:N(s.cost)})):T('h2.free');return '<div class="h2seed'+(s.sel?' sel':'')+(lk?' lock':'')+'"'+(lk?'':' data-act="seed:'+s.k+'"')+'>'+ci(s.ico,'',22)+'<div><b>'+E(s.name)+'</b><span class="sd">'+(lk?T('h2.skillShort',{n:lk.lv}):(s.durT?T('h2c.seedLineT',{t:s.durT,c:cs}):T('h2.seedLine',{h:s.hours,c:cs}))+'<br>'+T('h2.yield',{y:s.yield}))+'</span>'+(lk?'':'<span class="sd1">'+(s.durT?T('h2c.seedShortT',{t:s.durT,y:E(s.yield||'–'),c:cs}):T('h2.seedShort',{h:s.hours,y:E(s.yield||'–'),c:cs}))+'</span>')+'</div>'+
    (s.ask?'<i class="ask">'+T('h2.yaiAsks')+'</i>':'')+(s.hot?'<span class="corner">'+tg(T('h2.hot'),'hot')+'</span>':'')+(lk?'<span class="corner">'+tg(T('h2.skill',{n:lk.lv}),'','lock')+'</span>':'')+'</div>';};
  const sel=(vm.seeds||[]).find(s=>s.sel);
- return {title:T('h2.plant.title',{n:vm.slot}),icon:'sprout',html:'<div class="t" style="margin:2px 0 10px">'+(vm.backAt!=null?T('h2.plant.back',{t:thClock(vm.backAt)}):'')+'</div><div class="h2g2">'+(vm.seeds||[]).map(card).join('')+'</div>'+
+ return {title:vm.title||T('h2.plant.title',{n:vm.slot}),icon:'sprout',html:'<div class="t" style="margin:2px 0 10px">'+(vm.backAt!=null?T('h2.plant.back',{t:thClock(vm.backAt)}):'')+'</div><div class="h2g2">'+(vm.seeds||[]).map(card).join('')+'</div>'+
   '<div class="h2row h2foot" style="gap:10px"><div style="flex:1;min-width:0">'+(sel?tkx(T('h2.plant.go',{n:sel.name,c:sel.cost?N(sel.cost):T('h2.free')}),'sprout','',T('h2.plant.waterNow'),'plant-go'):tkx(T('h2.plant.pick'),'sprout','wait',''))+'</div>'+
-  rbx('can',T('h2.plant.waterAll'),vm.waterAll?'sel':'','','plant-water')+'</div>'};};
+  (vm.waterAll===null?'':rbx('can',T('h2.plant.waterAll'),vm.waterAll?'sel':'','','plant-water'))+'</div>'};};
 /* ภารกิจยาย */
 V.yai=vm=>{const L={e:T('h2.lvE'),m:T('h2.lvM'),h:T('h2.lvH')},r=vm.leftSec;
  const q=x=>'<div class="h2qc'+(x.done&&!x.got?' done':'')+(x.got?' got':'')+'"><span class="lv '+x.lvl+'">'+L[x.lvl]+'</span><div class="qi">'+ic(x.ico,22)+'</div><div class="qt"><b>'+E(x.title)+'</b><span>'+E(x.sub||'')+'</span>'+(x.done||x.got?'':bar(x.pct,'margin-top:4px;height:7px'))+'</div><div class="qr">'+
@@ -166,7 +181,7 @@ V.yai=vm=>{const L={e:T('h2.lvE'),m:T('h2.lvM'),h:T('h2.lvH')},r=vm.leftSec;
   (vm.kid?'<div class="t" style="font-size:11px;margin-top:8px">'+T('h2.yai.kid')+'</div>':'')};};
 /* ตลาด */
 V.market=vm=>{const row=x=>'<div class="h2mrow">'+ci(x.ico,'',20)+'<div class="nm"><b>'+E(x.name)+(x.hot?' '+tg(T('h2.mk.short'),'hot'):'')+'</b><span class="sd">'+T('h2.mk.price',{p:x.price})+' <span class="'+(x.pct>=0?'h2up':'h2dn')+'">'+(x.pct>=0?'↑':'↓')+Math.abs(x.pct)+'%</span> · '+
-  (x.hold?tg(T('h2.mk.hold',{n:x.hold})):x.fresh=='old'?tg(T('h2.mk.old'),'old'):x.fresh=='fresh'?tg(T('h2.mk.fresh'),'ok'):E(x.freshTxt||''))+'</span></div>'+
+  (x.hold?tg(T('h2.mk.hold',{n:x.hold})):x.fresh=='old'?tg(x.gd?T('job.wilt',{m:x.gd.m,o:x.gd.o}):T('h2.mk.old'),'old'):x.fresh=='fresh'?tg(x.gd?T('job.fresh',{h:x.gd.h}):T('h2.mk.fresh'),'ok'):E(x.freshTxt||''))+(x.q1?' '+tg(T('job.q1',{n:x.q1}),'ok','sparkle'):'')+'</span></div>'+
   '<div class="h2step"><button data-act="mk-qty:'+x.k+':-1" aria-label="−">−</button><b>'+N(x.qty)+'</b><button data-act="mk-qty:'+x.k+':1" aria-label="+">+</button></div><div class="sum">'+coin(x.sum)+'</div></div>';
  const capP=vm.capMax?100-vm.capLeft/vm.capMax*100:0;
  return {title:T('h2.mk.title'),icon:'stall',html:'<div class="t" style="margin-top:4px">'+T('h2.mk.cap',{n:'<b style="color:#ffe7a8">'+N(vm.capLeft)+'</b>',m:N(vm.capMax)})+'</div><div class="h2cap" style="margin-top:5px"><i style="width:'+capP.toFixed(0)+'%"></i></div>'+
@@ -176,12 +191,18 @@ V.market=vm=>{const row=x=>'<div class="h2mrow">'+ci(x.ico,'',20)+'<div class="n
   '<div class="h2row h2foot" style="gap:10px"><div style="flex:1;min-width:0">'+(vm.capFull||vm.total<=0?tkx(vm.capFull?T('h2.mk.full'):T('h2.mk.none'),'coin','wait',''):tkx(T('h2.mk.sell',{n:N(vm.total)}),'coin','',vm.total>=vm.capLeft?T('h2.mk.fills'):'','mk-sell'))+'</div>'+rbx('book',T('h2.mk.book'),'','','mk-book')+'</div>'};};
 /* ฝีมือชาวนา */
 V.joblv=vm=>{const nd=p=>'<div class="h2node '+p.st+'"><div class="lvb">'+ic(p.ico,26)+'</div><em>'+T('h2.skillN',{n:p.lv})+'</em><small>'+p.txt+'</small></div>';
- const tl=t=>'<div class="h2tool">'+rbx(t.ico,'',t.st=='own'?'sel':t.st=='lock'?'lock':'',t.st=='lock'?T('h2.skill',{n:t.lv}):'',t.st=='buy'?'tool-buy:'+t.id:'')+'<small>'+E(t.name)+'<br>'+(t.st=='own'?T('h2.have'):t.st=='buy'?N(t.price):'')+'</small></div>';
+ const many=(vm.tools||[]).length>7,tl=t=>'<div class="h2tool"'+(many?' style="flex:0 0 19%"':'')+'>'+rbx(t.ico,'',t.st=='own'?'sel':t.st=='lock'?'lock':'',t.st=='lock'?T('h2.skill',{n:t.lv}):'',t.st=='buy'?'tool-buy:'+t.id:'')+'<small>'+E(t.name)+'<br>'+(t.st=='own'?T('h2.have'):t.st=='buy'?N(t.price):'')+'</small></div>';
  return {title:T('h2.joblv.title'),icon:'rice',html:'<div class="h2row" style="gap:12px;margin-top:8px"><div class="rbw sel"><button class="rb" style="width:62px;height:62px" aria-label="'+T('h2.skillN',{n:vm.lv})+'"><b style="font-size:24px">'+vm.lv+'</b><i class="gem">'+ic('check',11)+'</i></button></div>'+
   '<div style="flex:1;min-width:0"><div class="h2s" style="color:#ffe7a8">'+E(vm.title)+'</div><div class="h2row sb" style="font-size:11px;margin:3px 0;gap:6px"><span>'+T('h2.xpOf',{x:N(vm.xp),m:N(vm.need)})+'</span><span>'+T('h2.toSkill',{n:N(vm.toNext),l:vm.lv+1})+'</span></div>'+bar(vm.pct)+'<div class="t" style="font-size:10.5px;margin-top:4px">'+T('h2.joblv.same')+'</div></div></div>'+
   '<div class="h2s" style="margin-top:14px">'+T('h2.joblv.path')+'</div><div class="h2track">'+(vm.path||[]).map(nd).join('')+'</div>'+
-  '<div class="h2s" style="margin-top:14px">'+T('h2.joblv.tools')+'</div><div class="h2row" style="gap:2px;margin-top:8px;align-items:flex-start">'+(vm.tools||[]).map(tl).join('')+'</div>'+
+  '<div class="h2s" style="margin-top:14px">'+T('h2.joblv.tools')+'</div><div class="h2row'+(many?' wrap':'')+'" style="gap:2px'+(many?' 4px':'')+';margin-top:8px;align-items:flex-start">'+(vm.tools||[]).map(tl).join('')+'</div>'+
+  (vm.barn?'<div class="h2row sb" style="margin-top:10px;font-size:12px;gap:8px">'+tg(ic('barn',12)+T('h2c.barn.cap',{n:N(vm.barn.n),m:N(vm.barn.max)}))+'<span class="t" style="font-size:11px;text-align:right">'+T('h2c.joblv.barnNote')+'</span></div>':'')+
   (vm.buy?'<div class="h2foot">'+tkx(T('h2.joblv.buy',{n:E(vm.buy.name),p:N(vm.buy.price)}),'scare','',E(vm.buy.benefit),'tool-buy:'+vm.buy.id)+'</div>':'')};};
+/* สมุดของฝากยาย (หน้าใหม่ f2 = ตำไทย ข้าวโพดต้ม กล้วยบวชชี มะม่วงน้ำปลาหวาน) · vm {pages:[{id,name,done,need:[{k,name,have,n}],can}]} · ปุ่ม book-give:id */
+V.book=vm=>{const pg=x=>'<div class="h2mrow" style="align-items:flex-start;flex-wrap:wrap;gap:6px 10px"><div class="nm" style="flex:1 1 150px"><b>'+E(x.name)+'</b><span class="sd" style="white-space:normal;display:block;margin-top:3px">'+
+  x.need.map(q=>'<span style="'+(q.have>=q.n?'color:#bfe8a8':'')+'">'+E(q.name)+' '+N(q.have)+'/'+N(q.n)+'</span>').join(' · ')+'</span></div>'+
+  '<div class="sum">'+(x.done?tg(T('h2c.book.done'),'ok','check'):x.can?'<button class="h2mini gold" data-act="book-give:'+x.id+'">'+ic('gift',16)+T('h2c.book.give')+'</button>':tg(T('h2c.book.none'),'','lock'))+'</div></div>';
+ return {title:T('h2c.book.title'),icon:'book',html:'<div class="t" style="margin-top:4px;font-size:12px;line-height:1.4">'+T('h2c.book.sub')+'</div><div style="margin-top:6px">'+(vm.pages||[]).map(pg).join('')+'</div>'};};
 /* ชั้น (เลเวลรวม) */
 V.plv=vm=>{const src=s=>'<div class="h2rowline">'+ic(s.ico,20)+'<span>'+E(s.text)+'</span>'+tg(E(s.tag))+'<b>+'+N(s.xp)+'</b></div>';
  const gate=g=>'<div class="h2tool">'+rbx(g.ico,'',g.ok?'sel':'lock',g.ok?'':T('h2.lvN',{n:g.lv}),'')+'<small>'+g.txt+'</small></div>';

@@ -10,6 +10,7 @@ var KEYS={
  'marble.abSync':"'0' = ช่วงอายุยังไม่ได้ส่งเซิร์ฟเวอร์ (safety.html ของเกมเดิมก็ซิงก์ตามธงนี้)",
  'marble.av.b':'ตัวละครพื้นฐาน kla|keng|fang|oi (charpage v5.26)',
  'marble.av.k':'สีผิว light|tan|deep|dark',
+ 'marble.cosCache':'§20 ของที่ใส่ไว้ (เกมดีดเขียน · ฮับอ่าน/เขียน o และ av เท่านั้น ไม่แตะคีย์อื่น) JSON {m,ax,fx,fxLv, o:{ช่อง:id o_*}, av:{b,k}} — ภาพอย่างเดียว เซิร์ฟเวอร์ตัดสินเสมอ (engine/wear.js)',
  'marble.playerKey':'กุญแจเครื่อง (ทางเก่าของชื่อ)',
  'marble.nameSecret':'กุญแจลับของชื่อ v5.17',
  'marble.nk':"'1' = เขียน nameKeys สำเร็จแล้ว",

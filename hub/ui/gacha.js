@@ -67,11 +67,11 @@ const TX={
  retry:['ตรวจผลอีกครั้ง','Check again'],reload:['ลองอีกครั้ง','Try again'],
  waitTag:['รอผล','Waiting'],busyBack:['รอผลสุ่มก่อน แล้วค่อยกลับ','Wait for the result, then go back'],
  /* v2: หมวด คลัง ที่มา ล็อก ปลด */
- cat_m:['ลูกแก้ว','Marble'],cat_fx:['เอฟเฟกต์','Effect'],cat_o:['ชุด','Outfit'],cat_d:['ของแต่งบ้าน','Home decor'],cat_arm:['ลายแขน','Arm pattern'],
+ cat_m:['ลูกแก้ว','Marble'],cat_fx:['เอฟเฟกต์','Effect'],cat_o:['ชุด','Outfit'],cat_d:['ของแต่งบ้าน','Home decor'],cat_arm:['ลายแขน','Arm pattern'],cat_t:['ตราทอยเส้น','Toss-coin stamp'],inv_t:['เข้าคลังตราทอยเส้น','Goes to the toss-coin stamp book'],
  inv_m:['เข้าคลังเกมดีดลูกแก้ว','Goes to the marble-game bag'],inv_v:['เข้าคลังหมู่บ้าน','Goes to the village bag'],
- invIn_m:['เข้าคลังเกมดีดลูกแก้วแล้ว','Added to your marble-game bag'],invIn_v:['เข้าคลังหมู่บ้านแล้ว','Added to your village bag'],
+ invIn_t:['เข้าคลังตราทอยเส้นแล้ว','Added to your toss-coin stamp book'],invIn_m:['เข้าคลังเกมดีดลูกแก้วแล้ว','Added to your marble-game bag'],invIn_v:['เข้าคลังหมู่บ้านแล้ว','Added to your village bag'],
  origin:['ได้จากหีบผ้ายาย',"From Grandma's chest"],excl:['เฉพาะหีบ','Chest only'],
- cur_c:['เหรียญ','coins'],cur_c2:['เหรียญหลัก','main coins'],cur_m:['เหรียญลูกแก้ว','marble coins'],
+ cur_c:['เหรียญ','coins'],cur_t:['เหรียญทอย','toss coins'],origin_t:['ได้จาก {n}','From {n}'],short_t:['เหรียญทอยไม่พอ · ขาด {n}','Not enough toss coins · {n} short'],e_coins_t:['เหรียญทอยไม่พอ','Not enough toss coins'],e_nocoin_t:['เหรียญทอยไม่พอ · รอครบเวลาเปิดใช้ได้ฟรี','Not enough toss coins · wait and it is free'],cur_c2:['เหรียญหลัก','main coins'],cur_m:['เหรียญลูกแก้ว','marble coins'],
  lockT:['รอเปิดใช้ {t}','Ready in {t}'],ready:['ใช้ได้แล้ว','Ready to use'],
  ulBtn:['เปิดใช้เลย · {n} {cur}','Use now · {n} {cur}'],ulArm:['แตะอีกครั้ง · จ่าย {n} {cur}','Tap again · pay {n} {cur}'],
  ulNo:['{p} ของราคาร้าน {sp} · ถามยืนยันก่อนจ่าย','{p} of the shop price {sp} · asks before paying'],ulNoRef:['{p} ของราคาอ้างอิง {sp} · ถามยืนยันก่อนจ่าย','{p} of the reference price {sp} · asks before paying'],
@@ -103,9 +103,9 @@ Object.assign(window.ICONS||{},{
  gc_chest:'<path d="M4 11h16v8.5H4z"/><path d="M4 11c0-4 2-6 8-6s8 2 8 6"/><path d="M10.5 11v3h3v-3"/><path d="M4 15h6.5M13.5 15H20"/>',/* หีบไม้ */
  gc_pants:'<path d="M7 4h10l1 16h-4l-2-10-2 10H6z"/><path d="M7 7h10"/>',gc_shoes:'<path d="M4 15c0-3 3-4 5-4l3 1c2 .6 6 1 8 2.4V17H4z"/><path d="M9 11c.5 1.5 1.5 2 3 2"/>',
  gc_hat:'<path d="M3 15c3 2 15 2 18 0"/><path d="M7 14.5c0-5 2-8 5-8s5 3 5 8"/>',gc_sash:'<path d="M6 4l12 16"/><path d="M9 4l12 16M6 4h3M18 20h3"/><path d="M5 9l3 1M8 13l3 1"/>',
- gc_hand:'<path d="M5 12l4-6 4 3 3-3 3 6-4 7H9z"/>'});
+ gc_tcoin:'<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>',gc_hand:'<path d="M5 12l4-6 4 3 3-3 3 6-4 7H9z"/>'});
 const SLOT_IC={shirt:'shirt',pants:'gc_pants',shoes:'gc_shoes',acch:'gc_hat',accb:'gc_sash',hair:'kids',item:'gc_hand'};
-const CAT_IC={m:'marble',fx:'sparkle',d:'home',arm:'hand'};
+const CAT_IC={m:'marble',fx:'sparkle',d:'home',arm:'hand',t:'coin'};
 const icOf=it=>it&&it.cat&&it.cat!='o'?CAT_IC[it.cat]||'gc_chest':SLOT_IC[it&&it.s]||'shirt';
 /* ---------- ภาพลายผ้า: tiles.jpg + chars.json ของหน้าตัวละคร (โดเมนเดียวกัน · โหลดเมื่อเปิดหีบครั้งแรก) ---------- */
 const CH=C.gachaChars||'../chars/';
@@ -404,7 +404,7 @@ function rid(){const a=new Uint8Array(12);(window.crypto||{}).getRandomValues?cr
 function codeOf(e){const m=String((e&&(e.message||e.code))||e||'');const k=m.replace(/^.*?:\s*/,'').trim();return k||'error';}
 const CERTAIN=new Set(['coins','day-cap','off','box-closed','no-box','locked','migrated','threads','owned','not-in-box','rid-op','bad-rid','bad-op','bad-box','bad-item','not-deployed','offline','no-coins','no-item','not-locked']);
 function whyText(w){return T(w=='off'?'why_off':w=='box-off'||w=='box-time'||w=='no-box'?'why_box':w=='box-items'?'why_items':w=='locked'?'why_locked':w=='migrated'?'why_migrated':'why_srv');}
-function errText(c){return T(c=='coins'?'e_coins':c=='day-cap'?'e_cap':c=='threads'?'e_threads':c=='owned'?'e_owned':c=='off'||c=='box-closed'||c=='no-box'?'e_closed':c=='not-deployed'||c=='offline'?'why_srv':c=='locked'?'why_locked':c=='migrated'?'why_migrated':c=='no-item'?'e_noitem':'e_other');}
+function errText(c){return T(c=='coins'?(S.info&&S.info.box&&S.info.box.cur=='t'?'e_coins_t':'e_coins'):c=='day-cap'?'e_cap':c=='threads'?'e_threads':c=='owned'?'e_owned':c=='off'||c=='box-closed'||c=='no-box'?'e_closed':c=='not-deployed'||c=='offline'?'why_srv':c=='locked'?'why_locked':c=='migrated'?'why_migrated':c=='no-item'?'e_noitem':'e_other');}
 function clearTimers(){S.timers.forEach(clearTimeout);S.timers=[];}
 const later=(f,ms)=>{const t=setTimeout(f,ms);S.timers.push(t);return t;};
 const sfx=k=>{try{G.A&&G.A.sfx(k);}catch(e){}};
@@ -418,8 +418,10 @@ function stamp(r){if(r&&typeof r.now=='number'&&isFinite(r.now)&&!(S.srv&&r.now<
 const H2U=()=>!!(G.H2UI&&typeof G.H2UI.origin=='function'&&typeof G.H2UI.sync=='function');
 const nowS=()=>S.srv?S.srv.now+(performance.now()-S.srv.pt):0;
 function hms(ms){let x=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(x/3600),m=Math.floor(x%3600/60);x%=60;return [h,m,x].map(v=>('0'+v).slice(-2)).join(':');}
-const curName=c=>c=='m'?T('cur_m'):T(S.info&&S.info.money?'cur_c2':'cur_c');
-const curIc=c=>c=='m'?'marble':'coin';
+const curName=c=>c=='m'?T('cur_m'):c=='t'?T('cur_t'):T(S.info&&S.info.money?'cur_c2':'cur_c');
+const curIc=c=>c=='m'?'marble':c=='t'?'gc_tcoin':'coin';
+const tOn=()=>!!(S.info&&S.info.box&&S.info.box.cur=='t');   /* ตู้ทอยเส้นจ่ายด้วยเหรียญทอย (info.tc) ไม่ใช่เหรียญหลัก */
+const balOf=i=>tOn()?(typeof i.tc=='number'?i.tc:0):i.coins;
 const waitTxt=()=>{const m=S.info&&S.info.lock?S.info.lock.min:0;return m>=60&&m%60==0?T(m==60?'hr':'hrs',{n:nf(m/60)}):T('mins',{n:nf(m)});};
 const locked=x=>!!x&&typeof x.ua=='number'&&x.ua>nowS();
 /* ข้อมูลของชิ้นหนึ่ง: คลังในหีบ (info.items) + ของจากหีบ (info.mine · ค่าปลดล่าสุด) + ผลสุ่ม */
@@ -427,24 +429,25 @@ const itemOf=id=>(S.info&&S.info.items||[]).find(z=>z.id==id)||(S.info&&S.info.m
 const mineOf=id=>(S.info&&S.info.mine||[]).find(z=>z.id==id)||null;
 /* ---------- เรียกเซิร์ฟเวอร์ ---------- */
 function call(data){return G.acct&&G.acct.call?G.acct.call('gacha',data):Promise.reject(new Error('offline'));}
-function loadInfo(){const box=S.info&&S.info.box&&S.info.box.id;return call(box?{op:'info',box}:{op:'info'}).then(r=>{if(!r||typeof r!='object'||!r.rates)throw new Error('bad');S.info=r;stamp(r);S.why=r.open?null:r.why;setCoins(r.coins);setMc(r.mc);syncRes();return r;});}
+function loadInfo(){const box=S.pick||(S.info&&S.info.box&&S.info.box.id);S.pick=null;   /* S.pick = ตู้ที่เลือกจากแผ่นเลือกตู้ (ใช้ครั้งเดียว) */
+ return call(box?{op:'info',box}:{op:'info'}).then(r=>{if(!r||typeof r!='object'||!r.rates)throw new Error('bad');S.info=r;stamp(r);S.why=r.open?null:r.why;setCoins(r.coins);setMc(r.mc);syncRes();return r;});}
 function syncRes(){const r=S.res;if(!r||!S.info)return;for(const x of r.got){const m=mineOf(x.id);if(m&&x.new){x.ua=m.ua;x.uc=m.uc;x.cu=m.cu;}}}   /* ค่าปลด/ล็อกล่าสุดจากเซิร์ฟเวอร์ (ราคาร้านอาจเปลี่ยน) */
 /* ---------- หน้าหลัก ---------- */
 function topBar(sub,act){const i=S.info,lk=S.busy&&!act;   /* [ตรวจ H1 ก5] รอผลอยู่ = ปุ่มกลับรอ (ไม่มี data-act) */
  return '<div class="gtop">'+(lk?rb('back',T('back'),'wait','',T('waitTag'),''):rb('back',T('back'),'','','',act||'gc-close'))+
- '<div class="gttl">'+(sub||T('title'))+(i&&i.box&&!sub?'<small>'+esc(i.box.n&&(i.box.n[lang()?'en':'th']||i.box.n.th)||'')+'</small>':'')+'</div>'+
- '<div class="gpills"><span class="pill" title="'+curName('c')+'">'+ic('coin',17)+'<span>'+(i?nf(i.coins):'–')+'</span></span>'+
+ '<div class="gttl">'+(sub||(i&&i.box&&i.box.kind&&i.box.n?esc(i.box.n[lang()?'en':'th']||i.box.n.th):T('title')))+(i&&i.box&&!sub&&!i.box.kind?'<small>'+esc(i.box.n&&(i.box.n[lang()?'en':'th']||i.box.n.th)||'')+'</small>':'')+'</div>'+
+ '<div class="gpills">'+(i&&i.box&&i.box.cur=='t'?'<span class="pill" title="'+T('cur_t')+'">'+ic('gc_tcoin',17)+'<span>'+nf(i.tc)+'</span></span>':'')+'<span class="pill" title="'+curName('c')+'">'+ic('coin',17)+'<span>'+(i?nf(i.coins):'–')+'</span></span>'+
  (i&&i.money?'<span class="pill" title="'+T('cur_m')+'">'+ic('marble',17)+'<span>'+nf(i.mc)+'</span></span>':'')+
  '<span class="pill" title="'+T('threads')+'">'+ic('gc_spool',17)+'<span>'+(i?nf(i.threads):'–')+'</span></span></div></div>';}
 function vMain(){const i=S.info;if(!i)return vLoad();
  const R=i.rates,tot=i.bp||10000,left=i.pity.left,at=i.pity.at,n=i.pity.n,open=i.open;
  const cap=i.day,arm=S.arm&&S.arm.until>Date.now()?S.arm.k:0;
  const track=Array.from({length:at>60?60:at},(_,k)=>{const f=at>60?Math.round((k+1)*at/60):k+1;return '<i class="'+(f<=n?'on':'')+(k==(at>60?59:at-1)?' last':'')+'"></i>';}).join('');
- const btn=k=>{const p=k==10?i.price10:i.price,need=p-i.coins,label=k==10?'pull10':'pull1';
+ const btn=k=>{const p=k==10?i.price10:i.price,need=p-balOf(i),label=k==10?'pull10':'pull1';
   if(!open)return tk(T(label,{p:nf(p)}),'gc_chest',(k==10?'':'sec ')+'lock',T(k==10?'pull10no':'pull1no'),'');
   if(S.busy||S.unsure)return tk(T(label,{p:nf(p)}),'gc_chest',(k==10?'':'sec ')+'wait'+(k==10?'':' sm'),T(k==10?'pull10no':'pull1no'),'');   /* ไม่แน่ใจ: สุ่มใหม่ไม่ได้จนตรวจผลเสร็จ (ตั๋วทองใบเดียว = ตรวจผล) */
   if(cap.left<k)return tk(cap.left>0?T('capFew',{n:nf(cap.left)}):T('capped'),'sand',(k==10?'':'sec ')+'wait'+(k==10?'':' sm'),T(k==10?'pull10no':'pull1no'),'');
-  if(need>0)return tk(T('short',{n:nf(need)}),'coin',(k==10?'':'sec ')+'lock'+(k==10?'':' sm'),T(k==10?'pull10no':'pull1no'),'');
+  if(need>0)return tk(T(tOn()?'short_t':'short',{n:nf(need)}),'coin',(k==10?'':'sec ')+'lock'+(k==10?'':' sm'),T(k==10?'pull10no':'pull1no'),'');
   if(arm===k)return tk(T('arm',{p:nf(p)}),'coin','sel'+(k==10?'':' sm'),T(k==10?'pull10no':'pull1no'),'gc-pull:'+k);
   return tk(T(label,{p:nf(p)}),k==10?'gc_chest':'coin',k==10?'':'sec sm',T(k==10?'pull10no':'pull1no'),'gc-pull:'+k);};
  const until=i.box&&i.box.to?T('boxOpen',{d:new Date(i.box.to).toLocaleDateString(lang()?'en-GB':'th-TH',{day:'numeric',month:'short'})}):T('boxAlways');
@@ -466,7 +469,7 @@ function grow(open){const ex=!open?rb('gc_spool',T('exchange'),'lock','',T('clos
  return '<div class="grow">'+ex+rb('gc_chest',T('mineBtn'),'',nL?'<i class="gbadge">'+nf(nL)+'</i>':'','','gc-mine')+rb('eye',T('ratesBtn'),'','','','gc-rates')+'</div>';}
 function vLoad(){return topBar()+'<div class="ghero shut">'+chestSvg()+'</div><div class="gfoot" style="font-size:13px">'+T('loading')+'</div>';}
 function vErr(){return topBar()+'<div class="ghero shut">'+chestSvg()+'</div><div class="gwarn">'+ic('lock',15)+' '+whyText('srv')+'</div><div class="gbtns">'+tk(T('reload'),'sparkle','sec sm','','gc-reload')+'</div>';}
-const catLine=x=>T('cat_'+(x.cat||'o'))+' · '+T('inv_'+(x.inv=='m'?'m':'v'));
+const catLine=x=>T('cat_'+(x.cat||'o'))+' · '+T('inv_'+(x.inv=='m'?'m':x.inv=='t'?'t':'v'));
 /* ---------- หน้าโอกาสรายชิ้น ---------- */
 function vRates(){const i=S.info;if(!i)return vLoad();const R=i.rates,tot=i.bp||10000,tn=i.ten,L0=i.lock||{min:0,bp:0,ref:{}};
  const sec=t=>{const L=i.items.filter(x=>x.tr==t);if(!L.length)return '';
@@ -500,7 +503,8 @@ function vEx(){const i=S.info;if(!i)return vLoad();const th=i.threads;
   '<div class="gexbar">'+bar+'</div>';}
 /* ---------- ป้าย/ปุ่มเปิดใช้ (ใช้ร่วม หน้าผล + ของจากหีบ) ---------- */
 const tagTier=tr=>'<span class="gtag t'+tr+'">'+T('tier_'+tr)+'</span>';
-const tagOrigin=xs=>H2U()?G.H2UI.origin('gacha'):'<span class="gtag og'+(xs?' xs':'')+'">'+ic('gc_chest',xs?10:12)+T('origin')+'</span>';
+const tagOrigin=(xs,x)=>{const b=S.info&&S.info.box;if(x?x.cat=='t':b&&b.kind){const n=b&&b.kind&&b.n?esc(b.n[lang()?'en':'th']||b.n.th):T('cur_t');return '<span class="gtag og'+(xs?' xs':'')+'">'+ic('gc_tcoin',xs?10:12)+T('origin_t',{n:n})+'</span>';}return tagOrigin0(xs);};
+const tagOrigin0=xs=>H2U()?G.H2UI.origin('gacha'):'<span class="gtag og'+(xs?' xs':'')+'">'+ic('gc_chest',xs?10:12)+T('origin')+'</span>';
 const tagLock=(x,xs)=>locked(x)?'<span class="gtag lk'+(xs?' xs':'')+'">'+ic('sand',xs?10:12)+'<span data-ua="'+x.ua+'">'+T('lockT',{t:hms(x.ua-nowS())})+'</span></span>':'<span class="gtag rd'+(xs?' xs':'')+'">'+ic('check',xs?10:12)+T('ready')+'</span>';
 const armedU=id=>S.arm&&S.arm.k==='u:'+id&&S.arm.until>Date.now();
 function ulBtnSm(x){if(!locked(x))return '';const a=armedU(x.id),w=!!S.ubusy||S.info&&S.info.unlock===false;
@@ -520,8 +524,8 @@ function vRes(){const r=S.res;if(r.ph=='chest')return vFx(r);const one=r.got.len
  const nN=r.got.filter(x=>x.new).length,dN=r.got.length-nN,left=S.info?Math.max(1,S.info.pity.at-r.pity):0,nL=r.got.filter(x=>x.new&&locked(x)).length;
  const x0=r.got[0],it0=Object.assign({},itemOf(x0.id)||{n:[x0.id,x0.id]},{tr:x0.tr}),ulOne=one&&x0.new&&locked(x0);
  const H=dn?'<div class="h t'+b+'" id="gcH">'+T('res_'+b)+'</div><div class="s" id="gcHs">'+hsub(r)+'</div>':'<div class="h" id="gcH">'+T('opening')+'</div><div class="s" id="gcHs"></div>';
- const sum=one?'<div class="gdet"><div class="gtags">'+tagTier(x0.tr)+tagOrigin()+'</div>'+
-   '<div class="gnote2">'+T('invIn_'+(x0.inv=='m'?'m':'v'))+(x0.new?'':' · '+T('dupTo',{n:nf(x0.dup)}))+'</div>'+(x0.new?'<div class="gtags">'+tagLock(x0)+'</div>':'')+'</div>'
+ const sum=one?'<div class="gdet"><div class="gtags">'+tagTier(x0.tr)+tagOrigin(0,it0)+'</div>'+
+   '<div class="gnote2">'+T('invIn_'+(x0.inv=='m'?'m':x0.inv=='t'?'t':'v'))+(x0.new?'':' · '+T('dupTo',{n:nf(x0.dup)}))+'</div>'+(x0.new?'<div class="gtags">'+tagLock(x0)+'</div>':'')+'</div>'
   :(nN?T('sumNew',{n:'<b>'+nN+'</b>'}):'')+(nN&&dN?' · ':'')+(dN?T('sumDup',{n:'<b>'+dN+'</b>',t:'<b>'+nf(r.th)+'</b>'}):'')+'<br>'+T('sumAfter',{t:'<b>'+nf(r.threads)+'</b>',n:'<b>'+nf(left)+'</b>'})+
    '<div class="gtags" style="margin-top:6px">'+tagOrigin()+'</div>'+(nL?'<div class="gnote2">'+ic('sand',12)+' '+T('sumLock',{w:waitTxt()})+'</div>':'');
  const row='<div class="row" style="justify-content:center;gap:22px">'+(ulOne?rb('back',T('doneBtn'),'','','','gc-done'):'')+rb('gc_chest',T('mineBtn'),'',nL&&!ulOne?'<i class="gbadge">'+nf(nL)+'</i>':'','','gc-mine')+rb('shirt',T('dressBtn'),'','','','gc-dress')+'</div>';
@@ -580,7 +584,7 @@ function finish(){const r=S.res;if(!r||S.view!='result')return;r.done=1;const b=
 function vMine(){const i=S.info;if(!i)return vLoad();const L=i.mine||[],nL=L.filter(locked).length;
  return topBar(T('mineTitle'),'gc-main')+
   '<div class="gmhd"><span>'+T('mineBtn')+' '+nf(L.length)+'</span>'+(nL?'<span class="gtag lk">'+ic('sand',12)+T('mineLocked',{n:nf(nL)})+'</span>':'')+'</div>'+
-  (L.length?L.map(x=>'<div class="gml">'+swatch(x,false,locked(x))+'<div class="gmn"><b>'+nameOf(x)+'</b><div class="gtags">'+tagOrigin(1)+tagLock(x,1)+'</div><small>'+T('tier_'+x.tr)+' · '+catLine(x)+'</small></div>'+ulBtnSm(x)+'</div>').join('')
+  (L.length?L.map(x=>'<div class="gml">'+swatch(x,false,locked(x))+'<div class="gmn"><b>'+nameOf(x)+'</b><div class="gtags">'+tagOrigin(1,x)+tagLock(x,1)+'</div><small>'+T('tier_'+x.tr)+' · '+catLine(x)+'</small></div>'+ulBtnSm(x)+'</div>').join('')
    :'<div class="gfoot" style="font-size:13px;margin:24px 0">'+T('mineNone')+'</div>')+
   '<div class="grule">'+ic('sand',14)+' '+T('mineNote',{w:waitTxt()})+'</div>'+
   '<div class="gbtns">'+tk(T('back'),'back','sec sm','','gc-main')+'</div>';}
@@ -606,7 +610,7 @@ function doPull(k,retry){
  S.pend=p;S.busy=true;S.unsure=false;S.keep=true;render();
  const tries=[0,800,2000];let n=0;
  const attempt=()=>call(p).then(r=>{S.pend=null;S.busy=false;S.res=r;stamp(r);setCoins(r.coins);setMc(r.mc);
-   i.coins=r.coins;if(typeof r.mc=='number')i.mc=r.mc;i.threads=r.threads;i.pity.n=Math.min(r.pity,i.pity.at-1);i.pity.left=Math.max(1,i.pity.at-r.pity);
+   i.coins=r.coins;if(typeof r.mc=='number')i.mc=r.mc;if(typeof r.tc=='number')i.tc=r.tc;i.threads=r.threads;i.pity.n=Math.min(r.pity,i.pity.at-1);i.pity.left=Math.max(1,i.pity.at-r.pity);
    r.got.forEach(x=>{const it=i.items.find(z=>z.id==x.id);if(it)it.own=1;});
    S.view='result';S.resNew=!S.el;S.unsure=false;r.ph='chest';render();if(S.el)fxRun();
    loadInfo().catch(()=>{});},
@@ -628,25 +632,25 @@ function doUnlock(id){if(S.ubusy)return;const x=mineOf(id)||(S.res&&S.res.got.fi
  const tries=[0,800,2000];let n=0;
  const done=()=>{S.ubusy=null;S.keep=true;render();};
  const attempt=()=>call(p).then(r=>{delete S.upend[id];stamp(r);setCoins(r.coins);setMc(r.mc);
-   if(S.info){S.info.coins=r.coins;if(typeof r.mc=='number')S.info.mc=r.mc;const m=mineOf(id);if(m)m.ua=0;}
+   if(S.info){S.info.coins=r.coins;if(typeof r.mc=='number')S.info.mc=r.mc;if(typeof r.tc=='number')S.info.tc=r.tc;const m=mineOf(id);if(m)m.ua=0;}
    if(S.res)S.res.got.forEach(z=>{if(z.id==id)z.ua=0;});
    done();sfx(r.already?'sfx_tok':'sfx_stamp');G.toast&&G.toast(r.already?T('ulAlready'):T('ulOk',{name:nameOf(itemOf(id)||{id})}),2600,'check');
    loadInfo().then(()=>{S.keep=true;render();},()=>{});},
   e=>{const c=codeOf(e);
-   if(CERTAIN.has(c)){delete S.upend[id];done();G.toast&&G.toast(c=='no-coins'?T(x.cu=='m'?'e_nocoin_m':'e_nocoin_c'):c=='not-locked'?T('ready'):errText(c),3000,'lock');if(c=='no-coins'||c=='not-locked'||c=='no-item')loadInfo().then(()=>{S.keep=true;render();},()=>{});return;}
+   if(CERTAIN.has(c)){delete S.upend[id];done();G.toast&&G.toast(c=='no-coins'?T(x.cu=='m'?'e_nocoin_m':x.cu=='t'?'e_nocoin_t':'e_nocoin_c'):c=='not-locked'?T('ready'):errText(c),3000,'lock');if(c=='no-coins'||c=='not-locked'||c=='no-item')loadInfo().then(()=>{S.keep=true;render();},()=>{});return;}
    if(++n<tries.length){later(attempt,tries[n]);return;}
    done();G.toast&&G.toast(T('e_unsureU'),3200,'lock');});
  attempt();}
-function open(){
- injectCss();loadTiles().then(()=>{if(S.el&&S.view!='result'){S.keep=true;render();}});loadArt();   /* รูปจริง: มาเมื่อไรใส่ทับในที่ (ไม่รอ ไม่บล็อกหน้า) */
+function open(box,view){   /* box = id ตู้จากแผ่นเลือกตู้ (ไม่ใส่ = ตู้เดิม) · view = 'rates' เปิดหน้าโอกาสเลย */
+ S.pick=null;injectCss();loadTiles().then(()=>{if(S.el&&S.view!='result'){S.keep=true;render();}});loadArt();   /* รูปจริง: มาเมื่อไรใส่ทับในที่ (ไม่รอ ไม่บล็อกหน้า) */
  try{G.sheet&&G.sheet.closeAll();}catch(e){}
  if(!S.el){S.el=document.createElement('div');S.el.id='gacha';S.el.setAttribute('role','dialog');S.el.setAttribute('aria-label',T('title'));(document.getElementById('ui')||document.body).appendChild(S.el);}
  S.exSel=null;S.arm=null;
  if(S.pend&&!S.busy&&!S.unsure&&S.pend.op!='exchange')S.unsure=true;      /* ค้างคำขอโดยไม่รู้ผล = ให้กดตรวจผล */
  if(S.res&&S.resNew){S.resNew=false;S.view='result';S.res.ph='chest';render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));fxRun();   /* ผลที่มาตอนปิดหีบ */
   return loadInfo().then(()=>S.info,()=>S.info);}
- S.view='load';S.res=null;render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));sfx('sfx_wood');
- return loadInfo().then(()=>{if(S.view!='result')go('main');ensureTick();return S.info;},e=>{const c=codeOf(e);S.why=c;if(S.view=='result')return null;if((S.busy||S.unsure)&&S.info)go('main');else go('err');return null;});}
+ S.view='load';S.res=null;if(box&&!S.pend&&!S.unsure)S.pick=box;render();requestAnimationFrame(()=>S.el&&S.el.classList.add('on'));sfx('sfx_wood');
+ return loadInfo().then(()=>{if(S.view!='result')go(view=='rates'?'rates':'main');ensureTick();return S.info;},e=>{const c=codeOf(e);S.why=c;if(S.view=='result')return null;if((S.busy||S.unsure)&&S.info)go('main');else go('err');return null;});}
 /* ปิดหีบ: ไม่ยกเลิกคำขอที่ส่งไปแล้ว (S.busy/S.pend/การลองซ้ำ S.rt คงอยู่) → ผล/สถานะ "ไม่แน่ใจ" แสดงเมื่อเปิดใหม่ */
 function close(){clearTimers();if(S.view=='result'&&S.res&&!S.res.done){S.resNew=true;S.res.ph='chest';}if(S.tick){clearTimeout(S.tick);S.tick=0;}if(!S.el)return;const el=S.el;S.el=null;el.classList.remove('on');setTimeout(()=>el.remove(),230);if(S.view!='result')S.view='load';S.arm=null;}
 const U=G.UIACT=G.UIACT||{};

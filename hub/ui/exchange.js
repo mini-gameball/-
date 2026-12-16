@@ -31,6 +31,11 @@ const floor=Math.floor;
 function lim(){const i=S.info;if(!i)return 0;
  if(S.dir=='sell'){if(i.sellUsed||(i.off&&(i.off.sell||i.off.exch)))return 0;return Math.max(0,floor(i.sellMax||0));}
  if(i.off&&(i.off.exch||i.off.buy))return 0;return Math.max(0,floor(Math.min(i.c==null?0:i.c,i.buyLeft==null?0:i.buyLeft,i.buyOpsLeft===0?0:Infinity)));}
+/* §25: แลกเข้าได้ไม่เกินวันละ N ครั้งต่อสกุล — เหลือกี่ครั้ง = buyOpsLeft (เซิร์ฟเวอร์) · เพดาน N = buyOpsMax/buyOps ถ้าเซิร์ฟเวอร์ส่ง (ไม่ส่ง = 5 ตามกติกา) */
+const opsMax=i=>{const v=i&&(i.buyOpsMax!=null?i.buyOpsMax:i.buyOps);return v>0?floor(v):5;};
+const opsLeft=i=>i&&i.buyOpsLeft!=null?Math.max(0,floor(i.buyOpsLeft)):null;
+const opsPill=i=>{const l=opsLeft(i);return l==null?'':'<div class="h2ops'+(l<=0?' zero':'')+'" role="status" style="margin-top:10px;padding:6px 12px;border-radius:999px;display:inline-block;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid '+(l<=0?'#f0a890':'#c9a24a')+';color:'+(l<=0?'#f0a890':'#ecd28a')+'">'+T('ex.opsLeft',{n:N(l),m:N(opsMax(i))})+'</div>';};
+const resetClock=i=>i.resetAt!=null?U().thClock(i.resetAt):'00:00';
 const clamp=n=>Math.max(0,Math.min(lim(),floor(n||0)));
 const stepOf=()=>lim()>=200?10:1;
 function sellQuick(){const i=S.info,m=i.m||0,max=lim(),fr=i.sellFrac||0.4;
@@ -70,16 +75,16 @@ function sellBody(i){
  return stat+ex+amountBox(dead,U().mcoin)+'<div class="h2quick">'+chips+'</div>'+why+
   '<div class="h2recv"><span class="h2s">'+T('ex.recv')+'</span><b>'+U().coin(dead?0:back)+' <span style="font-size:13px">'+T('h2.cMainS')+'</span></b></div><div class="h2foot">'+tkt+'</div>';}
 function buyBody(i){
- const off=!!(i.off&&(i.off.exch||i.off.buy)),l=lim(),need=S.need;
- const stat='<div class="h2st'+(off?' warn':'')+'"><span class="ic" style="color:#ecd28a">'+ic2(off?'lock':'coin',22)+'</span><div><div class="h2s">'+(off?T('ex.offBuy'):T('ex.buyLeft',{n:N(i.buyLeft)}))+'</div><div class="t" style="font-size:10.5px">'+(off?T('ex.offNote'):T('ex.buyNote',{p:floor(i.rate.sell*100)}))+'</div></div></div>';
+ const off=!!(i.off&&(i.off.exch||i.off.buy)),l=lim(),need=S.need,ol=opsLeft(i),opsOut=ol===0&&!off;
+ const stat=opsOut?'<div class="h2st warn"><span class="ic" style="color:#f0a890">'+ic2('sand',22)+'</span><div><div class="h2s">'+T('ex.opsUsedHd',{m:N(opsMax(i))})+'</div><div class="t" style="font-size:10.5px">'+T('ex.opsUsedNote',{t:resetClock(i),d:i.resetAt!=null?U().fmtDur(U().remain(i.resetAt)||0):'–'})+'</div></div></div>':'<div class="h2st'+(off?' warn':'')+'"><span class="ic" style="color:#ecd28a">'+ic2(off?'lock':'coin',22)+'</span><div><div class="h2s">'+(off?T('ex.offBuy'):T('ex.buyLeft',{n:N(i.buyLeft)}))+'</div><div class="t" style="font-size:10.5px">'+(off?T('ex.offNote'):T('ex.buyNote',{p:floor(i.rate.sell*100)}))+'</div></div></div>';
  const cut=need&&need.n>l&&l>0;
  const chips='<span class="chip'+(l<=0?' lock':'')+'" '+(l<=0?'':'data-h2="add:100"')+'>+100</span><span class="chip'+(l<=0?' lock':'')+'" '+(l<=0?'':'data-h2="add:500"')+'>+500</span>'+
   (need?'<span class="chip'+(l<=0?' lock':S.n==clamp(need.n)&&S.n>0?' sel':'')+(cut?' h2cut':'')+'" style="flex:1.7" '+(l<=0?'':'data-h2="set:need"')+'>'+U().E(need.label)+'<small>'+N(clamp(need.n))+(cut?' · '+T('ex.cut'):'')+'</small></span>':'');
  const rec=floor(S.n*i.rate.buy);
  const why=l<(i.c||0)&&l>0&&i.buyLeft!=null&&i.buyLeft<i.c?'<div class="t" style="font-size:10.5px;margin-top:9px">'+T('ex.whyBuy',{n:N(i.buyLeft)})+'</div>':'';
- const tkt=l<=0?window.tk(off?T('ex.offTk'):(i.c||0)<=0?T('ex.noMain'):T('ex.tkNone'),off?'lock':'coin','wait',''):
+ const tkt=l<=0?window.tk(off?T('ex.offTk'):opsOut?T('ex.tkOps'):(i.c||0)<=0?T('ex.noMain'):T('ex.tkNone'),off?'lock':'coin','wait',''):
   (S.n<=0?window.tk(T('ex.tkEnter'),'swap','wait',''):window.tk(T('ex.tkBuy',{n:N(S.n),k:N(rec)}),'swap','',T('ex.tkAsk')).replace('class="tkw','data-h2="go" class="tkw'));
- return stat+amountBox(l<=0,U().coin)+'<div class="h2quick">'+chips+'</div>'+why+
+ return opsPill(i)+stat+amountBox(l<=0,U().coin)+'<div class="h2quick">'+chips+'</div>'+why+
   '<div class="h2recv"><span class="h2s">'+T('ex.recv')+'</span><b>'+U().mcoin(rec)+' <span style="font-size:13px">'+T('h2.cMarbleS')+'</span></b></div><div class="h2foot">'+tkt+'</div>';}
 const ic2=(n,s)=>window.ic(n,s);
 function body(){
@@ -99,13 +104,13 @@ function go(){const i=S.info;if(!i||S.busy||S.cf)return;const n=clamp(S.n);if(n<
  if(!S.rid||S.ridKey!==S.dir+':'+n){S.rid=mkRid();S.ridKey=S.dir+':'+n;}
  const rows=sell?[[T('ex.cfSell'),U().mcoin(N(n))+' '+T('h2.cMarbleS')],[T('ex.cfGet'),U().coin(N(back))+' '+T('h2.cMainS')],[T('ex.cfLeftM'),'<b>'+N(Math.max(0,(i.m||0)-n))+'</b>']]:
   [[T('ex.cfBuy'),U().coin(N(n))+' '+T('h2.cMainS')],[T('ex.cfGet'),U().mcoin(N(rec))+' '+T('h2.cMarbleS')],[T('ex.cfLeftC'),'<b>'+N(Math.max(0,(i.c||0)-n))+'</b>']];
- const note=sell?T('ex.cfSellNote')+'<br>'+T('ex.cfCap',{n:N(back)}):T('ex.cfBuyNote',{p:floor(i.rate.sell*100)});
+ const ol=opsLeft(i),note=sell?T('ex.cfSellNote')+'<br>'+T('ex.cfCap',{n:N(back)}):T('ex.cfBuyNote',{p:floor(i.rate.sell*100)})+(ol!=null?'<br><b>'+T('ex.cfOps',{n:N(Math.max(0,ol-1)),m:N(opsMax(i))})+'</b>':'');
  S.cf=U().confirm({title:T(sell?'ex.cfTitleSell':'ex.cfTitleBuy'),icon:'swap',rows,note,ok:{text:T('h2.confirm'),icon:'check'},cancel:T('h2.cancel'),
   onCancel(){S.cf=null;},
   onOk(ctrl){S.busy=true;ctrl.lock(true,T('h2.waiting'));
    Promise.resolve().then(()=>sell?G.money.sell(S.g,n,S.rid):G.money.buy(S.g,n,S.rid)).then(res=>{S.busy=false;S.cf=null;ctrl.close();S.rid=null;S.ridKey=null;
      if(res&&res.ok){G.toast&&G.toast(sell?T('ex.okSell',{n:N(res.got!=null?res.got:back)}):T('ex.okBuy',{n:N(res.got!=null?res.got:rec)}),2600,'check');}
-     else{const c=res&&res.code;G.toast&&G.toast(T('ex.err.'+(['sell-used','cap-full','too-small','over-limit','no-coins','killswitch','bad-n','busy'].indexOf(c)>=0?c:'other')),3200,'lock');}
+     else{const c=res&&res.code;G.toast&&G.toast(T('ex.err.'+(['sell-used','cap-full','too-small','over-limit','no-coins','killswitch','bad-n','busy','ops-used'].indexOf(c)>=0?c:'other')),3200,'lock');}
      try{document.dispatchEvent(new CustomEvent('h2-money'));}catch(e){}
      load(false);},()=>{S.busy=false;ctrl.lock(false);   /* เน็ตหลุดหลังลองซ้ำ: คง rid เดิม ให้กดยืนยันซ้ำได้ — เซิร์ฟเวอร์คืนผลเดิมไม่หักซ้ำ */
      G.toast&&G.toast(T('ex.err.net'),3200,'rain');});}});}

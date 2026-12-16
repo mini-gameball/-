@@ -92,13 +92,15 @@ const S=G.SCR={KIDS,TONES,AGES,PROV,
    '<div class="srow"><div class="lab">'+T('dr.hair')+'</div><div class="row" style="gap:10px;margin-top:8px"><span class="chip wait" style="height:44px">'+ic('sand',15)+T('dr.hair')+'<small style="font-size:10px">'+T('dr.soon')+'</small></span><span class="t" style="font-size:11px;line-height:1.35">'+T('dr.hairD')+'</span></div></div>'+
    '<div class="note">'+T('dr.note')+'</div>'+
    '<div style="margin-top:14px">'+tk(T('dr.open'),'shirt',url?'':'wait',T('dr.openNo'),'dress-open')+'</div>'+
-   '<div style="margin-top:12px">'+tk(T('gc.entry'),'sparkle','sec',T('gc.entryNo'),'gacha')+'</div>';},
+   '<div style="margin-top:12px">'+tk(T('gc.entry'),'sparkle','sec',T('gc.entryNo'),'gpick')+'</div>';},
  soon(what){return '<div class="note" style="margin-top:12px"><b>'+what+'</b> · '+T('dr.soon')+'</div>';},
  yai(){const q=G.HUD.quests(),n=q.filter(x=>x.done).length;return '<div class="row" style="gap:12px;margin-top:10px"><div class="swatch">'+ic('home',34)+'</div><div class="t" style="flex:1;font-size:13px;line-height:1.45">'+
   (n>=q.length?T('yai.done'):T('yai.todo',{n:q.length-n}))+'</div></div>'+S.quests();},
  marble(){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T('mb.body')+'</div>'+
   '<div class="capnote"><span>'+ic('coin',13)+T('mb.c1')+'</span><span>'+ic('marble',13)+T('mb.c2')+'</span></div>'+
   '<div style="margin-top:14px">'+tk(T('mb.play'),'marble','',T('mb.playNo'),'play-marble')+'</div>';},
+ toss(){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T('ts.body')+'</div>'+'<div class="t" style="margin-top:6px;font-size:12px;opacity:.8">'+T('ts.noRwd')+'</div>'+   /* B8d: ลานทอยเส้นในหมู่บ้าน (แบบ marble()) */
+  '<div style="margin-top:14px">'+tk(T('ts.play'),'kids','',T('ts.playNo'),'play-toss')+'</div>';},
  market(open){return '<div class="t" style="margin-top:8px;font-size:13px;line-height:1.45">'+T(open?'mk.open':'mk.closed')+'</div>'+
   '<div class="jobs">'+[['shirt',1],['basket',2],['sprout',3],['marble',4]].map(x=>{const on=x[1]==3&&G.farm&&G.farm.on&&G.farm.on();return '<div class="job '+(on?'tapx" data-act="mk-seed':'wait')+'">'+(on?'':'<span class="tag2">'+ic('sand',11)+T('mk.soon')+'</span>')+'<div class="ji">'+ic(x[0],24)+'</div><div><b>'+T('mk.i'+x[1])+'</b><span>'+T('mk.i'+x[1]+'s')+'</span></div></div>';}).join('')+'</div>'+
   '<div class="note">'+T('mk.note')+'</div>';}};
@@ -119,7 +121,32 @@ U.bag=()=>open('bag',S.bag(),T('bg.title'),'basket');
 U.dress=()=>open('dress',S.dress(),T('dr.title'),'shirt');
 U['dress-open']=()=>{const u=window.H1_CFG&&H1_CFG.charpageUrl;if(u)location.href=new URL(u,location.href).href;};
 /* กาชา (P6): กดแล้วค่อยโหลด ui/gacha.js — ไม่อยู่ในเส้นทางโหลดแรก · จุดเชื่อมจุดเดียวตาม p6/HOOK.md */
-U.gacha=()=>G.L.script('ui/gacha.js').then(()=>G.GACHA.open(),()=>G.toast(T('gc.fail'),2600,'lock'));
+/* แผ่นเลือกตู้กาชา: รายการตู้/เปิด-ปิด/ราคา/โอกาส อ่านจากเซิร์ฟเวอร์ (op:info ต่อตู้) ไม่ใส่ราคาเอง · ตู้ที่ปิด (ไม่อยู่ใน info.boxes) = การ์ดเทา "เร็วๆ นี้" · ปุ่มกลับ/Back ปิดแผ่น */
+const GP={hist:false,rid:0,KNOWN:['yai1','can1']};
+const gpEsc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gpNf=n=>Number(n||0).toLocaleString(G.lang()=='en'?'en-US':'th-TH');
+const gpClose=()=>{const t=G.sheet.top();if(t&&t.id=='gachapick')G.sheet.close();};
+window.addEventListener('popstate',()=>{if(GP.hist){GP.hist=false;gpClose();}});   /* ปุ่ม Back ของเครื่อง/เบราว์เซอร์ */
+const gpCard=(id,r)=>{const A=G.GACHA.T,b=r&&r.box,nm=b&&b.n?(b.n[G.lang()=='en'?'en':'th']||b.n.th):(T('gp.'+id)!='gp.'+id?T('gp.'+id):id);
+ const ico=(b&&b.kind=='t')||id=='can1'?'coin':'gc_chest';
+ if(!r)return '<div class="gpk off"><div class="gph"><span class="gpi">'+ic(ico,28)+'</span><div class="gpn"><b>'+gpEsc(nm)+'</b><small>'+(id=='can1'?T('gp.can1s'):'')+'</small></div></div><div style="margin-top:10px">'+tk(T('gp.soon'),'sand','wait sm','','')+'</div></div>';
+ const cats=[...new Set((r.items||[]).map(x=>x.cat||'o'))],cur=b&&b.cur=='t'?'gc_tcoin':'coin',bp=r.bp||10000,open=r.open!==false;
+ return '<div class="gpk'+(open?'':' off')+'"><div class="gph"><span class="gpi">'+ic(ico,28)+'</span><div class="gpn"><b>'+gpEsc(nm)+'</b><small>'+gpEsc(cats.map(c=>A('cat_'+c)).join(' · '))+' · '+T('gp.items',{n:gpNf((r.items||[]).length)})+'</small></div></div>'+
+  '<div class="gpo"><span>'+T('gp.leg',{p:'<b>'+G.GACHA.pct(r.rates.l/bp)+'</b>'})+'</span><span class="gpl tapx" role="button" tabindex="0" data-act="gp-go:'+id+':rates">'+ic('eye',14)+T('gp.odds')+'</span></div>'+
+  '<div class="gpp"><span class="pill">'+ic(cur,16)+'<b>'+gpNf(r.price)+'</b><small>'+T('gp.one')+'</small></span><span class="pill">'+ic(cur,16)+'<b>'+gpNf(r.price10)+'</b><small>'+T('gp.ten')+'</small></span></div>'+
+  '<div style="margin-top:10px">'+(open?tk(T('gp.go'),ico=='coin'?'coin':'gc_chest','sm','','gp-go:'+id):tk(T('gp.closed'),'lock','lock sm','',''))+'</div></div>';};
+U.gpick=()=>{const rid=++GP.rid;
+ G.sheet.open('gachapick','<div class="note">'+T('gp.load')+'</div>',{title:T('gp.title'),icon:'chest',onClose:()=>{if(GP.hist){GP.hist=false;try{history.back();}catch(e){}}}});
+ try{history.pushState({gp:1},'');GP.hist=true;}catch(e){}
+ const set=h=>{const t=G.sheet.top();if(rid==GP.rid&&t&&t.id=='gachapick')G.sheet.set('gachapick',h);};
+ G.L.script('ui/gacha.js').then(()=>G.acct.call('gacha',{op:'info'})).then(r0=>{
+  if(!r0||!r0.rates)throw new Error('bad');
+  const ids=(r0.boxes||[]).map(b=>b.id);GP.KNOWN.forEach(k=>{if(ids.indexOf(k)<0)ids.push(k);});
+  return Promise.all(ids.map(id=>id==(r0.box&&r0.box.id)?r0:isOn(r0,id)?G.acct.call('gacha',{op:'info',box:id}).catch(()=>null):null)).then(rs=>({ids,rs}));
+ }).then(o=>set('<div class="t" style="margin:2px 0 8px;font-size:12px;line-height:1.4">'+T('gp.note')+'</div>'+o.ids.map((id,i)=>gpCard(id,o.rs[i])).join('')),
+  ()=>set('<div class="note">'+T('gc.fail')+'</div>'));};
+const isOn=(r0,id)=>(r0.boxes||[]).some(b=>b.id==id);   /* อยู่ใน info.boxes = เปิดอยู่ */
+U['gp-go']=a=>{const p=String(a||'').split(':');G.sheet.close();G.GACHA&&G.GACHA.open(p[0],p[1]);};
 U.res=a=>{K.Q.set(a);refresh();};
 U.vib=a=>{G.S.vib(a=='1');if(a=='1')G.A.buzz(20);refresh();};
 U.snd=a=>{G.S.snd(a);G.A.apply();G.A.sfx('sfx_bell');refresh();};

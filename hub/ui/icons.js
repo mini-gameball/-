@@ -65,6 +65,37 @@ Object.assign(I,{
  cam:'<path d="M3.5 8h10.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H3.5z"/><path d="M15.5 11l5-2.5v8l-5-2.5"/><circle cx="8" cy="12.5" r="2"/>',/* สลับมุมกล้อง (CAM3) */
  more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
  up:'<path d="M12 19V5M6 11l6-6 6 6"/>'});
+/* C3: ไอคอนสินค้า/เครื่องมืออาชีพอีสาน (เส้นเดียวหัวมนแบบเดียวกัน · ไม่มีอีโมจิ/ตรา) + JOBIC = รหัสสินค้า → ชื่อไอคอน */
+Object.assign(I,{
+ kung:'<path d="M6 16c0-5 4-8 9-7 3 .6 4 3 3 5"/><path d="M18 14c-2 2-4 1-5 3-1.5 2.5-4 3-6 2"/><circle cx="16" cy="10" r=".7"/><path d="M15 6.5c1-2 3-3 5-3M17 7.5c2-1 3-1 4 0"/>',
+ snail:'<circle cx="10" cy="10" r="5"/><path d="M10 10m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/><path d="M3 19h13c3 0 4-2 4-4v-3"/><path d="M20 12l-1-3M20 12l2-2"/>',
+ bait:'<path d="M3 16c3-6 5 2 8-3s5 2 9-4"/><circle cx="20.5" cy="9" r=".8"/><path d="M4 20h16"/>',
+ dish:'<path d="M3 11h18c0 5-4 8-9 8s-9-3-9-8z"/><path d="M9 7.5c0-1.5 1-1.5 1-3M14 7.5c0-1.5 1-1.5 1-3"/>',
+ leafwrap:'<path d="M3 16c2-7 7-10 17-10-1 8-5 12-12 12-2 0-4-1-5-2z"/><path d="M3 20l9-8"/><path d="M9 9l2 5M13 8l2 5"/>',
+ grillfish:'<path d="M3 12c3-4 8-5 12-3l3-2v10l-3-2c-4 2-9 1-12-3z"/><circle cx="7" cy="11" r=".7"/><path d="M1 21L23 3"/>',
+ seasoning:'<path d="M8 9h8l1 11H7z"/><path d="M9 9V6h6v3"/><path d="M10 4h4"/><path d="M10 13h4M10 16h4"/>',
+ cloth:'<path d="M4 6h16v12H4z"/><path d="M4 10h16M4 14h16M9 6v12M15 6v12"/>',
+ cloth2:'<path d="M4 5h16v14H4z"/><path d="M12 5l5 7-5 7-5-7z"/><path d="M4 12h3M17 12h3"/>',
+ sin:'<path d="M8 4h8l3 16H5z"/><path d="M7 9h10M6 14h12"/><path d="M12 14l2 3-2 3-2-3z"/>',
+ thread:'<path d="M7 4h10M7 20h10"/><path d="M8 4v16M16 4v16"/><path d="M8 8c3 1 5 1 8 0M8 12c3 1 5 1 8 0M8 16c3 1 5 1 8 0"/>',
+ dye:'<path d="M5 11h14l-1.5 9h-11z"/><path d="M4 11h16"/><path d="M12 2c-2 2-3 3-3 4.5a3 3 0 0 0 6 0C15 5 14 4 12 2z"/>',
+ rodline:'<path d="M3 21L17 4"/><path d="M17 4c3 0 4 2 4 5v6"/><path d="M21 15a2.2 2.2 0 0 1-4.4 0"/>',
+ float:'<path d="M12 3v3"/><ellipse cx="12" cy="11" rx="3.2" ry="5"/><path d="M8.8 11h6.4"/><path d="M12 16v5"/>',
+ net:'<path d="M3 3l9 9"/><circle cx="16" cy="16" r="5.5"/><path d="M12.5 12.5l7 7M19.5 12.5l-7 7M10.5 16h11M16 10.5v11"/>',
+ boat:'<path d="M2 14h20c-1.5 4-5 6-10 6S3.5 18 2 14z"/><path d="M5 4l9 8"/><path d="M3.5 7.5l3-3"/>',
+ creel:'<path d="M8 8h8l2 12H6z"/><path d="M9 8c0-3 6-3 6 0"/><path d="M7 12h10M6.5 16h11"/>',
+ trap:'<path d="M3 12c0-3 3-4 8-4s10 1 10 4-5 4-10 4-8-1-8-4z"/><path d="M7 8c-1 2-1 6 0 8M11 8c-1 2-1 6 0 8M15 8.5c-1 2-1 5 0 7"/>',
+ mortar:'<path d="M5 10h14l-2 8c-.3 1.3-1.5 2-3 2h-4c-1.5 0-2.7-.7-3-2z"/><path d="M4 10h16"/><path d="M15 10l5-7"/>',
+ sign:'<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M8 8h8M8 11h5"/><path d="M8 15v5M16 15v5"/>',
+ table:'<path d="M3 10h18"/><path d="M5 10v9M19 10v9M12 10v5"/><path d="M6 10l1-4h10l1 4"/>',
+ stove:'<path d="M5 11h14l-2 7H7z"/><path d="M4 11h16"/><path d="M9 8c0-2 2-2 2-4M14 8c0-2 2-2 2-4"/><path d="M8 18v2M16 18v2"/>',
+ badge:'<circle cx="12" cy="10" r="5"/><path d="M9 14l-2 7 5-3 5 3-2-7"/>',
+ reed:'<path d="M4 5h16M4 19h16"/><path d="M7 5v14M10 5v14M13 5v14M16 5v14"/>',
+ loom:'<path d="M5 4v16M19 4v16M5 6h14M5 18h14"/><path d="M9 6v12M12 6v12M15 6v12"/>',
+ frame:'<path d="M5 4v16M19 4v16M5 6h14"/><path d="M8 6c0 4 2 5 2 8M12 6v12M16 6c0 4-2 5-2 8"/>',
+ pants:'<path d="M7 3h10l1 18h-4l-2-9-2 9H6z"/><path d="M7 7h10"/>',
+ sash:'<path d="M3 9c6 3 12 3 18 0v5c-6 3-12 3-18 0z"/><path d="M8 11v5M12 12v5M16 11v5"/>'});
+window.JOBIC={"fsh_kung": "kung", "fsh_siw": "fish", "fsh_hoi": "snail", "fsh_tapian": "fish", "fsh_nil": "fish", "fsh_mo": "fish", "fsh_chon": "fish", "fsh_duk": "fish", "mat_bait": "bait", "dsh_pad": "dish", "dsh_tamtua": "dish", "dsh_khao": "leafwrap", "dsh_somtam": "dish", "dsh_laab": "dish", "dsh_tom": "dish", "dsh_ping": "grillfish", "mat_season": "seasoning", "clo_cotton": "cloth", "clo_khaoma": "cloth", "clo_mudmee": "cloth2", "clo_sin": "sin", "mat_thread": "thread", "mat_dye": "dye", "f_line3": "rodline", "f_line4": "rodline", "f_line5": "rodline", "f_line6": "rodline", "f_float": "float", "f_yo2": "net", "f_boat": "boat", "f_creel": "creel", "f_trap": "trap", "f_badge1": "badge", "f_badge2": "badge", "f_badge3": "badge", "c_mortar": "mortar", "c_menu": "sign", "c_table": "table", "c_kratip": "basket", "c_stove": "stove", "c_badge1": "badge", "c_badge2": "badge", "c_badge3": "badge", "w_reed": "reed", "w_shuttle": "shuttle", "w_hong": "frame", "w_loom2": "loom", "w_bigloom": "loom", "w_badge1": "badge", "w_badge2": "badge", "w_badge3": "badge", "o_acch_craft_khaoma": "sash", "o_shirt_craft_cotton": "shirt", "o_pants_craft_mudmee": "pants", "o_set_craft_mudmee": "shirt", "o_shirt_craft_mudmee": "shirt", "o_pants_craft_sin": "sin"};
 window.ic=(n,s)=>'<svg class="ic" viewBox="0 0 24 24" width="'+(s||26)+'" height="'+(s||26)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+I[n]+'</svg>';
 window.ICONS=I;
 /* ปุ่มกลม "เหรียญไม้ขอบทอง": st = '' | press | sel | lock | wait */

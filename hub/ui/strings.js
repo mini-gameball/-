@@ -111,12 +111,17 @@ var D={
  'mb.body':['ลานดินใต้ต้นมะขาม เก่งกับข้าวฟ่างรออยู่ · เล่นกับบอทหรือชวนเพื่อนออนไลน์ได้ในเกมดีดลูกแก้ว','The dirt yard under the tamarind tree · Keng and Khaofang are waiting · play bots or invite online friends in the marble game'],
  'mb.c1':['เหรียญออกจากเซิร์ฟเวอร์','Coins come from the server'],'mb.c2':['ลูกแก้วและร้านเดิมใช้ได้','Your marbles and shop carry over'],
  'mb.play':['เล่นดีดลูกแก้ว','Play marbles'],'mb.playNo':['ลานดิน · มินิเกม 1','Dirt yard · minigame 1'],
+ 'ts.body':['ลานดินหน้าโรงเรียนเล็กๆ ขีดเส้นชอล์กไว้แล้ว · ทอยเหรียญให้ใกล้เส้นที่สุด เล่นกับเด็กในหมู่บ้านหรือชวนเพื่อนได้ในเกมทอยเส้น','The packed-earth yard in front of the little school, chalk line ready · toss closest to the line · play the village kids or invite friends in the line-toss game'],   /* B8d (r2: ลานโรงเรียน) */
+ 'ts.noRwd':['ตอนนี้ยังไม่มีคะแนนและรางวัล เล่นสนุกก่อนได้เลย · รางวัลเปิดเร็วๆ นี้','No points or rewards yet · play for fun · rewards coming soon'], 'ts.play':['เล่นทอยเส้น','Play line toss'],'ts.playNo':['ลานทอยเส้น · มินิเกม 2','Line toss yard · minigame 2'],
  /* ตั้งค่า */
  'st.title':['ตั้งค่า','Settings'],
  'st.q':['ระดับกราฟิก','Graphics level'],
  'st.qauto':['อัตโนมัติ','Auto'],'st.qautoS':['เลือกให้เอง','Picks for you'],'st.qhigh':['สูง','High'],'st.qhighS':['สวยสุด','Best looks'],'st.qmid':['กลาง','Medium'],'st.qmidS':['สมดุล','Balanced'],'st.qlow':['ต่ำ','Low'],'st.qlowS':['ลื่นสุด','Smoothest'],
  'st.qnow':['ตอนนี้: ระดับ <b>{t}</b>{a} · เงา {s} · แสงเรือง {p}','Now: <b>{t}</b> level{a} · shadows {s} · glow {p}'],'st.qauto2':[' (อัตโนมัติเลือก)',' (picked automatically)'],
  'st.qN':['อัตโนมัติ: เลือกระดับตามเครื่อง แล้วลดเองถ้าภาพกระตุก · เลือกเองแล้วจะไม่ลดให้ · มีผลทันที ไม่ต้องรีโหลด','Auto: picks a level for your device and lowers it if the picture stutters · a level you choose is kept · applies instantly, no reload'],
+ 'hud.gacha':['ตู้กาชา','Gacha'],'gp.title':['เลือกตู้กาชา','Choose a box'],'gp.load':['กำลังดูตู้…','Loading boxes…'],'gp.go':['เข้าตู้','Open'],'gp.soon':['เร็วๆ นี้','Coming soon'],'gp.closed':['ปิดอยู่','Closed'],
+ 'gp.items':['{n} ชิ้น','{n} items'],'gp.leg':['ตำนาน {p}','Legendary {p}'],'gp.odds':['ดูโอกาส','See odds'],'gp.one':['ครั้งละ','Per pull'],'gp.ten':['10 ครั้ง','10 pulls'],'gp.yai1':['หีบผ้าของยาย','Grandma’s cloth chest'],'gp.can1':['กระป๋องเหรียญ','Coin tin'],'gp.can1s':['ตราทอยเส้น · ตำนานล้วน','Toss-coin stamps · legendary only'],
+ 'gp.note':['ดูของที่ได้ โอกาส และราคาของแต่ละตู้ก่อนเลือก','Check what each box gives, the odds and the price before you pick'],
  'gc.entry':['หีบผ้าของยาย · สุ่มชุด','Grandma’s chest · outfit draw'],'gc.entryNo':['ใช้เหรียญในเกม','In-game coins'],'gc.fail':['เปิดหีบไม่ได้ ลองใหม่อีกครั้ง','Could not open the chest, try again'],
  'st.res':['ความละเอียดภาพ','Picture quality'],
  'st.auto':['อัตโนมัติ','Auto'],'st.autoS':['ปรับตามความลื่น','Adjusts to stay smooth'],

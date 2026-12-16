@@ -306,3 +306,11 @@
 #app.cw #screen>.obs{opacity:0!important;visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
 #app.cw #screen>.obs,#app.cw #screen>.obs *{pointer-events:none!important}
 #app.cw-rm #screen>.obs{transition:none!important}
+/* แผ่นเลือกตู้กาชา (screens.js U.gacha) */
+.gpk{margin-top:10px;padding:11px 12px 12px;border-radius:14px;background:linear-gradient(rgba(96,62,36,.92),rgba(58,36,20,.96));border:2px solid rgba(201,162,74,.9);color:#f6ead0}
+.gpk.off{filter:saturate(.3) brightness(.85);border-color:#8d8068}
+.gph{display:flex;gap:10px;align-items:center}.gpi{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:12px;background:rgba(0,0,0,.28);color:#ecd28a}
+.gpn{min-width:0}.gpn b{display:block;font-size:17px;line-height:1.2}.gpn small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;color:#e0cfa8}
+.gpo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:13px}.gpo b{color:#ffe7a8}
+.gpl{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 6px;color:#ecd28a;text-decoration:underline;cursor:pointer}
+.gpp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gpp .pill small{font-size:10.5px;font-weight:400;color:#e0cfa8}
