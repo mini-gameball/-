@@ -3,7 +3,10 @@
 .oui-wrap .oui-msg{text-align:center;padding:16px 0}
 .oui-bad{color:#fda4a4}
 .oui-err{font-size:11px;min-height:14px;margin-top:4px}
-.oui-wrap .stand{margin-top:4px}
+.oui-wrap .stand{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-top:4px;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.28)}   /* 16 ธ.ค.: กล่องเข้มแบบเกมดีด (.stand) */
+.oui-dot{flex:none;width:9px;height:9px;border-radius:50%;background:#6b7280}   /* จุดสถานะ (CSS ไม่ใช้อีโมจิ) · ค่าสีเดียวกับเกมดีด #cs-fr .cs-dot */
+.oui-dot.online{background:#22c55e}.oui-dot.ingame{background:#eab308}
+.oui-dot.me{width:11px;height:11px}.oui-dot.me.online{background:#4ade80;box-shadow:0 0 0 2px rgba(74,222,128,.25)}
 .oui-me{font-size:16px;font-weight:700;color:#fff;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oui-sub{opacity:.6;font-size:11px;font-weight:400}
 .oui-cols{display:block}

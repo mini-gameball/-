@@ -37,7 +37,7 @@ G.act=(name,el)=>{const i=name.indexOf(':'),k=i<0?name:name.slice(0,i),arg=i<0?n
 /* ---------- มินิเกม: ลิงก์ไปหน้าเกมเดิมพร้อมพารามิเตอร์ แล้วกลับฮับ (CONTRACT §10) ---------- */
 /* B8d: p.game='toss' → หน้าทอยเส้น (C.tossUrl · ค่าเริ่ม ../toss/ = /-/toss/ จาก /-/hub/) · พารามิเตอร์ from/ret/res ชุดเดียวกับเกมดีด · กด Back = BACKFIX pageshow ด้านล่าง (ใช้ร่วม) */
 G.SC.minigame={enter(p){const ret=location.origin+location.pathname+'#ret=village';
- const u=new URL(p.game==='toss'?(C.tossUrl||'../toss/'):C.marbleUrl,location.href);u.searchParams.set('from','hub');u.searchParams.set('ret',ret);u.searchParams.set('res',MGB_RES.get());
+ const u=new URL(p.game==='toss'?(C.tossUrl||'../toss/'):C.marbleUrl,location.href);u.searchParams.set('from','hub');u.searchParams.set('ret',ret);u.searchParams.set('res',MGB_RES.get());if(p.inv&&/^[A-Za-z0-9_-]{1,64}$/.test(p.inv))u.searchParams.set('inv',p.inv);   /* กระดิ่งฮับ: คำเชิญทอยเส้น → toss/?inv=<id> (ทอยเส้นเปิดแผ่นคำเชิญเอง) */
  app.leaveUrl=u.href;if(!C.noNav)setTimeout(()=>{location.href=u.href;},60);return Promise.resolve();}};
 /* BACKFIX: กด Back จากหน้าเกมแล้วเบราว์เซอร์คืนหน้าฮับจาก bfcache ทั้งสภาพเดิม (ม่านปิดค้าง · state=minigame · busy) → จอค้าง ·
    พอเห็น pageshow persisted ขณะ state=minigame → โหลดฮับใหม่ตรงเข้าหมู่บ้าน (#ret=village) */
