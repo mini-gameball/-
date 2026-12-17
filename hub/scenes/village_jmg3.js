@@ -32,14 +32,20 @@ function ctx(){const vc=VCf(),J=window.JOBB&&window.JOBB.isan;if(!vc||!vc.st||!v
 /* ---------- ของในรอบ: InstancedMesh ทรงรี (1 draw) · seg = แท่งยืดระหว่างสองจุด ---------- */
 function inst(par,n){const o=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0}),n);
  o.count=0;o.frustumCulled=false;o.castShadow=false;o.receiveShadow=false;o.name='jv3i';par.add(o);const D=new T.Object3D(),q=new Q4(),d=new V3();
- const I={o,n:0,begin(){I.n=0;},
+ const F={};   /* GLB1: ปลา glb (fsh_* · vertex color วัสดุเดียว) = InstancedMesh ต่อชนิด สร้างเมื่อใช้ครั้งแรก · ยังไม่โหลด/โหลดไม่ได้ = ทรงรีเดิม */
+ const I={o,n:0,begin(){I.n=0;for(const k in F)F[k].n=0;},
+  fput(id,p,qq,s){let f=F[id];if(!f){const M=K.MODELS,g=M&&M.ok()&&M.geo(id);if(!g)return false;f=F[id]={o:new T.InstancedMesh(g,M.mat(),n),n:0};f.o.count=0;f.o.frustumCulled=false;f.o.castShadow=false;f.o.name='jv3f:'+id;par.add(f.o);}
+   if(f.n<n){D.position.copy(p);D.quaternion.copy(qq);D.scale.setScalar(s);D.updateMatrix();f.o.setMatrixAt(f.n++,D.matrix);}return true;},
   put(p,qq,sx,sy,sz,h){if(I.n>=n)return;D.position.copy(p);if(qq)D.quaternion.copy(qq);else D.quaternion.identity();D.scale.set(sx,sy,sz);D.updateMatrix();o.setMatrixAt(I.n,D.matrix);o.setColorAt(I.n,col(h));I.n++;},
   seg(a,b,r,h){d.copy(b).sub(a);const l=d.length();if(l<1e-4)return;q.setFromUnitVectors(UP,d.multiplyScalar(1/l));I.put(D.position.copy(a).add(b).multiplyScalar(.5).clone(),q,r,l/2,r,h);},
-  end(){o.count=I.n;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;}};
+  end(){o.count=I.n;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;for(const k in F){F[k].o.count=F[k].n;F[k].o.instanceMatrix.needsUpdate=true;}}};
  return I;}
-/* ปลา (ไม่มีเลือด): ตัวรี + หาง · dir = ทิศหัว */
-const _fq=new Q4();
-function fish(I,p,dir,s,h){const d=dir.clone();if(d.lengthSq()<1e-6)d.set(0,0,1);d.normalize();_fq.setFromUnitVectors(v3(0,0,1),d);I.put(p,_fq,.032*s,.028*s,.085*s,h);
+/* ปลา (ไม่มีเลือด): ตัวรี + หาง · dir = ทิศหัว · id = ชนิด (fsh_*) → โมเดล glb หัว +X (GLB1) ถ้าโหลดแล้ว */
+const _fq=new Q4(),FK=['fsh_nil','fsh_tapian','fsh_chon','fsh_mo','fsh_duk','fsh_siw'];
+if(K.MODELS&&K.MODELS.ok())FK.concat(['fsh_kung','fsh_hoi']).forEach(id=>K.MODELS.load(id).catch(()=>{}));   /* สตรีมเบื้องหลัง (ไม่รอ) */
+function fish(I,p,dir,s,h,id){const d=dir.clone();if(d.lengthSq()<1e-6)d.set(0,0,1);d.normalize();
+ if(I.fput&&I.fput(id||FK[0],p,_fq.setFromUnitVectors(v3(1,0,0),d),s))return;
+ _fq.setFromUnitVectors(v3(0,0,1),d);I.put(p,_fq,.032*s,.028*s,.085*s,h);
  I.put(p.clone().addScaledVector(d,-.085*s),_fq,.008*s,.03*s,.03*s,h);}
 /* น้ำกระเซ็น (หยดน้ำ 6 เม็ด) */
 function splash(I,c,u,r){if(u<0||u>1)return;for(let k=0;k<6;k++){const a=k*1.047+.4,rr=(r||.12)*eo(u),y=Math.sin(PI*u)*.09;I.put(v3(c.x+Math.cos(a)*rr,c.y+y,c.z+Math.sin(a)*rr),null,.012,.016,.012,0xe8f4f4);}}
@@ -156,7 +162,7 @@ BUILD.bob=R=>{const A=R.c.A.fish,dk=A.pier.deck,wy=A.water.y,cast=v3(A.cast[0],w
   /* ปลาติดเบ็ด: ห้อยใต้ปลายคัน ดิ้น → ลงข้องหลังท่าน้ำ */
   let fishP=null;if(R.fish){const u=t-R.fish.t0;if(u<260)fishP=R.fish.p.clone().lerp(tip.clone().add(v3(0,-.42,0)),eo(u/260));else if(u<560){fishP=tip.clone().add(v3(Math.sin(u*.03)*.05,-.42,0));}
    else if(u<980){const w=(u-560)/420;fishP=tip.clone().add(v3(0,-.42,0)).lerp(creel,ez(w));fishP.y+=Math.sin(PI*w)*.5;}else R.fish=null;
-   if(fishP)fish(I,fishP,u<560?v3(Math.sin(u*.05)*.3,1,0):creel.clone().sub(fishP),R.fish.i%2?1:.85,R.fish.i%2?0x9aa6a8:0xb7b39a);}
+   if(fishP)fish(I,fishP,u<560?v3(Math.sin(u*.05)*.3,1,0):creel.clone().sub(fishP),R.fish.i%2?1:.85,R.fish.i%2?0x9aa6a8:0xb7b39a,FK[R.fish.i%FK.length]);}
   R.fl=fl?fl.clone():(fishP||cast.clone());
   /* คัน 3 ท่อน (โคนหนา → ปลายเรียว) · สาย (โค้งหย่อน · ตึงตอนตวัด) · ทุ่นแดง/ขาว */
   const g=grip(),d=rdir();R.rod={d,tip};
@@ -197,10 +203,12 @@ BUILD.yo=R=>{const A=R.c.A.fish,Y=R.c.J.rig.yo,wy=A.water.y;if(!Y||!Y.L||!Y.N)th
   /* เงาปลา: วนช้าๆ รอบยอ → ก่อนถึงคิวว่ายเข้ากลางยอ (ได้ = ติดยอขึ้นมา · พลาด = แตกหนี) */
   const c0=R.ev[0][0],nIn=R.lift&&R.lift.ok,gone=R.lift&&!R.lift.ok;
   if(!nIn)fs.forEach((o,k)=>{let r=o.r,a=o.a+t*.0006*(k%2?1:-1);if(t>c0-1600)r=mix(o.r,.12+k*.03,ez((t-c0+1600)/1400));if(gone)r+=(t-R.lift.t0)*.004;if(r>2.6)return;
-   const p=v3(net.x+Math.cos(a)*r,wy+.004,net.z+Math.sin(a)*r);I.put(p,_fq.setFromAxisAngle(UP,-a+(k%2?0:PI)),.03*o.s,.006,.07*o.s,0x3f4a3c);});
+   const p=v3(net.x+Math.cos(a)*r,wy+.004,net.z+Math.sin(a)*r);
+   if(I.fput&&I.fput(FK[k%FK.length],p.setY(wy-.05),_fq.setFromUnitVectors(v3(1,0,0),v3(-Math.sin(a),0,Math.cos(a)).multiplyScalar(k%2?1:-1)),.8*o.s))return;   /* GLB1: ปลาว่ายใต้ผิวน้ำ */
+   I.put(p.setY(wy+.004),_fq.setFromAxisAngle(UP,-a+(k%2?0:PI)),.03*o.s,.006,.07*o.s,0x3f4a3c);});
   if(t>=c0-300&&!R.lift){const w=((t-c0+300)%520)/520;splash(I,net.clone().add(v3(Math.cos(t*.002)*.2,0,.1)),w,.08);}   /* ปลาตอดผิวน้ำ = สัญญาณ */
   const tp=tip0.clone().sub(pv).applyQuaternion(q.setFromAxisAngle(axW,th)).add(pv),ny=tp.y-tip0.y;   /* ยอขยับตามปลายคัน */
-  if(nIn){const w=t-R.lift.t0;for(let k=0;k<4;k++){const p=nc(k);p.y=.16-.24+ny+.035+Math.abs(Math.sin(w*.02+k))*.04;fish(I,p,v3(Math.cos(k+w*.01),0,Math.sin(k+w*.01)),.55+(k%2)*.15,k%2?0xd8c8b0:0x9aa6a8);}}
+  if(nIn){const w=t-R.lift.t0;for(let k=0;k<4;k++){const p=nc(k);p.y=.16-.24+ny+.035+Math.abs(Math.sin(w*.02+k))*.04;fish(I,p,v3(Math.cos(k+w*.01),0,Math.sin(k+w*.01)),.55+(k%2)*.15,k%2?0xd8c8b0:0x9aa6a8,FK[k%FK.length]);}}
   R.spl=R.spl.filter(s=>t-s[0]<380);R.spl.forEach(s=>splash(I,s[1],(t-s[0])/380,.25));
   I.end();
   /* มือทั้งสองกดโคนคัน (ขึ้นลงตามคัน) · ยกต่ำ = เอนตัวลงมาก */
@@ -375,9 +383,10 @@ function fxCollect(slot,res){const c=ctx();if(!c||!c.A.fish||!c.A.fish.lines)ret
  const m=/^(line|trap)(\d+)$/.exec(slot||'');if(m)src.push(m[1]==='line'?ln(+m[2]):tr());else if(slot==='all'){src.push(ln(0),ln(2),ln(4));if(A.trap)src.push(tr());}
  if(!src.length)return;let n=0;const g=res&&res.got||{};Object.keys(g).forEach(k=>{n+=+g[k]||0;});n=clamp(n||src.length,1,6);
  const grp=new T.Group();grp.name='jv3fx';c.st.scene.add(grp);const I=inst(grp,16),cr=v3(A.creel[0],.3,A.creel[1]);
- FX.push({st:c.st,g:grp,I,t:0,f:Array.from({length:n},(x,k)=>({p:src[k%src.length],d:k*.22}))});}
+ const kd=[];Object.keys(g).forEach(k=>{if(/^fsh_/.test(k))for(let i=0;i<(+g[k]||0);i++)kd.push(k);});   /* GLB1: ชนิดที่จับได้จริง (res.got) */
+ FX.push({st:c.st,g:grp,I,t:0,f:Array.from({length:n},(x,k)=>({p:src[k%src.length],d:k*.22,id:kd[k]||FK[k%FK.length]}))});}
 function fxTick(rd){for(let j=FX.length-1;j>=0;j--){const F=FX[j],c=ctx();if(!c||c.st!==F.st){fxKill(j);continue;}F.t+=rd;const cr=v3(c.A.fish.creel[0],.32,c.A.fish.creel[1]);F.I.begin();let live=0;
-  F.f.forEach((q,k)=>{const u=(F.t-q.d)/.85;if(u<0)return;if(u<1){live=1;const p=q.p.clone().lerp(cr,ez(u));p.y+=Math.sin(PI*u)*1.1;fish(F.I,p,cr.clone().sub(q.p).setY(Math.cos(PI*u)*2),.9,k%2?0x9aa6a8:0xb7b39a);if(u<.2)splash(F.I,q.p,u*5,.08);}});
+  F.f.forEach((q,k)=>{const u=(F.t-q.d)/.85;if(u<0)return;if(u<1){live=1;const p=q.p.clone().lerp(cr,ez(u));p.y+=Math.sin(PI*u)*1.1;fish(F.I,p,cr.clone().sub(q.p).setY(Math.cos(PI*u)*2),.9,k%2?0x9aa6a8:0xb7b39a,q.id);if(u<.2)splash(F.I,q.p,u*5,.08);}});
   F.I.end();if(!live&&F.t>.3)fxKill(j);}}
 function fxKill(j){const F=FX[j];FX.splice(j,1);try{if(F.g.parent)F.g.parent.remove(F.g);K.release(F.g);}catch(e){}}
 
