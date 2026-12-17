@@ -50,7 +50,8 @@ const S=G.SCR={KIDS,TONES,AGES,PROV,
   const recb=rec.state=='found'?'<br>'+T('ac.recFound',{n:rec.found||1})+'<div style="margin-top:8px">'+tk(T('ac.recAsk'),'sparkle','sec sm',T('ac.recAskNo'),'recover-ask')+'</div>':rec.state=='wait'?'<br>'+T('ac.recWait',{at:new Date(rec.at||Date.now()).toLocaleString(G.lang()=='en'?'en-GB':'th-TH')}):'';
   const chip=(act,on,label,sub)=>'<span class="chip '+(on?'sel':'')+'" data-act="'+act+'">'+label+(sub?'<small>'+sub+'</small>':'')+'</span>';
   const qi=i,qm=Q.q||'auto',qn=T('st.q'+qi.tier),qchip=(k)=>chip('q:'+k,qm==k,T('st.q'+k),T('st.q'+k+'S'));
-  return '<div class="srow"><div class="lab">'+ic('sparkle',17)+T('st.q')+'</div><div class="opts q4">'+qchip('auto')+qchip('high')+qchip('mid')+qchip('low')+'</div>'+
+  return '<div class="srow" style="margin-top:4px">'+tk(T('hp.btn'),'book','sm',T('hp.btnNo'),'help')+'</div>'+
+   '<div class="srow"><div class="lab">'+ic('sparkle',17)+T('st.q')+'</div><div class="opts q4">'+qchip('auto')+qchip('high')+qchip('mid')+qchip('low')+'</div>'+
    '<div class="note" id="qNote">'+T('st.qnow',{a:qm=='auto'?T('st.qauto2'):'',t:qn,s:T(qi.shMap?'st.on':'st.off').toLowerCase(),p:T(qi.post?'st.on':'st.off').toLowerCase()})+'<br>'+T('st.qN')+'</div></div>'+
    '<div class="srow"><div class="lab">'+ic('eye',17)+T('st.res')+'</div><div class="opts">'+
    chip('res:auto',m=='auto',T('st.auto'),T('st.autoS'))+chip('res:hd',m=='hd','HD',T('st.hdS'))+chip('res:fhd',m=='fhd','FHD',T('st.fhdS'))+'</div>'+
@@ -114,6 +115,7 @@ U['recover-do']=()=>{G.sheet.set('recover',recBody(true));G.acct.recover().then(
 let authToast=false;   /* เซสชันเดิมอ่านช้า (G.acct.authWait): แจ้งครั้งเดียว · ไม่สร้างบัญชีใหม่ทับ */
 window.addEventListener('hub-acct',e=>{refresh();if(G.HUD.mode!='none')G.HUD.show(G.HUD.mode);if(e&&e.detail&&e.detail.authWait&&!authToast){authToast=true;G.toast(T('ac.authWait'),3600,'sand');}});
 U['settings-refresh']=refresh;
+U.help=()=>{G.L.script('ui/help.js').then(()=>G.HELP.open()).catch(()=>G.toast(T('hp.fail'),2600,'lock'));};   /* วิธีเล่น: โหลด ui/help.js ตอนกด (ไม่อยู่ในเส้นทางโหลดแรก) */
 U.quests=()=>{if(G.farm&&G.farm.on&&G.farm.on()&&G.farm.openQuests)return G.farm.openQuests();open('quests',S.quests(),T('qs.title'),'slate');};   /* H2-U: แผ่นภารกิจ v2 (ฟาร์มเปิดแล้ว) — G.farm.openQuests() เรียก G.H2UI.open('yai', vm) */
 U.stamps=()=>open('stamps',S.stamps(),T('sp.title'),'book');
 U.friends=()=>open('friends',S.friends(),T('fr.title'),'kids');

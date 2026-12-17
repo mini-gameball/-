@@ -107,19 +107,20 @@ const B=G.BELL={inv:{},uid:null,ref:null,fAdd:null,fRem:null,off:0,offKnown:fals
    else if(first)h+='<div class="hbnp">'+esc(T('rkEvery'))+'</div>';}
   if(B.openNew||B.unseen(a))h+='<span class="hbnew">'+esc(T('isNew'))+'</span>';return h+'</div>';},
  /* ---------- จุดแดง/ปุ่ม ---------- */
- paint(){const el=$('hbell');if(!el)return;const n=B.list().length,nw=B.news(),dot=!!B.uid&&(n>0||B.unseen(nw));
+ paint(){const el=$('hbell');if(!el)return;const n=B.list().length,nw=B.news(),dot=(!!B.uid&&(n>0||B.unseen(nw)||!!(G.ANN&&G.ANN.unseen())))||!!(G.RDY&&G.RDY.unseen());   /* READY: ของพร้อมเก็บที่ยังไม่เคยแจ้ง = จุดแดง (เด็ก/ไม่มีคำเชิญก็เห็น) */   /* ANNOUNCE: ประกาศ 4 อาชีพที่ยังไม่เคยเห็น = จุดแดง */
   el.classList.toggle('dot',dot);el.firstChild&&el.firstChild.setAttribute('aria-label',dot?T('ariaN'):T('aria'));
   const sh=G.sheet.top&&G.sheet.top();if(sh&&sh.id=='bell')B.fill();B.show();},
- show(){const el=$('hbell');if(!el)return;const H=G.HUD,on=!!(H&&H.mode&&H.mode!='none'&&B.uid&&myName()&&!busy());el.classList.toggle('on',on);},
+ show(){const el=$('hbell');if(!el)return;const H=G.HUD,on=!!(H&&H.mode&&H.mode!='none'&&((B.uid&&myName())||(G.RDY&&G.RDY.any()))&&!busy());   /* READY: เด็ก/ไม่ได้ฟังคำเชิญ แต่มีของพร้อมเก็บ = ยังเห็นกระดิ่ง (ไม่มีส่วนคำเชิญ) */el.classList.toggle('on',on);},
  /* ---------- แผ่นกระดิ่ง ---------- */
- html(){const L1=B.list(),a=B.news();let h='';
-  if(L1.length){h+='<div class="hbs">'+esc(T('invSec'))+'</div>'+L1.map(v=>'<div class="hbr"><div class="hbt"><b>'+esc(v.name)+'</b><span>'+esc(T(v.game=='toss'?'gToss':'gMarble'))+'</span></div><div class="hbb"><button class="hbgo" data-act="hbell-go:'+esc(v.id)+'">'+esc(T(v.game=='toss'?'goToss':'goMarble'))+'</button><button class="hbno" data-act="hbell-no:'+esc(v.id)+'">'+esc(T('no'))+'</button></div></div>').join('');}
-  else if(a)h+='<div class="hbs">'+esc(T('invSec'))+'</div><div class="hbe">'+esc(T('noInv'))+'</div>';
-  if(a)h+='<div class="hbs">'+esc(T('infoSec'))+'</div>'+B.newsHtml(a);
+ html(){const L1=B.list(),a=B.news(),an=G.ANN&&G.ANN.live()?G.ANN.row():'',rd=G.RDY?G.RDY.rows():'';let h=rd;   /* READY: "พร้อมเก็บ" อยู่บนสุด · ANNOUNCE: แถวประกาศ 4 อาชีพ */
+  if(B.uid){   /* ส่วนคำเชิญ: เฉพาะคนที่ฟังคำเชิญอยู่ (เด็ก/ไม่มีชื่อ = ซ่อน) */
+   if(L1.length){h+='<div class="hbs">'+esc(T('invSec'))+'</div>'+L1.map(v=>'<div class="hbr"><div class="hbt"><b>'+esc(v.name)+'</b><span>'+esc(T(v.game=='toss'?'gToss':'gMarble'))+'</span></div><div class="hbb"><button class="hbgo" data-act="hbell-go:'+esc(v.id)+'">'+esc(T(v.game=='toss'?'goToss':'goMarble'))+'</button><button class="hbno" data-act="hbell-no:'+esc(v.id)+'">'+esc(T('no'))+'</button></div></div>').join('');}
+   else if(a||an)h+='<div class="hbs">'+esc(T('invSec'))+'</div><div class="hbe">'+esc(T('noInv'))+'</div>';}
+  if(a||an)h+='<div class="hbs">'+esc(T('infoSec'))+'</div>'+an+(a?B.newsHtml(a):'');
   return h||'<div class="hbe">'+esc(T('none'))+'</div>';},
  fill(){const s=G.sheet.top&&G.sheet.top();if(s&&s.id=='bell')G.sheet.set('bell',B.html(),T('title'));},
- open(){if(!B.uid||!myName())return;const a=B.news();B.openNew=B.unseen(a);
-  G.sheet.open('bell',B.html(),{title:T('title'),icon:'bell',onClose:()=>{B.openNew=false;}});
+ open(){if(!(B.uid&&myName())&&!(G.RDY&&G.RDY.any()))return;const a=B.news();B.openNew=B.unseen(a);if(G.RDY)G.RDY.open();
+  G.sheet.open('bell',B.html(),{title:T('title'),icon:'bell',onClose:()=>{B.openNew=false;if(G.RDY)G.RDY.release();}});
   if(a){B.markSeen(a);setTimeout(()=>B.paint(),0);}},                       /* เปิดดู = เห็นประกาศแล้ว (คีย์เดียวกับกระดิ่งเกมดีด) · จุดแดงของข่าวหายหลังเปิด · แผ่นยังโชว์ป้าย "ใหม่" ตามที่เปิดตอนนี้ */
  decline(id,quiet){const it=B.inv[id];if(!quiet&&!it)return;delete B.inv[id];
   try{const a=A();if(a&&a.db&&a.uid&&B.uid===a.uid)a.db.ref('invites/'+a.uid+'/'+id).update({status:'declined'}).catch(()=>{});}catch(e){}

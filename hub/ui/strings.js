@@ -139,6 +139,8 @@ var D={
  'ac.authWait':['กำลังเชื่อมบัญชีเดิม · เล่นต่อได้เลย ข้อมูลจะซิงก์เอง','Connecting your account · keep playing, it will sync'],
  'ac.ready':['เชื่อมบัญชีเกมดีดลูกแก้วแล้ว','Linked to your marble-game account'],'ac.local':['เล่นแบบในเครื่อง','Playing on this device only'],
  'ac.link':['ผูกบัญชี Google / ชื่อผู้ใช้ ทำได้ในเกมดีดลูกแก้ว (ใช้บัญชีเดียวกัน)','Link a Google account / username in the marble game (same account)'],
+ 'hp.btn':['วิธีเล่น','How to play'],'hp.btnNo':['กติกาหมู่บ้านและอาชีพ','Village and jobs'],'hp.title':['วิธีเล่น','How to play'],
+ 'hp.lead':['แตะหัวข้อเพื่อเปิดอ่าน · ข้อความหน้านี้เป็นภาษาไทย','Tap a title to read · this page is in Thai'],'hp.fail':['เปิดหน้าวิธีเล่นไม่ได้ ลองใหม่อีกครั้ง','Could not open the guide, try again'],
  'st.replay':['ดูฉากเปิดเรื่อง','Watch the opening again'],
  /* ป้ายตั้งค่าความละเอียดใช้ HD/FHD ตามเดิม */
  'ac.nameBad':['ชื่อที่เคยใช้ใช้ต่อไม่ได้ ({why}) · ตั้งชื่อใหม่ได้ในหน้าสร้างตัวละคร','Your previous name can’t be kept ({why}) · pick a new one in the character page'],
