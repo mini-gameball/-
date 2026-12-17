@@ -1,0 +1,36 @@
+/* ป๊อปอัปประกาศ 4 อาชีพ (ui/ann.js) · ใช้กรอบ .h2scrim/.h2dlg/.plate เดิมของ h2.css · จอสงบ: ตัวอักษรน้อย ปุ่มเดียวต่อการ์ด */
+.annw{position:absolute;inset:0;z-index:4;pointer-events:none}
+.annw .h2dlg.annd{width:min(440px,100%);padding:10px 10px 12px}
+.ann-cv{position:relative;border-radius:11px;overflow:hidden;aspect-ratio:16/8;background:#5a3a22;box-shadow:0 0 0 1px rgba(233,200,130,.5)}
+.ann-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ann-ct{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 9px;background:linear-gradient(rgba(24,12,4,0),rgba(24,12,4,.82))}
+.ann-ct h2{margin:0;font-size:19px;line-height:1.25;font-weight:800;color:#fff3cf;text-shadow:0 2px 3px rgba(0,0,0,.7)}
+.ann-ct p{margin:2px 0 0;font-size:12px;line-height:1.35;color:#f6e6c6;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.ann-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.ann-c{display:flex;flex-direction:column;min-width:0;border-radius:11px;overflow:hidden;background:rgba(20,10,5,.36);border:1px solid rgba(201,162,74,.55)}
+.ann-c img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#5a3a22}
+.ann-c b{display:flex;align-items:center;gap:4px;padding:6px 8px 0;font-size:13.5px;line-height:1.3;color:#ffe7a8}
+.ann-c b .ic{flex:none}
+.ann-c p{flex:1;margin:2px 8px 7px;font-size:11.5px;line-height:1.38;color:var(--cream,#f4ecdf)}
+.ann-go{margin:0 6px 6px;min-height:40px;padding:0 6px;border-radius:10px;font:inherit;font-size:13px;font-weight:700;color:#3a2414;background:linear-gradient(#ffe7a8,#e0b860);border:1px solid #8a5a2a;box-shadow:0 2px 0 #6b4320;cursor:pointer;touch-action:manipulation}
+.ann-go:active{transform:translateY(1px);box-shadow:0 1px 0 #6b4320}
+.ann-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.annw .ann-f{position:sticky;bottom:-12px;z-index:1;margin:10px -10px -12px;padding:8px 10px 12px;background:linear-gradient(rgba(58,36,20,.9),rgba(58,36,20,.99));border-radius:0 0 14px 14px}   /* จอเตี้ย/แคบ (320×568): ปุ่มปิดเห็นเสมอ ไม่ต้องเลื่อน */
+.ann-no{min-height:40px;padding:0 6px;font:inherit;font-size:12.5px;color:#e9d9b8;background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation}
+.annw .ann-x{flex:0 0 auto;min-width:104px;height:42px;justify-content:center}
+.ann-go:focus-visible,.ann-no:focus-visible,.ann-x:focus-visible,.hban:focus-visible{outline:2px solid #ffe7a8;outline-offset:2px}
+/* แถวในกระดิ่ง (ui/bell.js) */
+.hbn.hban{display:block;width:100%;margin-bottom:8px;text-align:left;font:inherit;cursor:pointer;touch-action:manipulation}
+.hban>span{display:block}.hban .hbnh{display:flex;align-items:center;gap:6px}.hban .hbnh .ic{flex:none}
+/* แนวนอน/จอเตี้ย: ปกเป็นแถบหัว · การ์ดเรียง 4 ช่อง */
+@media (orientation:landscape) and (max-height:560px){
+ .annw .h2dlg.annd{width:min(860px,100%)}
+ .ann-cv{aspect-ratio:auto;height:58px}
+ .ann-ct{top:0;display:flex;align-items:baseline;gap:10px;padding:0 12px;background:linear-gradient(90deg,rgba(24,12,4,.82),rgba(24,12,4,.35))}
+ .ann-ct{align-items:center}.ann-ct h2{font-size:17px;white-space:nowrap}.ann-ct p{margin:0;font-size:11.5px}
+ .ann-g{grid-template-columns:repeat(4,1fr);margin-top:8px}
+ .ann-c img{aspect-ratio:16/9}
+ .annw .ann-f{margin-top:8px;padding-top:6px}
+ .annw .ann-x{height:38px}
+}
+@media (prefers-reduced-motion:reduce){.annw .h2dlg,.annw .h2scrim{transition:none}}

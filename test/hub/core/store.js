@@ -20,6 +20,7 @@ var KEYS={
  'mgb.res':'ความละเอียด auto|hd|fhd (mgb_res.js)',
  'mgb.q':'ระดับภาพ auto|high|mid|low (mgb_res.js · CONTRACT §16)',
  'mgb.vib':"สั่นเมื่อกด '1'|'0' (ค่าเริ่มต้น '1')",
+ 'mgb.ann':'ประกาศในเกม JSON {id, d:วันที่ (เวลาไทย) ที่ป๊อปอัปขึ้นเองล่าสุด, off:1 = ไม่ต้องแสดงอีก, seen:1 = เคยเห็นแล้ว (จุดแดงกระดิ่งดับ)} · ฮับ (ui/ann.js) และเกมดีดลูกแก้วใช้ร่วมกัน · id เปลี่ยน = เริ่มใหม่',
  'mgb.snd':"เสียง all|amb|off (ค่าเริ่มต้น all)",
  'hub.v1':'สถานะฮับ JSON {seenOpening, lang:th|en, profile:{done,b,k,band,name,nameBad?:{n,why:bad|taken,t}}, quests, stamps}',
  'h2.v1':'H2 UI เท่านั้น JSON {seenTut, mgSeen:{plant,water,weed,bird,harvest}, lastVisit(ms เวลาเซิร์ฟเวอร์)} — ไม่มีสถานะเกม (CONTRACT §17.2)',
