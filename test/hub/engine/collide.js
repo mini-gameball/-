@@ -185,7 +185,7 @@ NP.sdNear=function(x,z,R,o){const N=this,hx=N.hx,i0=Math.max(0,Math.floor((x-R-N
    if(x<s.x0-best||x>s.x1+best||z<s.z0-best||z>s.z1+best)continue;const d=sd(s,x,z,o?O:null);if(d<best){best=d;if(o){o.nx=O.nx;o.nz=O.nz;o.s=s;}}}}
  return best;};
 /* ระยะขอบโลก (bilinear) + เกรเดียนต์ */
-NP.tds=function(x,z,g){const N=this,fx=(x-N.x0)/N.cs-.5,fz=(z-N.z0)/N.cs-.5;let i=Math.floor(fx),j=Math.floor(fz);const nx=N.nx,nz=N.nz;if(i<0||j<0||i>=nx-1||j>=nz-1)return -1;
+NP.tds=function(x,z,g){if(!this.TD)return -1;const N=this,fx=(x-N.x0)/N.cs-.5,fz=(z-N.z0)/N.cs-.5;let i=Math.floor(fx),j=Math.floor(fz);const nx=N.nx,nz=N.nz;if(i<0||j<0||i>=nx-1||j>=nz-1)return -1;
  const u=fx-i,v=fz-j,k=j*nx+i,T=N.TD,a=T[k],b=T[k+1],c=T[k+nx],d=T[k+nx+1];if(g){g.x=((b-a)*(1-v)+(d-c)*v)/N.cs;g.z=((c-a)*(1-u)+(d-b)*u)/N.cs;}
  return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v;};
 /* จุดนี้ยืนได้ไหม (รัศมี r) — ตรวจแบบแม่นยำ */
