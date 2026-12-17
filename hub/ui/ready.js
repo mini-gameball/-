@@ -11,7 +11,7 @@
 (function(){
 'use strict';
 const G=window.G,$=id=>document.getElementById(id);if(!G||G.RDY)return;
-const MS10=10*60*1000,AFTER_ANN=1200;
+const MS10=10*60*1000,AFTER_ANN=1200,DUE_MS=12000;
 /* หมวด: id รหัสแปลง p=นา f=ไร่ o=สวนผลไม้ b=สวนผัก · ช่องงาน fish/line fish/trap weave/loom cook/* */
 const CAT={
  rice:{ic:'rice',go:'farm:field',lb:['นา','Rice'],row:['ข้าวในนาพร้อมเกี่ยว {n} แปลง','Rice ready to harvest · {n} plots'],one:['ข้าวในนาพร้อมเกี่ยวแล้ว','The rice is ready to harvest']},
@@ -29,24 +29,41 @@ const cx=(c,k,p)=>{let s=CAT[c][k][L()];return p?s.replace(/\{(\w+)\}/g,(m,n)=>p
 const lbl=c=>CAT[c].lb[L()];
 const F=()=>G.farm,J=()=>G.job;
 let hold={};
-const st={last:0,loaded:false,fetching:false,seen:{},told:{},ann:{},boot:false,sig:'',idleAt:0,annClosed:0,wasAnn:false};
+const st={last:0,loaded:false,fetching:false,seen:{},told:{},dueT:0,snap:null,snapTried:false,ann:{},boot:false,sig:'',idleAt:0,annClosed:0,wasAnn:false};
 const numOk=v=>typeof v=='number'&&isFinite(v);
+/* R-N1: อ่านล่าสุดเก็บใน sessionStorage แยก uid (เวลานาฬิกาเครื่อง + ภาพถ่ายแปลง/ช่องที่ยังไม่เสร็จ) → โหลดหน้าใหม่ภายใน 10 นาทีไม่อ่านซ้ำ ใช้ readyAt + offset คำนวณต่อ */
+const SK=()=>{try{return 'rdy.snap.'+G.acct.uid;}catch(e){return null;}};
+function snapSave(){try{const k=SK(),f=F(),j=J();if(!k)return;const pl=[],jb=[];const P=(f.S&&f.S.plots)||{};
+ Object.keys(P).forEach(id=>{const p=P[id];if(p&&p.c&&PK[id[0]]&&numOk(p.r))pl.push({id,p:{c:p.c,r:p.r,t0:p.t0}});});
+ if(j&&j.on&&j.view)['fish','cook','weave'].forEach(n=>{if(!j.on(n))return;const v=j.view(n);if(!v||!v.slots)return;Object.keys(v.slots).forEach(sn=>{((v.slots[sn]&&v.slots[sn].list)||[]).forEach((x,i)=>{if(x&&numOk(x.r))jb.push({k:n,sn,i,x:{r:x.r,ready:x.ready?1:0}});});});});
+ sessionStorage.setItem(k,JSON.stringify({w:Date.now(),pl,jb}));}catch(e){}}
+function snapLoad(){if(st.snapTried)return;st.snapTried=true;try{const k=SK(),o=k&&JSON.parse(sessionStorage.getItem(k)||'null');if(!o||!numOk(o.w))return;const age=Date.now()-o.w;if(age<0||age>=MS10)return;
+ st.snap=o;st.last=performance.now()-age;st.loaded=true;}catch(e){}}
 const farmOn=()=>{try{return !!(F()&&F().on&&F().on());}catch(e){return false;}};
 const eligible=()=>{try{const a=G.acct;return !!(a&&a.ready&&a.uid&&farmOn());}catch(e){return false;}};
 /* ---------- นับของพร้อมเก็บ ---------- */
-function items(){const out=[];if(!eligible())return out;const f=F(),t=f.now&&f.now();if(!numOk(t))return out;
+function items(){const out=[];if(!eligible())return out;const f=F(),t=f.now&&f.now();if(!numOk(t))return out;snapLoad();const sn0=st.snap;
  try{const P=(f.S&&f.S.plots)||{};Object.keys(P).forEach(id=>{const p=P[id],c=PK[id[0]];if(!p||!p.c||!c||!numOk(p.r))return;if(f.stage(p,t)>=5)out.push({c,key:id+':'+p.r});});}catch(e){}
  try{const j=J();if(j&&j.on&&j.view)['fish','cook','weave'].forEach(k=>{if(!j.on(k))return;const v=j.view(k);if(!v||!v.slots)return;
   Object.keys(v.slots).forEach(sn=>{const S0=v.slots[sn];(S0&&S0.list||[]).forEach((x,i)=>{if(!x)return;if(!(x.ready||(numOk(x.r)&&x.r<=t)))return;
    const c=k=='cook'?'cook':sn=='trap'?'trap':sn=='line'?'line':k=='weave'?'loom':null;if(c)out.push({c,key:k+sn+i+':'+x.r});});});});}catch(e){}
+ if(sn0){   /* ภาพถ่ายเก่า: ใช้เฉพาะแหล่งที่ข้อมูลสดยังไม่โหลด */
+  try{(sn0.pl||[]).forEach(e=>{const c=PK[e.id[0]];if(!c||(f.S&&f.S.plots&&f.S.plots[e.id]))return;if(f.stage(e.p,t)>=5)out.push({c,key:e.id+':'+e.p.r});});}catch(e){}
+  try{const j=J();(sn0.jb||[]).forEach(e=>{if(!j||!j.on||!j.on(e.k)||(j.view&&j.view(e.k)&&j.view(e.k).slots))return;if(!(e.x.ready||e.x.r<=t))return;
+   const c=e.k=='cook'?'cook':e.sn=='trap'?'trap':e.sn=='line'?'line':e.k=='weave'?'loom':null;if(c)out.push({c,key:e.k+e.sn+e.i+':'+e.x.r});});}catch(e){}}
  return out;}
 const count=it=>{const o={};it.forEach(x=>{o[x.c]=(o[x.c]||0)+1;});return o;};
 /* ---------- รีเฟรช (ไม่เกินทุก 10 นาที · เฉพาะหน้าเปิดอยู่) ---------- */
 function refresh(){if(st.fetching)return;st.fetching=true;st.last=performance.now();const f=F(),j=J();
  const jobs=()=>{if(!j||!j.on)return Promise.resolve();const go=()=>Promise.all(['fish','cook','weave'].filter(k=>j.on(k)).map(k=>j.load(k).catch(()=>null)));
   return (j.S&&j.S.st?Promise.resolve():(j.refresh?j.refresh():Promise.resolve())).then(go,go);};
- Promise.resolve(f.state()).catch(()=>null).then(jobs,jobs).catch(()=>null).then(()=>{st.loaded=true;st.fetching=false;st.last=performance.now();tick(true);});}
-document.addEventListener('h2-farm',e=>{const d=e&&e.detail;if(d&&d.fn=='farm'&&d.op=='state')st.last=performance.now();});   /* ทุ่ง/แผ่นโหลด state เองแล้ว = นับเป็นข้อมูลใหม่ */
+ Promise.resolve(f.state()).catch(()=>null).then(jobs,jobs).catch(()=>null).then(()=>{st.loaded=true;st.fetching=false;st.last=performance.now();st.snap=null;snapSave();tick(true);});}
+let snapT=0;
+document.addEventListener('h2-farm',e=>{const d=e&&e.detail;if(!d||d.fn!='farm')return;if(d.op=='state'){st.last=performance.now();return;}
+ if(!/^(plant|plantAll|harvest|care|unlock|job\.(start|collect|make|gather|buy|tailor))$/.test(d.op))return;   /* เฉพาะ op เขียนของ farm_api (WRITE) */
+ /* R3-2: เป็นการเขียน (ปลูก/เก็บ/เก็บช่องอาชีพ) → ภาพถ่ายใน sessionStorage เก่าแล้ว: ทิ้ง · ถ้ายังใช้ภาพถ่ายอยู่ให้อ่านสดรอบหน้า · ถ้าข้อมูลสดอยู่แล้วบันทึกใหม่หลังข้อมูลนิ่ง */
+ try{const k=SK();if(k)sessionStorage.removeItem(k);}catch(x){}
+ if(st.snap){st.snap=null;st.last=0;}else if(st.loaded){clearTimeout(snapT);snapT=setTimeout(snapSave,1500);}});   /* ทุ่ง/แผ่นโหลด state เองแล้ว = นับเป็นข้อมูลใหม่ */
 /* ---------- ว่างพอขึ้น toast ---------- */
 function idle(){try{const a=G.app,s=a&&a.state;if(!a||a.busy||['hub','village','farm'].indexOf(s)<0||$('loading'))return false;
  if(!G.HUD||!G.HUD.mode||G.HUD.mode=='none')return false;
@@ -60,7 +77,9 @@ function annHold(){const A=G.ANN;if(!A)return false;try{if(A.isOpen()){st.wasAnn
  if(st.wasAnn){st.wasAnn=false;st.annClosed=performance.now();}
  if(performance.now()-st.annClosed<AFTER_ANN)return true;
  if(!A.live())return false;let o=null;try{o=JSON.parse(G.S.raw('mgb.ann')||'null');}catch(e){}o=o&&o.id===A.cfg.id?o:{};
- return !(o.off||o.d===A._day(A._now()));}catch(e){return false;}}
+ if(o.off||o.d===A._day(A._now())){st.dueT=0;return false;}
+ /* R-N2: ป๊อปอัปขึ้นได้ก็ต่อเมื่อภาพปกโหลดได้ · โหลดไม่ได้ = ไม่ขึ้นเลย → รอไม่เกิน DUE_MS แล้วเลิกรอ ไม่กั้น toast พร้อมเก็บ */
+ const n=performance.now();if(!st.dueT)st.dueT=n;return n-st.dueT<DUE_MS;}catch(e){return false;}}
 /* ---------- toast ---------- */
 function say(it){const fresh=it.filter(x=>!st.told[x.key]);if(!fresh.length)return;
  const cn=count(fresh),cats=ORDER.filter(c=>cn[c]);let msg;
@@ -94,5 +113,5 @@ G.RDY={st,items,count,eligible,refresh,tick,nav,CAT,
  release(){hold={};},
  /* แถวในแผ่นกระดิ่ง (ส่วน "พร้อมเก็บ") · '' = ไม่มี */
  rows(){const it=items();if(!it.length)return '';const cn=count(it),nw={};it.forEach(x=>{if(!st.seen[x.key]||hold[x.key])nw[x.c]=1;});
-  return '<div class="hbs">'+esc(tx('sec'))+'</div>'+ORDER.filter(c=>cn[c]).map(c=>'<button type="button" class="hbn hban hbrd" data-act="rdy-go:'+c+'"><div class="hbnh">'+(window.ic?ic(CAT[c].ic,15):'')+' '+esc(cx(c,'row',{n:cn[c]}))+'</div><div class="hbnp">'+esc(tx('to'))+'</div>'+(nw[c]?'<span class="hbnew">'+esc(tx('isNew'))+'</span>':'')+'</button>').join('');}};
+  return '<div class="hbs">'+esc(tx('sec'))+'</div>'+ORDER.filter(c=>cn[c]).map(c=>'<button type="button" class="hbn hban hbrd" data-act="rdy-go:'+c+'"><span class="hbnh">'+(window.ic?ic(CAT[c].ic,15):'')+' '+esc(cx(c,'row',{n:cn[c]}))+'</span><span class="hbnp">'+esc(tx('to'))+'</span>'+(nw[c]?'<span class="hbnew">'+esc(tx('isNew'))+'</span>':'')+'</button>').join('');}};
 })();
