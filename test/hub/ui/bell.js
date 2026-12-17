@@ -119,9 +119,15 @@ const B=G.BELL={inv:{},uid:null,ref:null,fAdd:null,fRem:null,off:0,offKnown:fals
   if(a||an)h+='<div class="hbs">'+esc(T('infoSec'))+'</div>'+an+(a?B.newsHtml(a):'');
   return h||'<div class="hbe">'+esc(T('none'))+'</div>';},
  fill(){const s=G.sheet.top&&G.sheet.top();if(s&&s.id=='bell')G.sheet.set('bell',B.html(),T('title'));},
- open(){if(!(B.uid&&myName())&&!(G.RDY&&G.RDY.any()))return;const a=B.news();B.openNew=B.unseen(a);if(G.RDY)G.RDY.open();
-  G.sheet.open('bell',B.html(),{title:T('title'),icon:'bell',onClose:()=>{B.openNew=false;if(G.RDY)G.RDY.release();}});
+ open(){if(G.sheet.top&&G.sheet.top()&&G.sheet.top().id=='bell')return;   /* กันเปิดซ้อน (R3-N2) */
+  if(!(B.uid&&myName())&&!(G.RDY&&G.RDY.any()))return;B.wrapAnn();const a=B.news();B.openNew=B.unseen(a);if(G.RDY)G.RDY.open();
+  G.sheet.open('bell',B.html(),{title:T('title'),icon:'bell',onClose:()=>{B.openNew=false;if(G.RDY)G.RDY.release();if(B.hist){B.hist=false;try{history.back();}catch(e){}}}});
+  try{history.pushState({bl:1},'');B.hist=true;}catch(e){}   /* R-N5: ปุ่ม Back ตอนแผ่นเปิด = ปิดแผ่น (แบบ ui/help.js) */
   if(a){B.markSeen(a);setTimeout(()=>B.paint(),0);}},                       /* เปิดดู = เห็นประกาศแล้ว (คีย์เดียวกับกระดิ่งเกมดีด) · จุดแดงของข่าวหายหลังเปิด · แผ่นยังโชว์ป้าย "ใหม่" ตามที่เปิดตอนนี้ */
+ /* R3-1: แตะแถว "4 อาชีพ" = ปิดแผ่นกระดิ่ง (history.back() ของกระดิ่งเป็นงาน async) → รอ popstate นั้น (≤350ms) ก่อนเปิดป๊อปอัป ไม่งั้นมันถอยชั้นที่ป๊อปอัปเพิ่ง push แล้วปิดเอง · ไม่ต้องแก้ ann.js */
+ wrapAnn(){const U=G.UIACT,o=U&&U['ann-open'];if(!o||o._bw)return;
+  const w=()=>{if(!B.hist)return o();G.sheet.closeAll();let d=0;const go=()=>{if(d)return;d=1;window.removeEventListener('popstate',go);o();};window.addEventListener('popstate',go);setTimeout(go,350);};
+  w._bw=1;U['ann-open']=w;},
  decline(id,quiet){const it=B.inv[id];if(!quiet&&!it)return;delete B.inv[id];
   try{const a=A();if(a&&a.db&&a.uid&&B.uid===a.uid)a.db.ref('invites/'+a.uid+'/'+id).update({status:'declined'}).catch(()=>{});}catch(e){}
   B.paint();},
@@ -132,6 +138,7 @@ const B=G.BELL={inv:{},uid:null,ref:null,fAdd:null,fRem:null,off:0,offKnown:fals
 
 /* §23: ซ่อนปุ่มแบบเดียวกับ HUD อื่น (CSS + inert/aria-hidden ผ่าน CW.sync) · จุดแดงเล็กยังเห็น (pointer-events:none) · ข้อยกเว้นนี้ต้องลง CONTRACT §23 */
 if(G.CW&&G.CW.sync){const o=G.CW.sync;G.CW.sync=function(on){const r=o.apply(this,arguments);const b=document.querySelector('#hbell .hbb0');if(b){const h=on==null?G.CW.hidden:on;if(h){b.setAttribute('aria-hidden','true');b.setAttribute('inert','');}else{b.removeAttribute('aria-hidden');b.removeAttribute('inert');}}return r;};}
+window.addEventListener('popstate',()=>{if(B.hist){B.hist=false;const t=G.sheet&&G.sheet.top&&G.sheet.top();if(t&&t.id=='bell')G.sheet.close();}});
 G.UIACT['hbell']=()=>{if(!G.app||G.app.busy)return;B.open();};
 G.UIACT['hbell-go']=id=>B.go(id);
 G.UIACT['hbell-no']=id=>B.decline(id);
