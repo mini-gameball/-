@@ -1,5 +1,5 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const VERSION = '5.30.2';
+const VERSION = '5.31.0';
 // ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
 //   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
 const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
@@ -88,11 +88,12 @@ self.addEventListener('fetch', e => {
   // (ห้ามแคช SDK: เคยทำให้ได้ของค้าง/เวอร์ชันไม่ตรงกันตอนอัพเดต แล้วต่อฐานข้อมูลไม่ได้)
   if (BYPASS.test(host)) return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(resp => {
+    // ดูแคชของตัวเองเท่านั้น: หน้าทดสอบกับหน้าจริงอยู่โดเมนเดียวกัน ถ้าค้นทุกแคชจะได้หน้าเก่าค้างตลอด (พบ 24 ธ.ค.)
+    caches.match(e.request, { cacheName: CACHE }).catch(() => undefined).then(hit => hit || fetch(e.request).then(resp => {
       if (resp && resp.ok && !search && CACHE_HOSTS.indexOf(host) >= 0) {
         const cp = resp.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)).catch(() => {});
       }
       return resp;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match('./index.html', { cacheName: CACHE })))
   );
 });
