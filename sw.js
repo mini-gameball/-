@@ -1,5 +1,5 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const VERSION = '5.29.6';
+const VERSION = '5.32.0';
 // ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
 //   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
 const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
@@ -19,7 +19,8 @@ const CACHE_HOSTS = [self.location.hostname, 'cdn.jsdelivr.net', 'unpkg.com'];
 // H1-P5: ฮับ "ปิดเทอมที่บ้านยาย" (<scope>hub/ เช่น /-/hub/ · /-/test/hub/) — ไม่แคช ไม่ตอบแทน (ฮับอัปเดตแยกจากเกม · ออฟไลน์ต้องไม่กลายเป็นหน้าเกม)
 const HUB_PATH = new URL('hub/', self.registration.scope).pathname;
 // 5.28.9: มินิเกมที่อยู่ใต้ scope เดียวกัน (ทอยเส้น <scope>toss/) — ไม่แคช ไม่ตอบแทน แบบเดียวกับฮับ (เดิมแคชไว้ → เปิดได้แต่รุ่นเก่า)
-const SIDE_PATHS = [HUB_PATH, new URL('toss/', self.registration.scope).pathname];
+// 5.32.0: หน้าทดสอบ (<scope>test/) มี sw ของตัวเอง — ตัวของหน้าจริงไม่ตอบแทนและไม่เก็บไฟล์ของหน้านั้น (ครั้งแรกที่เปิด /test/ ยังอยู่ใต้ scope ของหน้าจริง)
+const SIDE_PATHS = [HUB_PATH, new URL('toss/', self.registration.scope).pathname, new URL('test/', self.registration.scope).pathname];
 
 // ร3-ข5: index.html ที่ดึงมาต้องเป็นรุ่นเดียวกับ sw.js นี้ (<meta name="mgb-ver" content="VERSION"> ที่ build.py ใส่) — ไม่ตรง/ดึงไม่ได้
 //   = ไม่ติดตั้ง (โยน) → ไม่มี skipWaiting / ไม่ขึ้นป๊อปอัพ / ไม่รีโหลด · SW ตัวเดิมทำงานต่อ · เบราว์เซอร์ลองใหม่ตอนเช็กอัพเดตรอบหน้า
@@ -87,12 +88,15 @@ self.addEventListener('fetch', e => {
   // ปล่อยคำขอ Firebase/Google ผ่านตรงทั้งหมด — รวม gstatic (SDK) ด้วย
   // (ห้ามแคช SDK: เคยทำให้ได้ของค้าง/เวอร์ชันไม่ตรงกันตอนอัพเดต แล้วต่อฐานข้อมูลไม่ได้)
   if (BYPASS.test(host)) return;
+  // ตัวหน้าเกม: ถ้าเครื่องทิ้งแคชของเกมไป ให้ถามเซิร์ฟเวอร์เสมอ ไม่หยิบหน้ารุ่นก่อนจากแคชธรรมดาของเบราว์เซอร์ (อยู่ได้ ~10 นาทีหลังอัปเดต)
+  const page = host === self.location.hostname && (e.request.mode === 'navigate' || /\/(index\.html)?$/.test(path));
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(resp => {
+    // ดูแคชของตัวเองเท่านั้น: หน้าทดสอบกับหน้าจริงอยู่โดเมนเดียวกัน ถ้าค้นทุกแคชจะได้หน้าเก่าค้างตลอด (พบ 24 ธ.ค.)
+    caches.match(e.request, { cacheName: CACHE }).catch(() => undefined).then(hit => hit || fetch(page ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(resp => {
       if (resp && resp.ok && !search && CACHE_HOSTS.indexOf(host) >= 0) {
         const cp = resp.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)).catch(() => {});
       }
       return resp;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match('./index.html', { cacheName: CACHE })))
   );
 });

@@ -1,0 +1,1 @@
+The kid figures start from the MakeHuman base data, released under CC0 1.0 (public domain). Clothes, hair, textures and motion are our own work.
