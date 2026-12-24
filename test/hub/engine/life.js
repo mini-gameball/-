@@ -93,15 +93,16 @@ function lodEval(s,F){const C=L.lod,cam=K.st&&K.st.cam,p=agentP();if(!C.on||s===
 /* ---------- ก่อน mixer: ความเร็วจริง → จังหวะก้าว (เดิน⇄วิ่งเหยาะ ผสมตามความเร็ว เฟสเท้าล็อกกัน) ----------
    ท่า 'Walk' ของฉาก = คลิป Walk (น้ำหนัก 1−b) + คลิป Run สำเนา (น้ำหนัก b) · b ขึ้นตามความเร็ว · รอบก้าว/วิ = ความเร็ว ÷ ระยะก้าวผสม → เท้าไม่ไถล
    ผลรวมน้ำหนักคงที่ 1 ตลอดการผสมท่า (cr ไต่ขึ้น/ลงเป็นเส้นตรงเท่าช่วง crossfade ของ K.play) */
+function spd(u,F){const D=L.stride[F.kind=='kid'?'kid':'adult'],q=u.people&&u.people.spd,m=K.MV&&K.MV.on;return {W:q&&q.Walk||D.W,R:q&&q.Run||D.R,b0:m&&F.kind=='kid'?1.55:D.b0,b1:m&&F.kind=='kid'?1.95:D.b1};}
 function pre(s,F,d){const u=s.userData,p=s.position;if(d>1e-4){const dx=p.x-F.x,dz=p.z-F.z,sp=Math.min(9,Math.hypot(dx,dz)/d),k=Math.min(1,d*10),v0=F.v;
   F.v+=(sp-F.v)*k;F.acc+=((F.v-v0)/d-F.acc)*Math.min(1,d*6);F.wy+=(wrap(s.rotation.y-F.ry)/d-F.wy)*Math.min(1,d*8);F.x=p.x;F.z=p.z;F.ry=s.rotation.y;}
- const a=u.act,n=u.actName,S=L.stride[F.kind=='kid'?'kid':'adult'],vm=F.v/(s.scale.x||1),walk=n==='Walk'&&!!a,fd=F.fade>0?F.fade:0;
+ const a=u.act,n=u.actName,S=F.S||(F.S=spd(u,F)),vm=F.v/(s.scale.x||1),walk=n==='Walk'&&!!a,fd=F.fade>0?F.fade:0;
  F.cr=fd?clamp(F.cr+(walk?d:-d)/fd,0,1):(walk?1:0);
  if(walk){const dW=a.getClip().duration,back=a.timeScale<0;
-  if(back||!F.runC){F.b+=(0-F.b)*Math.min(1,d*8);const ts=F.v<.2?.62:clamp(vm/S.W,.5,1.5);a.timeScale=back?-ts:ts;a.weight=1-F.b;F.cyc=ts/dW;}
+  if(back||!F.runC){F.b+=(0-F.b)*Math.min(1,d*8);const ts=F.v<.2?.62:clamp(vm/S.W,.3,1.5);a.timeScale=back?-ts:ts;a.weight=1-F.b;F.cyc=ts/dW;}
   else{const bT=F.v<.2?0:clamp((vm-S.b0)/(S.b1-S.b0),0,1);F.b+=(bT-F.b)*Math.min(1,d*5);const st=S.W*dW+(S.R*F.runC.duration-S.W*dW)*F.b;
    const cyc=F.v<.2?.62/dW:clamp(vm/st,.5/dW,1.5/F.runC.duration);F.cyc+=(cyc-F.cyc)*Math.min(1,d*10);a.timeScale=F.cyc*dW;a.weight=1-F.b;}}
- else if(a&&n==='Run'){a.timeScale=clamp(vm/S.R,.6,1.5);a.weight=1;}
+ else if(a&&n==='Run'){a.timeScale=clamp(vm/S.R,.6,1.6);a.weight=1;}
  /* คลิป Run สำเนา (คู่ผสมของท่าเดิน) */
  const w=F.b*F.cr;if(w>.002&&F.runC){let c=F.co;if(!c){c=F.co=u.mx.clipAction(F.runC);c.setLoop(T.LoopRepeat,Infinity);}if(!c.isRunning()){c.reset();c.play();}
   c.weight=w;const dR=F.runC.duration;c.timeScale=F.cyc*dR;if(walk){const dW=a.getClip().duration;c.time=(((a.time/dW+L.ph.Run-L.ph.Walk)%1+1)%1)*dR;}}
@@ -125,7 +126,7 @@ function post(s,F,d){const u=s.userData,n=u.actName||'',J=F.J,R=F.R,old=F.kind==
  /* สลับแบบยืนพักทุก 6–12 วิ (นับเฉพาะตอนยืนพัก) */
  if(idle&&!F.q){F.vt-=d;if(F.vt<=0){const V=VAR[old?'old':'kid'];let i=F.vi;for(let g=0;g<4&&i==F.vi;g++)i=Math.floor(R()*V.length)%V.length;F.vi=i;F.vn++;F.vt=(old?8:6)+R()*6;F.tg=V[i];ev(s,'var',i);
    /* ผู้เล่นยืนนาน: เกาหัว 1 ครั้งเป็นบางรอบ (คลิปเดิม) */
-   if(!old&&F.vn>2&&R()<.16&&n=='Idle'&&isPlayer(s)&&u.clips.find(c=>c.name=='Scratch_Head')){K.once(s,'Scratch_Head','Idle');ev(s,'clip','Scratch_Head');}}}
+   if(!old&&F.vn>2&&R()<.16&&n=='Idle'&&isPlayer(s)&&!(K.MV&&K.MV.on&&F.near<4)&&u.clips.find(c=>c.name=='Scratch_Head')){K.once(s,'Scratch_Head','Idle');ev(s,'clip','Scratch_Head');}}}
  const c=F.cu,g=F.tg,ks=Math.min(1,d*(old?1.1:1.6));for(let i=0;i<4;i++)c[i]+=(g[i]-c[i])*ks;
  /* มองคนใกล้ (NPC มองผู้เล่น · ผู้เล่นมองคนใกล้สุด) ทุก .3 วิ */
  F.lt-=d;if(F.lt<=0){F.lt=.3;F.lookT=null;F.near=9;F.q=L.quiet();if(F.q){F.tg=VAR.kid[6];}else if(!lo||old){const o=target(s);if(o){const dx=o.position.x-s.position.x,dz=o.position.z-s.position.z,dd=Math.hypot(dx,dz);F.near=dd;
@@ -162,6 +163,6 @@ const play0=K.play;K.play=(s,name,fade)=>{const u=s&&s.userData,F=u&&u.life;if(!
  const ph=a0&&LOCO.test(n0)&&LOCO.test(name)?(a0.time/(a0.getClip().duration||1))-L.ph[n0]:null,neg=a0&&a0.timeScale<0;
  play0(s,name,fade);const a=u.act;if(a&&a!==a0){F.fade=fade==null?.25:fade;if(a.weight!==1&&name!=='Walk')a.weight=1;
   if(ph!=null){a.time=(((ph+L.ph[name])%1+1)%1)*a.getClip().duration;if(neg&&name==='Walk')a.timeScale=-1;}if(fade!==0)ev(s,'fade',+F.fade.toFixed(3));}};
-const once0=K.once;K.once=(s,name,back)=>{const u=s&&s.userData,F=u&&u.life,a0=u&&u.act;once0(s,name,back);if(F){F.gT=F.t;const o=target(s);if(o){F.near=Math.hypot(o.position.x-s.position.x,o.position.z-s.position.z);if(F.near<4.4)F.far=0;}}   /* M2: ท่าที่ฉากสั่งตอนผู้เล่นอยู่ใกล้ = ทักไปแล้ว · ทักเองได้เมื่อห่างจากท่าก่อนหน้า > 6 วิ */
+const once0=K.once;K.once=(s,name,back,fd)=>{const u=s&&s.userData,F=u&&u.life,a0=u&&u.act;once0(s,name,back,fd);if(F){F.gT=F.t;const o=target(s);if(o){F.near=Math.hypot(o.position.x-s.position.x,o.position.z-s.position.z);if(F.near<4.4)F.far=0;}}   /* M2: ท่าที่ฉากสั่งตอนผู้เล่นอยู่ใกล้ = ทักไปแล้ว · ทักเองได้เมื่อห่างจากท่าก่อนหน้า > 6 วิ */
  if(F&&u.act!==a0){F.fade=.2;if(u.act)u.act.weight=1;}};
 })();

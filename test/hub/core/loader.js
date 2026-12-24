@@ -12,7 +12,7 @@ var sp={},bp={},q=[],busy=false,qp={},streamU={},doneU={};
 var L=G.L={bytes:0,files:[],
  script:function(url){var sri=null;if(url&&typeof url=='object'){sri=url.sri;url=url.url;}if(sp[url])return sp[url];sp[url]=new Promise(function(res,rej){var s=document.createElement('script');s.src=url;s.async=false;if(sri){s.integrity=sri;s.crossOrigin='anonymous';}
    s.onload=function(){res();};s.onerror=function(){sp[url]=null;rej(new Error('โหลดไม่ได้: '+url));};document.head.appendChild(s);});return sp[url];},
- seq:function(urls){return urls.reduce(function(p,u){return p.then(function(){return L.script(u);});},Promise.resolve());},
+ seq:function(urls){return urls.reduce(function(p,u){return p.then(function(){return L.script(u);}).catch(function(e){if(!/engine\/(hub_|env_core|gputex)/.test(typeof u=='string'?u:u&&u.url||''))throw e;console.warn('part left out',u);});},Promise.resolve());},
  buf:function(url,onProg){if(bp[url])return bp[url];
   bp[url]=fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+' '+url);
     var tot=+r.headers.get('content-length')||0;

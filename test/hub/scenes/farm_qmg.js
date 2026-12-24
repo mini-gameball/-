@@ -56,12 +56,12 @@ async function open(id){
  if(!C||!d||!M||!M.length||!fc.A.player)return null;
  /* ยืนทางเดินกลาง (ระหว่างแถวไร่กับแถวสวน · โล่ง) ชิดขอบข้างแปลง หันเข้าหาเป้ากลาง (ต้นไม้/กลางแปลง) · s = ฝั่งทางเดิน (ไร่ +x · สวน -x) · พ่อยืนทางเดินด้านหน้า (ทิศเหนือ) */
  const st=fc.st,s=d.kind=='field'?1:-1,spot=[d.x+s*(d.w/2+.32),d.z+.55],need=C.t=='durian'||C.t=='cane';
- const fo=C.t=='row'?[d.x,d.z]:C.t=='cane'?[d.x+s*.7,d.z]:[M.reduce((v,m)=>v+m.elements[12],0)/M.length,M.reduce((v,m)=>v+m.elements[14],0)/M.length],Y0=Math.atan2(fo[0]-spot[0],fo[1]-spot[1]);
- const dadAt=[spot[0]+s*.12,spot[1]-1.1];
+ const fo=C.t=='row'?[d.x,d.z]:C.t=='cane'?[d.x+s*.7,d.z]:[M.reduce((v,m)=>v+m.elements[12],0)/M.length,M.reduce((v,m)=>v+m.elements[14],0)/M.length],S0=spot.slice(),F0=fo.slice(),NW=K.MV&&K.MV.on?K.MV.fq.spot(C,M,d,s,spot,fo,wp):0,Y0=Math.atan2(fo[0]-spot[0],fo[1]-spot[1]);
+ const dadAt=K.MV&&K.MV.on&&C.t=='cane'?K.MV.fq.dad(d,s):[spot[0]+s*.12,spot[1]-(K.MV&&K.MV.on?1.55:1.1)];
  G.P&&G.P.clear();hud(false);
  const dp=need?dadGet(st,dadAt[0],dadAt[1],Y0):Promise.resolve(null);
  const ck=C.t=='row'||C.t=='cane'?'row':C.t=='durian'?'dur':'tree';
- await fc.poseStart(cid,d,{spot,Y0,clip:C.clip,cam:camFn(ck,spot,fo,s,Y0),settle:350});
+ await fc.poseStart(cid,d,{spot,Y0,clip:C.clip,cam:NW&&/^(tree|latex)$/.test(C.t)?camFn(ck,S0,F0,s,Y0):camFn(ck,spot,fo,s,Y0),settle:350});
  const dad=await dp;
  if(fc.st!==st||!fc.mgP||(need&&!dad)){if(dad)dadHide();if(fc.mgP&&fc.mgP.st===st)fc.poseEnd();else if(fc.st!==st)fc.mgP=null;hud(true);if(fc.st===st){fc.camTo(fc.base());fc.pins();}return null;}
  const a=A={id,cid,C,d,s,Y0,st,spot,M,dad,g:new TT.Group(),ims:[],t:0,res:[],done:[],aim:null,r:null,ev:null,closed:false};a.g.name='fq3';st.scene.add(a.g);
@@ -89,14 +89,14 @@ function build(a){const TT=T3(),C=a.C,s=a.spot,fc=FC(),OCT=new TT.OctahedronGeom
   box(a,'basket',s[0]+a.s*.05,s[1]-.5);}
  else if(C.t=='durian'){
   a.fr=im(a,new TT.OctahedronGeometry(1,1),8,C.col);
-  const fx=Math.sin(a.Y0),fz=Math.cos(a.Y0),tc=wp(a.M[0],[0,0,0]);a.C0=v3(s[0]+fx*.38-fz*.16,.82,s[1]+fz*.38+fx*.16);   /* จุดรับ = หน้ามือ เยื้องขวา */
-  const hx=a.C0.x-tc.x,hz=a.C0.z-tc.z,hl=Math.hypot(hx,hz)||1;a.A0=v3(tc.x+hx/hl*.9,1.78,tc.z+hz/hl*.9);a.top=v3(a.A0.x+hx/hl*.06,1.36,a.A0.z+hz/hl*.06);   /* กิ่งคล้องเชือก = ขอบพุ่มทางจุดรับ · ลูกเริ่มหย่อนใต้พุ่ม */
+  const fx=Math.sin(a.Y0),fz=Math.cos(a.Y0),tc=wp(a.M[0],[0,0,0]);a.C0=K.MV&&K.MV.on?v3(s[0]+fx*.54-fz*.10,1.10,s[1]+fz*.54+fx*.10):v3(s[0]+fx*.38-fz*.16,.82,s[1]+fz*.38+fx*.16);   /* จุดรับ = หน้ามือ เยื้องขวา */
+  const hx=a.C0.x-tc.x,hz=a.C0.z-tc.z,hl=Math.hypot(hx,hz)||1;a.A0=v3(tc.x+hx/hl*.9,1.78,tc.z+hz/hl*.9);a.top=v3(a.A0.x+hx/hl*.06,K.MV&&K.MV.on?1.58:1.36,a.A0.z+hz/hl*.06);   /* กิ่งคล้องเชือก = ขอบพุ่มทางจุดรับ · ลูกเริ่มหย่อนใต้พุ่ม */
   a.rope=im(a,new TT.CylinderGeometry(1,1,1,4,1,true).translate(0,.5,0),2,0x6a5232);a.rope.count=2;
   a.ph=a.dad.getObjectByName('PropHand');a.dad.rotation.y=Math.atan2(a.A0.x-a.dad.position.x,a.A0.z-a.dad.position.z);K.play(a.dad,'Ring_Bell',.2);
   box(a,'khaeng',s[0]+a.s*.08,s[1]-.55);}
  else if(C.t=='cane'){
   const P=a.M.map(M=>wp(M,[0,0,0])).sort((u,v)=>v.z-u.z||u.x-v.x),z0=P[0].z;a.clumps=P.filter(q=>Math.abs(q.z-z0)<.2).sort((u,v)=>Math.abs(u.x-s[0])-Math.abs(v.x-s[0]));
-  a.fr=im(a,new TT.CylinderGeometry(.03,.036,1,5,1,true).translate(0,.5,0),16,C.col);a.pile=v3(a.d.x+a.s*(a.d.w/2-.14),.05,a.d.z+a.d.d/2-.2);a.LIE=v3(0,.02,-1).normalize();a.pmid=a.pile.clone().addScaledVector(a.LIE,.75);}   /* กอใกล้ตัวก่อน · กองนอนแถบขอบแปลงข้างตัว (โคนทางใต้ ปลายชี้เหนือ · เอนถึงได้ ไม่ต้องหันทั้งตัว) */
+  a.fr=im(a,new TT.CylinderGeometry(.03,.036,1,5,1,true).translate(0,.5,0),16,C.col);a.pile=v3(a.d.x+a.s*(a.d.w/2-.14),.05,a.d.z+a.d.d/2-.2);a.LIE=v3(0,.02,-1).normalize();a.pmid=a.pile.clone().addScaledVector(a.LIE,.75);if(K.MV&&K.MV.on)K.MV.fq.cane(a);}   /* กอใกล้ตัวก่อน · กองนอนแถบขอบแปลงข้างตัว (โคนทางใต้ ปลายชี้เหนือ · เอนถึงได้ ไม่ต้องหันทั้งตัว) */
  else if(C.t=='latex'){
   a.cups=a.M.map(M=>wp(M,[-.07,.71,.2])).sort((u,v)=>Math.abs(u.x-s[0])-Math.abs(v.x-s[0]));a.fr=im(a,OCT,8,C.col);box(a,'bucket',s[0]+a.s*.05,s[1]-.5);}
  if(C.t!='cane')fc.F.extPlot(a.id,{st:3});   /* ซ่อนผล/ฝัก/ก้อนยางระดับ 4 ของต้นจริง (ของในรอบวางแทน) · อ้อยคงไว้ (ลำที่ตัดวางหน้ากอ) */
@@ -128,23 +128,23 @@ function frame(a,t,res,c,W,H){if(a.closed)return;a.t=t;for(let i=0;i<res.length;
   const x=p[0],y=p[1],R=p[2],w=R*2.1,k=((t-e[0])%700)/700;c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=3;c.beginPath();c.moveTo(x-w,y+R*.15);c.lineTo(x+w,y-R*.15);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-w+2*w*k,y+R*.15-R*.3*k,4,0,6.2832);c.fill();}}
 function hit(a,i){const fc=FC(),p=fc&&fc.A.player,C=a.C;if(!p)return;
- if(C.t=='cane'&&a.kd[i]=='cut'){K.once(p,'Interact',C.clip);if(a.dad){const q=a.tg[i];a.dad.rotation.y=Math.atan2(q.x-a.dad.position.x,q.z-a.dad.position.z);K.once(a.dad,'Hoe','Idle');}}
- else if(C.t=='cane')K.once(p,'Plant',C.clip);
- else K.once(p,C.hit,C.clip);}
+ if(C.t=='cane'&&a.kd[i]=='cut'){if(K.MV&&K.MV.on){K.MV.fq.cut(a,i,a.t);return;}K.once(p,'Interact',C.clip);if(a.dad){const q=a.tg[i];a.dad.rotation.y=Math.atan2(q.x-a.dad.position.x,q.z-a.dad.position.z);K.once(a.dad,'Hoe','Idle');}}
+ else if(C.t=='cane'){if(K.MV&&K.MV.on)K.MV.fq.tie(a,i,a.t);else K.once(p,'Plant',C.clip);}
+ else if(!(K.MV&&K.MV.on&&C.hit==='Interact'))K.once(p,C.hit,C.clip);}
 /* ตำแหน่งบินลงตะกร้า (โค้ง) */
 function fly(p0,p1,u,h){const k=ez(u);return v3(p0.x+(p1.x-p0.x)*k,p0.y+(p1.y-p0.y)*k+Math.sin(Math.PI*Math.min(1,Math.max(0,u)))*h,p0.z+(p1.z-p0.z)*k);}
 function put(a,o,n,p,s,ry,rx){const D=a.D;D.position.copy(p);D.rotation.set(rx||0,ry||0,0);if(s.length)D.scale.set(s[0],s[1],s[2]);else D.scale.setScalar(s);D.updateMatrix();o.setMatrixAt(n,D.matrix);}
 function step(a,t){const C=a.C,ev=a.ev,fr=a.fr;let n=0,aim=null;const live=ev&&t>=0;
  if(C.t=='row'||C.t=='tree'){const gone={},fl=[];
-  if(live)ev.forEach((e,i)=>{const k=a.tg[i],th=a.res[i];if(th!=null){const u=(t-th)/520;if(u<1)fl.push([k,u]);gone[k]=1;}else if(!aim&&t>=e[0]-250&&t<=e[0]+e[2])aim=a.items[k].p;});
+  if(live)ev.forEach((e,i)=>{const k=a.tg[i],th=a.res[i];if(th!=null){const u=(t-th)/(K.MV&&K.MV.on?K.MV.fq.ms:520);if(u<1)fl.push([k,u]);gone[k]=1;}else if(!aim&&t>=e[0]-250&&t<=e[0]+e[2])aim=a.items[k].p;});
   a.items.forEach((q,k)=>{if(gone[k])return;let ry=q.ry;if(live){const i=a.tg.indexOf(k),e=i>=0?ev[i]:null;if(e&&a.res[i]==null&&t>=e[0]-250&&t<=e[0]+e[2])ry+=Math.sin(t*.03)*.35*Math.min(1,(t-e[0]+250)/500);}   /* เป้าที่ถึงคิว = ส่ายเบาๆ */
    fr.setColorAt(n,K.col(q.col));put(a,fr,n++,q.p,q.s,ry);});
-  fl.forEach(f=>{const q=a.items[f[0]];fr.setColorAt(n,K.col(q.col));put(a,fr,n++,fly(q.p,a.boxTop,f[1],.35),q.s.map(v=>v*(1-.35*f[1])),q.ry+f[1]*4);});
+  fl.forEach(f=>{const q=a.items[f[0]];fr.setColorAt(n,K.col(q.col));put(a,fr,n++,K.MV&&K.MV.on?K.MV.fq.path(a,q.p,f[1]):fly(q.p,a.boxTop,f[1],.35),q.s.map(v=>v*(1-.35*f[1])),q.ry+f[1]*(K.MV&&K.MV.on?1:4));});
   if(!aim&&live){const nx=ev.findIndex((e,i)=>a.res[i]==null&&t<e[0]);if(nx>=0&&ev[nx][0]-t<700)aim=a.items[a.tg[nx]].p;}}
  else if(C.t=='durian'){let hang=null;const S3=[.15,.19,.15];
   if(live)ev.forEach((e,i)=>{const t0=e[0]-150,ctr=e[0]+(e[1]+e[2])/2,end=e[0]+e[2],th=a.res[i];if(t<t0)return;let p=null;
    if(th!=null){if(t<th+260)p=t<=ctr?v3(a.C0.x,a.top.y+(a.C0.y-a.top.y)*ez((th-t0)/(ctr-t0)),a.C0.z):a.C0.clone();   /* รับไว้ในมือ (หน้ามือ ~ .25 วิ) */
-    else{const u=(t-th-260)/480;if(u<1)p=fly(a.C0,a.boxTop,u,.3);}}
+    else{const u=(t-th-260)/(K.MV&&K.MV.on?760:480);if(u<1)p=K.MV&&K.MV.on?K.MV.fq.sack(a,u):fly(a.C0,a.boxTop,u,.3);}}
    else if(t<=ctr){p=v3(a.C0.x,a.top.y+(a.C0.y-a.top.y)*ez((t-t0)/(ctr-t0)),a.C0.z);hang=hang||p;}
    else{const u=Math.min(1,(t-ctr)/260),y=a.C0.y+(.16-a.C0.y)*u*u;if(t<end+900)p=v3(a.C0.x,y,a.C0.z);}   /* พลาด = ตกลงพื้น นอนค้างครู่หนึ่ง */
    if(p){fr.setColorAt(n,K.col(C.col));put(a,fr,n++,p,S3,i*1.3);}});
@@ -157,24 +157,24 @@ function step(a,t){const C=a.C,ev=a.ev,fr=a.fr;let n=0,aim=null;const live=ev&&t
   /* ลำ = ทรงกระบอกตามทิศ (ฐานที่โคน): ยืน → พ่อฟัน ล้มออกทางตัวหลาน → ลากเข้ากองขอบแปลง นอนแนวเหนือใต้ · แตะมัด = ห่วงเชือกรอบกอง · ลำที่พลาด = ยืนต่อ */
   const stalk=(p,dir,len)=>{a.D.position.copy(p);a.D.quaternion.setFromUnitVectors(UP,dir);a.D.scale.set(1,len,1);a.D.updateMatrix();fr.setColorAt(n,K.col(C.col));fr.setMatrixAt(n++,a.D.matrix);};
   if(live)ev.forEach((e,i)=>{const th=a.res[i];
-   if(a.kd[i]=='tie'){if(th!=null){const tight=ez((t-th)/250);a.D.position.set(a.pmid.x,.06+.1*b,a.pmid.z);a.D.quaternion.setFromUnitVectors(UP,LIE);a.D.scale.set(3.2-.4*tight,.08,3.2-.4*tight);a.D.updateMatrix();fr.setColorAt(n,K.col(0xc8a060));fr.setMatrixAt(n++,a.D.matrix);b++;j=0;}
+   if(a.kd[i]=='tie'){if(th!=null){const tight=K.MV&&K.MV.on?K.MV.fq.tied(a,i,t,th):ez((t-th)/250);if(K.MV&&K.MV.on&&!tight)return;a.D.position.set(a.pmid.x,.06+.1*b,a.pmid.z);a.D.quaternion.setFromUnitVectors(UP,LIE);a.D.scale.set(3.2-.4*tight,.08,3.2-.4*tight);a.D.updateMatrix();fr.setColorAt(n,K.col(0xc8a060));fr.setMatrixAt(n++,a.D.matrix);b++;j=0;}
     else if(!aim&&t>=e[0]-250&&t<=e[0]+e[2])aim=a.pmid;return;}
    const q=a.tg[i];if(th==null&&!aim&&t>=e[0]-250&&t<=e[0]+e[2])aim=v3(q.x,.2,q.z);
    for(let k=0;k<2;k++){const bs=v3(q.x+(k?.05:-.05),0,q.z+.09),len=1.95+k*.12;
     if(th==null){stalk(bs,UP,len);continue;}
-    const u=ez((t-th-220)/380),w=ez((t-th-600)/320),fall=v3(a.s*Math.sin(u*1.45),Math.cos(u*1.45),0),dst=v3(s0.x+(j&1?.036:-.036),.04+.035*(j>>1)+.1*b,s0.z);j++;
+    const D=K.MV&&K.MV.on?K.MV.fq.down(a,i,t):-1,u=D<0?ez((t-th-220)/380):D*D,w=D<0?ez((t-th-600)/320):ez(D),fall=D<0?v3(a.s*Math.sin(u*1.45),Math.cos(u*1.45),0):v3(0,Math.cos(u*1.55),Math.sin(u*1.55)),dst=v3(s0.x+(j&1?.036:-.036),.04+.035*(j>>1)+.1*b,s0.z);j++;
     stalk(bs.clone().lerp(dst,w),fall.clone().lerp(LIE,w).normalize(),len);}});}
  else if(C.t=='latex'){const S4=[.085,.05,.085],box=a.boxTop;let fill=0;
   if(live)ev.forEach((e,i)=>{const cp=a.cups[a.tg[i]],th=a.res[i],first=a.tg.indexOf(a.tg[i])===i,g=first?1:ez((t-(e[0]-700))/600);
-   if(th!=null){const u=(t-th)/520;if(u<1){fr.setColorAt(n,K.col(C.col));put(a,fr,n++,fly(cp,box,u,.3),S4);}else fill++;return;}
+   if(th!=null){const u=(t-th)/(K.MV&&K.MV.on?K.MV.fq.ms:520);if(u<1){fr.setColorAt(n,K.col(C.col));put(a,fr,n++,K.MV&&K.MV.on?K.MV.fq.path(a,cp,u):fly(cp,box,u,.3),S4);}else fill++;return;}
    if(t>e[0]+e[2]+400||(!first&&g<=0))return;
    if(!aim&&t>=e[0]-250)aim=cp;fr.setColorAt(n,K.col(C.col));put(a,fr,n++,cp,S4.map(v=>v*Math.max(.05,g)));});
   else a.cups.forEach(cp=>{fr.setColorAt(n,K.col(C.col));put(a,fr,n++,cp,S4);});
-  if(fill){fr.setColorAt(n,K.col(C.col));put(a,fr,n++,v3(box.x,.05+Math.min(.18,fill*.035),box.z),[.13,.02,.13]);}}   /* น้ำยางในถังสูงขึ้นทีละถ้วย */
+  if(fill){fr.setColorAt(n,K.col(C.col));put(a,fr,n++,v3(box.x,(K.MV&&K.MV.on&&a.box?a.box.position.y:0)+.05+Math.min(.18,fill*.035),box.z),[.13,.02,.13]);}}   /* น้ำยางในถังสูงขึ้นทีละถ้วย */
  if(fr){fr.count=n;fr.instanceMatrix.needsUpdate=true;if(fr.instanceColor)fr.instanceColor.needsUpdate=true;}
- a.aim=aim?[aim.x,aim.y,aim.z]:null;}
+ a.aim=aim?[aim.x,aim.y,aim.z]:null;if(K.MV&&K.MV.on)K.MV.fq.frame(a,t,aim);}
 /* ---------- ปิดรอบ: คืน GPU · คืนระดับต้นจริง · ท่า/กล้อง/HUD กลับปกติ ---------- */
-function close(a){if(!a||a.closed)return;a.closed=true;if(A===a)A=null;const fc=FC();
+function close(a){if(!a||a.closed)return;a.closed=true;if(K.MV&&K.MV.on)K.MV.fq.end(a);if(A===a)A=null;const fc=FC();
  try{if(a.g){if(a.g.parent)a.g.parent.remove(a.g);K.release(a.g);}}catch(e){console.warn('fq3 release',e);}
  if(a.dad)dadHide();
  if(!fc)return;fc.aimFn=null;

@@ -285,7 +285,7 @@ NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if
   if(a.turnFirst){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,ry=a.face==='x'?Math.atan2(-dz,dx):Math.atan2(dx,dz);let da=ry-o.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));bud*=Math.max(0,Math.cos(da));hx=dx;hz=dz;}
   /* ANIM (3.1c): ผู้เล่นหันตัวก่อนออกเดินเมื่อเป้าอยู่เกิน ~90° (turnFirst:2 · ค่าเริ่มของ key 'player' เมื่อมี K.LIFE) — หมุนอยู่กับที่จนเหลือ < ~30° แล้วจึงก้าว · ไม่นับเป็นติด */
   else if(a.turnFirst2||(a.turnFirst2==null&&a.key==='player'&&window.K&&K.LIFE&&K.LIFE.on)){if(a._tfP!==a.path){a._tf=0;a._tfP=a.path;}const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z;if(Math.hypot(dx,dz)>.3){let da=Math.atan2(dx,dz)-o.rotation.y;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));
-    if(a._tf?da>.5:da>1.6){a._tf=1;bud=0;a.stT=0;hx=dx;hz=dz;}else a._tf=0;}else a._tf=0;}
+    if(a._tf?da>(o.userData&&o.userData.mv?.22:.5):da>(o.userData&&o.userData.mv?1.05:1.6)){a._tf=1;bud=0;a.stT=0;hx=dx;hz=dz;}else{a._tf=0;if(o.userData&&o.userData.mv)bud*=Math.max(.2,Math.min(1,Math.cos(da)*1.12));}}else a._tf=0;}
   let guard=0;while(a.path&&guard++<64){const w=a.path[a.k],dx=w[0]-p.x,dz=w[1]-p.z,dd=Math.hypot(dx,dz),lastW=a.k>=a.path.length-1;
    if(dd<(lastW?.02:.06)){a.k++;if(a.k>=a.path.length){a.path=null;ev='arrive';}continue;}
    if(bud<=1e-6)break;hx=dx;hz=dz;const s=Math.min(bud,dd,SUB);N.sub(a,dx/dd*s,dz/dd*s);bud-=s;}
@@ -294,7 +294,7 @@ NP.update=function(a,dt){const N=this,t0=performance.now(),o=a.o,p=o.position;if
     if(a.stuck>=3){a.path=null;ev='stop';}else if(a.stuck>0&&a.goal){const dyn=N.agents.filter(b=>b!==a&&!b.off&&b.o.parent).map(b=>[b.o.position.x,b.o.position.z,b.r+a.r+.06]);const g=a.goal,k=a.stuck;
      N.go(a,g.tx,g.tz,true,dyn);a.stuck=k;if(!a.path){a.path=null;ev='stop';}}}}}
  else N.sub(a,0,0);
- if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.rotation.y+=dr*Math.min(1,dt*(a._tf&&a.path?Math.min(a.turn,7):a.turn));}
+ if(hx||hz){const ry=a.face==='x'?Math.atan2(-hz,hx):Math.atan2(hx,hz);let dr=ry-o.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));let q=dr*Math.min(1,dt*(a._tf&&a.path?Math.min(a.turn,7):a.turn));const mv=o.userData&&o.userData.mv;if(mv&&dt>0){const w=(mv.kid?5.6:3)*dt;q=Math.max(-w,Math.min(w,q));a._w=(a._w||0)+(q/dt-(a._w||0))*Math.min(1,dt*16);q=a._w*dt;if(Math.abs(q)>Math.abs(dr)||q*dr<0){q=q*dr<0?0:dr;a._w=0;}}o.rotation.y+=q;}else a._w=0;
  a.moved=Math.abs(p.x-x0)+Math.abs(p.z-z0)>1e-6;if(a.moved){if(a.yf)p.y=a.yf(p.x,p.z);if(a.onMove)a.onMove(a);}
  const dt0=performance.now()-t0;N.pf.acc+=dt0;N.pf.upd+=dt0;return ev;};
 /* ขยับเอง (จอยสติ๊ก/ทดสอบ): เลื่อน (dx,dz) แบบ sub-step + ชน → ระยะที่ขยับได้จริง */
@@ -314,7 +314,7 @@ if(P3&&!P3._navRoam&&P3.roam){P3._navRoam=1;
     if(S.mode==='Walk'){const ev=N.update(ag,d);if(ev||!ag.path)settle();return;}
     N.update(ag,d);S.t-=d;if(S.t>0)return;
     if(r()<.62){for(let i=0;i<6&&S.mode!=='Walk';i++){const a=r()*6.2832,q=Math.sqrt(r())*R,x=home[0]+Math.cos(a)*q,z=home[1]+Math.sin(a)*q;
-      if((!o.ok||o.ok(x,z))&&N.free(x,z,ag.r)){const g=N.go(ag,x,z,true);if(g&&g.reach){S.mode='Walk';A.play('Walk',.3);}else N.stop(ag);}}if(S.mode!=='Walk')S.t=1;}
+      if((!o.ok||o.ok(x,z))&&N.free(x,z,big&&K.MV&&K.MV.on?1.25*(A.g.scale.x||1):ag.r)){const g=N.go(ag,x,z,true);if(g&&g.reach){S.mode='Walk';A.play('Walk',.3);}else N.stop(ag);}}if(S.mode!=='Walk')S.t=1;}
     else{S.mode=S.mode==='Graze'?'Idle':'Graze';S.t=3+r()*5;A.play(S.mode,.4);}return;}
    /* แบบเดิม (ยังไม่มี nav / บ้านอยู่นอกเขตเดิน) */
    if(S.mode==='Walk'){const dx=S.tx-p.x,dz=S.tz-p.z,dd=Math.hypot(dx,dz);

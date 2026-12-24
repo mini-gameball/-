@@ -112,7 +112,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   st.scene.traverse(o=>{const u=o.userData;if(u.lod2)o.count=u.lod2[on?Math.max(2,lv):Math.min(3,lv)];if(u.lodHide!=null)o.visible=on?false:lv<u.lodHide;});},   /* MAP3: รัศมีเดิม 18.5 ขยายแกนละ H.D3 + น้ำ */
  bindAll(){const N=HC.nav,A=HC.actors;if(!N||!HC.st||N.st!==HC.st)return null;const pa=A.player?N.bind('player',A.player,{r:.2,mass:1,speed:2.4,yf:(x,z)=>Math.max(0,H.h(x,z)),
    onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);}}):null;
-  ['yai','kidA','kidB','pho','lung'].forEach(k=>N.bind(k,A[k],{r:.2,anchored:true}));HC.trainSync(N);if(pa){pa.anchored=HC.view!='walk';if(!HC.walk&&pa.path)N.stop(pa);}return pa;},
+  ['yai','kidA','kidB','pho','lung'].forEach(k=>N.bind(k,A[k],{r:K.MV&&K.MV.on&&k!=='lung'?.34:.2,anchored:true}));HC.trainSync(N);if(pa){pa.anchored=HC.view!='walk';if(!HC.walk&&pa.path)N.stop(pa);}return pa;},
  /* COLL: รถไฟ = วงชนยืนนิ่ง 14 วงตามแนวขบวน (มุม 54°–119° ของราง หมุนตาม H.train) → จอดหรือวิ่งผ่าน ผู้เล่นก็ไม่เดินทะลุ (ถูกดันออกเบาๆ) */
  trainSync(N){if(!H.train)return;if(HC.trN!==N){HC.trN=N;HC.trP=[];for(let a=54;a<=122;a+=5){const o={position:{x:0,y:0,z:0},rotation:{y:0},parent:1,userData:{}};HC.trP.push([H.pol(a,H.RT),o]);N.bind('train'+a,o,{r:.7,anchored:true});}}
   const ry=H.train.rotation.y,c=Math.cos(ry),sn=Math.sin(ry);HC.trP.forEach(([q,o])=>{o.position.x=q[0]*c+q[1]*sn;o.position.z=-q[0]*sn+q[1]*c;});},
@@ -134,14 +134,14 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  yard(){if(!HC._yd){const o={get:()=>[HC.actors.kidA,HC.actors.kidB],c:[.3,2.9],ry:[2.2,-1.9],seed:23};HC._yd=K.yard(o);HC._yd.o=o;}return HC._yd;},
  /* ผู้ใหญ่ที่สตรีมเสร็จแล้ว → เพิ่มเข้าฉาก (ไม่บล็อก) */
  async lazyAdults(){const A=HC.actors,st=HC.st;const P=HC._la||(HC._la={}),add=async(key,name,o)=>{if(A[key]||!G.L.has(name)||P[key]===st)return;P[key]=st;const prev=K.st;K.st=st;const pr=K.char(name,Object.assign({h:2.2},o));K.st=prev;const ch=await pr;if(P[key]===st)P[key]=null;if(HC.adopt(key,ch,st)===ch){HC.placeOver(true);if(key=='lung'&&HC._modeChanged){HC._modeChanged=false;HC.bt().burst('lung','Ring_Bell',3);}}};   /* HATBUG: enter() ซ้ำระหว่างโหลด = ไม่สร้างซ้ำ */
-  const pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4));
-  await G.L.glb('pho').then(()=>add('pho','pho',{x:pp[0],z:pp[1],y:H.h(pp[0],pp[1]),ry:2.3,anim:'Idle'})).catch(()=>{});   /* HATBUG r3: เดิม 'Hoe'/'Ring_Bell' วนไม่หยุด → วงจร HC.bt */
+  const pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4)).map((q,i)=>q+(i?.34:.24));
+  await G.L.glb('pho').then(()=>add('pho','pho',{x:pp[0],z:pp[1],y:H.h(pp[0],pp[1]),ry:K.MV&&K.MV.on?1.6:2.3,anim:'Idle'})).catch(()=>{});   /* HATBUG r3: เดิม 'Hoe'/'Ring_Bell' วนไม่หยุด → วงจร HC.bt */
   await G.L.glb('lung').then(()=>add('lung','lung',{x:lp[0],z:lp[1],ry:H.face(lp[0],lp[1]),anim:'Idle'})).catch(()=>{});},
  place(a,x,z,ry,anim,y){if(!a)return;a.position.set(x,y==null?Math.max(0,H.h(x,z)):y,z);a.rotation.y=ry;if(anim)K.play(a,anim,0);if(a.userData.blob!=null)K.setBlob(a.userData.blob,x,a.position.y,z,a.userData.h*.55,HC.st);},
  scaleAll(f){Object.values(HC.actors).forEach(a=>{if(a){a.scale.setScalar(a.userData.s0*f);if(a.userData.blob!=null)K.setBlob(a.userData.blob,a.position.x,a.position.y,a.position.z,a.userData.h*.55*f,HC.st);}});},
- placeOver(onlyNew){const A=HC.actors,yp=H.pol(99,9.4),pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4));
+ placeOver(onlyNew){const A=HC.actors,yp=H.pol(99,9.4),pp=H.zp('isan',H.pol(32,15.2)),lp=H.zp('south',H.pol(279,9.4)).map((q,i)=>q+(i?.34:.24));
   if(!onlyNew){HC.place(A.player,2.0,5.2,.4,'Idle');HC.place(A.yai,yp[0],yp[1],H.face(yp[0],yp[1]),'Idle',.34);HC.placeKids();}   /* HATBUG r2: เดิม 'Wave' วนไม่หยุด → Idle + ทักเป็นครั้งคราว (HC.amb) */
-  HC.place(A.pho,pp[0],pp[1],2.3,null);HC.place(A.lung,lp[0],lp[1],H.face(lp[0],lp[1]),null);   /* HATBUG r3: ท่าของพ่อ/ลุงมาจากวงจร HC.bt (ไม่ตั้งทับ) */HC.scaleAll(HC.view=='over'?1.3:1);},
+  HC.place(A.pho,pp[0],pp[1],K.MV&&K.MV.on?1.6:2.3,null);HC.place(A.lung,lp[0],lp[1],H.face(lp[0],lp[1]),null);   /* HATBUG r3: ท่าของพ่อ/ลุงมาจากวงจร HC.bt (ไม่ตั้งทับ) */HC.scaleAll(HC.view=='over'?1.3:1);},
  overLook(yaw){const o=ovAt(yaw),p=o.pitch*Math.PI/180,c=V3(SCcamAt(0,o.el,o.dist,TG)),l=new T.Vector3(c.x,c.y-Math.sin(p)*20,c.z-Math.cos(p)*20);return l.applyAxisAngle(new T.Vector3(0,1,0),yaw*Math.PI/180);},
  overCam(yaw){const o=ovAt(yaw);return V3(SCcamAt(0,o.el,o.dist,TG)).applyAxisAngle(new T.Vector3(0,1,0),yaw*Math.PI/180);},
  /* รถไฟวนราง: จอดที่สถานี 20 วิ แล้ววิ่งรอบ 40 วิ */
@@ -232,7 +232,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   if(!H.ok(p.x,p.z)){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}
   HC.goTo(p.x,p.z);},
  /* COLL: เดินไป (x,z) — อ้อมสิ่งกีดขวาง · ปลายทางในสิ่งกีดขวาง = จุดใกล้สุดที่ไปถึงได้ */
- goTo(x,z){const pl=HC.actors.player;if(!pl)return false;const pa=HC.bindAll();if(pa){const g=HC.nav.go(pa,x,z);if(!g){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return false;}x=g.x;z=g.z;}
+ goTo(x,z){const pl=HC.actors.player;if(!pl)return false;const pa=HC.bindAll();if(pa){const g=K.MV&&K.MV.on?K.MV.go(HC.nav,pa,x,z,[.3,2.9,1.45]):HC.nav.go(pa,x,z);if(!g){G.toast('ตรงนั้นเดินไปไม่ได้',1400);return false;}x=g.x;z=g.z;}
   HC.walk={x,z};HC.walkT=performance.now();HC.mark.position.set(x,Math.max(0,H.h(x,z))+.05,z);HC.mark.visible=true;K.play(pl,'Walk',.2);return true;},
  ground(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/K.W*2-1,-(y/K.H)*2+1),HC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return null;
   let h=0,p=null;for(let i=0;i<3;i++){const t=(h-o.y)/dir.y;p=o.clone().addScaledVector(dir,t);h=Math.max(0,H.h(p.x,p.z));}return p;},
@@ -240,7 +240,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   if(k=='hub-up'){if(HC.view=='tween')return true;HC.craneUp();return true;}   /* MAP3b: กันกดขึ้นซ้ำระหว่างเลื่อน */
   if(k=='map'){HC.toMap();return true;}
   if(k=='wave'){const p=HC.actors.player;if(HC.view=='walk'&&p)K.once(p,'Wave','Idle');else G.toast('ลงไปเดินก่อน แล้วโบกมือทักเพื่อนได้',1800,'wave');return true;}
-  if(k=='talk-yai'){K.once(HC.actors.yai,'Beckon','Idle');G.toast('<b>ยาย</b> “ยายกลับไปรอที่บ้านในหมู่บ้านอีสานเด้อ ขึ้นรถไฟที่ช่องตั๋วเลย”',3600,'home');return true;}
+  if(k=='talk-yai'){const a=HC.actors;if(!(K.MV&&K.MV.on&&a.player&&K.MV.greet(a.player,a.yai)))K.once(HC.actors.yai,'Beckon','Idle');G.toast('<b>ยาย</b> “ยายกลับไปรอที่บ้านในหมู่บ้านอีสานเด้อ ขึ้นรถไฟที่ช่องตั๋วเลย”',3600,'home');return true;}
   return false;},
  /* ไปแผนที่: กล้องก้มเข้าช่องขายตั๋ว 0.8 วิ แล้วม่านทอ → โต๊ะแผนที่ */
  toMap(){if(HC.view=='tween'||G.app.busy)return;HC.c3drop();const tb=H.pol(112,9.9),c=new T.Vector3(tb[0]*.78,2.4,tb[1]*.78),l=new T.Vector3(tb[0],1.2,tb[1]);

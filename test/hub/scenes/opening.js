@@ -539,11 +539,11 @@ const SH=[
  {k:'platform',dur:10.2,W:warp([[0,0],[4.2,4.7],[7.7,8.2],[10.2,11]]),caps:[[4.35,4.95,'op.c3a','me'],[5.35,9.85,'op.c3','op.yai']],
   begin(){O.hubShot();const h=HC(),A=h.actors,H=HB(),yp=H.pol(YA,9.5),to=H.pol(YA+16,9.3);
    h.place(A.yai,yp[0],yp[1],Math.atan2(to[0]-yp[0]+.9,to[1]-yp[1]+2.2),'Idle',.34);A.yai&&K.once(A.yai,'Wave','Idle');   /* HATBUG r2 (§19 ข้อ 8): โบกครั้งเดียวตอนรถไฟเข้า (เดิมวนทั้งช็อต) */h.placeKids();O.hidePlayer(true);SND.slow(4.0);},
-  ev:[[.36,()=>G.A.sfx('sfx_whistle')],[1.75,()=>G.A.sfx('op_bd_dove')],[3.3,()=>G.A.sfx('sfx_bell')],[3.75,()=>G.A.sfx('op_steam')],[4.05,()=>G.A.loop('amb','amb_day')],[4.4,()=>SND.say('me')],[5.35,()=>SND.say('yai')],
-   [5.9,()=>{const y=HC().actors.yai;y&&K.once(y,'Beckon','Idle');}],[9.0,()=>G.A.sfx('op_bd_rooster')]],
+  ev:[[.36,()=>G.A.sfx('sfx_whistle')],[1.75,()=>G.A.sfx('op_bd_dove')],[3.3,()=>G.A.sfx('sfx_bell')],[3.4,()=>{const y=HC().actors.yai;y&&K.MV&&K.MV.on&&K.once(y,'Beckon','Idle');}],[3.75,()=>G.A.sfx('op_steam')],[4.05,()=>G.A.loop('amb','amb_day')],[4.4,()=>SND.say('me')],[5.35,()=>SND.say('yai')],
+   [5.9,()=>{const y=HC().actors.yai;y&&!(K.MV&&K.MV.on)&&K.once(y,'Beckon','Idle');}],[6.55,()=>{const A=HC().actors;if(K.MV&&K.MV.on&&A.player&&A.yai){const m=A.yai.userData.mv;if(m)m.met=null;K.MV.greet(A.player,A.yai,{turn:false});}}],[9.0,()=>G.A.sfx('op_bd_rooster')]],
   frame(t,rd,d){const h=HC(),H=HB(),A=h.actors;h.trainHold=TH+1.25*Math.pow(1-ss(0,5.0,t),1.7);h.rainForce=O.RAIN*(1-ss(8.5,11,t)*.5);
    /* หลานลงรถไฟ เดินไปหายาย */
-   const p=A.player;if(p){const a=H.pol(YA+22.5,9.15),b=H.pol(YA+7,9.35),f=ss(4.7,8.2,t);if(t>=4.7){O.hidePlayer(false);const x=mixn(a[0],b[0],f),z=mixn(a[1],b[1],f);p.position.set(x,.34,z);p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-.55*ss(7.9,9.2,t);K.setBlob(p.userData.blob,x,.34,z,p.userData.h*.55,h.st);O.pose(p,f<1?'Walk':'Idle');}}
+   const p=A.player;if(p){const a=H.pol(YA+22.5,9.15),b=H.pol(YA+7,9.35),f=K.MV&&K.MV.on?ss(4.7,7.0,t):ss(4.7,8.2,t);if(t>=4.7){O.hidePlayer(false);const x=mixn(a[0],b[0],f),z=mixn(a[1],b[1],f);p.position.set(x,.34,z);p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])-.55*(K.MV&&K.MV.on?ss(10.4,11.4,t):ss(7.9,9.2,t));K.setBlob(p.userData.blob,x,.34,z,p.userData.h*.55,h.st);if(!(f>=1&&/^(Wai|Nod)$/.test(p.userData.actName||'')))O.pose(p,f<1?'Walk':'Idle');}}
    h.frame(d,rd);O.hubCam(CAM.platform(t,CV));}},
  {k:'yard',dur:8.35,W:warp([[0,0],[3.05,3.6],[5.45,6.0],[8.35,9.4]]),caps:[[5.1,8.1,'op.c4','kid']],
   begin(){O.hubShot();O.hidePlayer(false);G.A.loop('amb','op_kids');},

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var K = window.K, T = window.THREE, E = window.IsanEnv; if (!K || !K.P3 || !E) return; E.init(T);
-  var DIR = 'env/', F = {"kit": "kit.cd288cff.webp", "kitn": "kitn.c252113f.webp", "leaf": "leaf.3d55bf44.webp", "soil": "soil.03b48b94.webp", "soiln": "soiln.ae75dbcb.webp", "grass": "grass.063645a6.webp", "macro": "macro.759e6744.webp", "macv": "macv.dd9cc216.webp", "mach": "mach.05113466.webp", "glb": "hub_yard.34500c2e.glb", "glbv": "hub_vill.2c0e1e4a.glb", "glbt": "hub_town.bdb99981.glb"}, P3 = K.P3, H = window.hubEnv = { on: 1, ready: 0, dead: null, n: 0, scenes: ["farm", "village", "hub"] };   /* scenes = where this layer works; add a name only after that scene was designed and checked */
+  var DIR = 'env/', F = {"kit": "kit.cd288cff.webp", "kitn": "kitn.c252113f.webp", "leaf": "leaf.3d55bf44.webp", "soil": "soil.03b48b94.webp", "soiln": "soiln.ae75dbcb.webp", "grass": "grass.063645a6.webp", "macro": "macro.759e6744.webp", "macv": "macv.dd9cc216.webp", "mach": "mach.05113466.webp", "macf": "macf.7a665acf.webp", "mapc": "mapc.404ed9ad.webp", "mapn": "mapn.bc320a94.webp", "glb": "hub_yard.f9fc1ff8.glb", "glbv": "hub_vill.58e5bd44.glb", "glbt": "hub_town.c44b0b7e.glb", "glbm": "hub_map.1b766657.glb", "glbo": "hub_open.7367772a.glb"}, P3 = K.P3, H = window.hubEnv = { on: 1, ready: 0, dead: null, n: 0, scenes: ["farm", "village", "hub", "map", "openRoom", "openTrain"] };   /* scenes = where this layer works; add a name only after that scene was designed and checked */
   /* The town stays alive while the opening, the map or another scene is on the screen, and its packs arrive in the background. So a hook never asks "which scene is shown" but "whose prop is this": stOf(parent) finds the stage, as(stage, fn) runs fn as if that stage were the current one (nothing asynchronous inside). */
   var OF = new WeakMap(), RD = {};
   function stOf(p) { for (; p; p = p.parent) if (p.isScene) return OF.get(p) || null; return K.st; }
@@ -11,7 +11,9 @@
   function rdy(st) { st = st || K.st; var c = st && CFG[st.name]; return !!(c && RD[c.key || c.mac]); }
   var MK = 0;   /* 1 while K.stage makes one of our stages */
   function inS() { return !H.dead && !!K.st && (MK || OF.has(K.st.scene)); }
-  try { if (localStorage.getItem('hub.env') === '0') H.on = 0; } catch (e) { } if (!H.on) return;
+  try { var hs = localStorage.getItem('hub.env'); if (hs === '0') H.on = 0; H.saver = navigator.connection && navigator.connection.saveData && hs !== '1' ? 1 : 0; } catch (e) { H.saver = 0; }
+  if (H.saver) { H.on = 0; H.off = 'data saver'; }   /* data saver of the phone: today's look, nothing is downloaded (same rule as yard_env.js in the marble game) */
+  if (!H.on) return;
   /* per scene: kit files, ground map and the window it covers [centre x, centre z, size x, size z] */
   var CFG = { farm: { glb: ['glb'], mac: 'macro', win: [-1.5, 0, 26, 26] }, village: { glb: ['glb', 'glbv'], mac: 'macv', win: [1.5, 4, 64, 84], mute: 1 }, hub: { glb: ['glb', 'glbv', 'glbt'], mac: 'mach', win: [0, 0, 80, 80] }, map: { glb: ['glb', 'glbv', 'glbt', 'glbm', 'mapn'], mac: 'mapc', win: [0, 0, 9, 13] },
     openRoom: { key: 'room', glb: ['glb', 'glbt', 'glbo'], mac: 'soil', win: [0, 0, 9, 9] }, openTrain: { glb: ['glb', 'glbv', 'glbt'], mac: 'macf', win: [0, -30, 400, 200] } }, COMMON = ['kit', 'kitn', 'leaf', 'soil', 'soiln', 'grass'];   /* kit.webp 1024x2048: upper half = props atlas (assets/kit.json), lower half = the 16 cells of K.atlas2 */
@@ -38,8 +40,8 @@
   /* ---- files. A scene is built only after its files are there or given up (gate): then it is either the new scene or, stone for stone, the old one; nothing changes while somebody looks at it.
      A file gets three tries. One missing picture = plain colour, one missing pack = the old models of that pack; without the two main pictures the scene stays old.
      After 20 s the scene opens in the old look, the files go on loading, and the new look comes the next time the scene is built behind the curtain. ---- */
-  var KB = {"kit": 312, "kitn": 98, "leaf": 287, "soil": 163, "soiln": 77, "grass": 71, "macro": 230, "macv": 371, "mach": 500, "glb": 551, "glbv": 465, "glbt": 1127}, T0 = {}, LIMIT = 20000; H.miss = []; H.wait = {}; H.ready = 0;
-  function img(k) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { paint(k, i); ok(); }; i.onerror = function () { no(new Error(k)); }; i.src = DIR + F[k]; }); }
+  var KB = {"kit": 312, "kitn": 98, "leaf": 287, "soil": 163, "soiln": 77, "grass": 71, "macro": 230, "macv": 371, "mach": 500, "macf": 349, "mapc": 466, "mapn": 227, "glb": 551, "glbv": 465, "glbt": 1127, "glbm": 232, "glbo": 103}, T0 = {}, LIMIT = 20000; H.miss = []; H.wait = {}; H.ready = 0;
+  function img(k) { var gq = window.GpuTex, gn = {"kit": "kit.b8b586a3.gtx", "kitn": "kitn.51098164.gtx", "leaf": "leaf.0c3c72bf.gtx", "soil": "soil.15163120.gtx", "soiln": "soiln.b85f2771.gtx", "grass": "grass.75114ee5.gtx", "macro": "macro.fffd4da5.gtx", "macv": "macv.5d0b985b.gtx", "mach": "mach.d0fceb19.gtx", "macf": "macf.29ea5814.gtx", "mapc": "mapc.3f870e2a.gtx", "mapn": "mapn.359799fc.gtx"}[k]; if (gq && gn) return gq.fill([X[k]].concat(k === 'kit' ? [X.cells] : k === 'kitn' ? [X.cellsn] : []), { astc: 'gtx/' + gn, image: DIR + F[k], flipY: 1, wait: 4000 }); return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { paint(k, i); ok(); }; i.onerror = function () { no(new Error(k)); }; i.src = DIR + F[k]; }); }
   function pack(k) { return E.fetchGlb(DIR + F[k]).then(function (b) { var g = E.glb(b); Object.keys(g).forEach(function (n) { geo[n] = g[n]; if (!/^glb[tmo]$/.test(k) && !g[n].leaf) { var u = g[n].geo.attributes.uv.array; for (var i = 1; i < u.length; i += 2) u[i] = 32768 + (u[i] >> 1); } }); }); }
   function again(f, n) { return f().catch(function (e) { if (n < 1) throw e; return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return again(f, n - 1); }); }); }
   var bad = {}, fin = {}, tell = [];
@@ -80,16 +82,17 @@
   function mmat(k, gap, far) {
     var town = K.st && K.st.name === 'hub', n = (K.night ? 'n' : 'd') + (town ? 't' : K.st && K.st.name === 'map' ? 'm' : ''), q = 'm' + k + n + (gap ? 'H' : far ? 'F' : ''); if (M[q]) return M[q]; var m, farm = K.st && K.st.name === 'farm';
     if (k === 'leaf') { m = E.leaf({ map: X.leaf, amp: 0.55, trans: town ? 0.12 : 0.36, rough: town ? 0.95 : 0.72, env: town ? 0.7 : 1, a2c: true, straw: [0.5, 0, 1, 0.25] }); m.color.setRGB(0.72, 0.7, 0.62); }
+    else if (k === 'core') { m = E.kit({ map: X.leaf, rough: 0.95, amp: 0.55, env: town ? 0.7 : 1 }); m.color.setRGB(0.72, 0.7, 0.62); }
     else m = E.kit({ map: X.kit, normalMap: low() ? null : X.kitn, rough: 0.88, amp: 0.35, clay: K.st && K.st.name === 'map' ? [0.252, 0.126, 0.498, 0.249] : [0.251, 0.563, 0.499, 0.687], zinc: [0.501, 0.688, 0.749, 0.812], wood: farm ? WU : null });
     if (gap) { m.defines = Object.assign({}, m.defines, { M3H: 1 }); m.userData.m3d = 'M3H'; }
-    if (town && k === 'leaf') { var b1 = m.onBeforeCompile, k1 = m.customProgramCacheKey(); m.onBeforeCompile = function (s) { b1.call(this, s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular*=0.12;'); }; m.customProgramCacheKey = function () { return k1 + 'S'; }; }   /* against the sun the fronds mirrored it and turned white */
+    if (town && k !== 'kit') { var b1 = m.onBeforeCompile, k1 = m.customProgramCacheKey(); m.onBeforeCompile = function (s) { b1.call(this, s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular*=0.12;'); }; m.customProgramCacheKey = function () { return k1 + 'S'; }; }   /* against the sun the fronds mirrored it and turned white */
     if (K.st && /^(village|farm)$/.test(K.st.name) && K.cut && K.cut.patch) K.cut.patch(m, false);
     if (far) { var b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.onBeforeCompile = function (s) { b0.call(this, s); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp((vFogDepth-42.0)/100.0,0.0,0.62));'); }; m.customProgramCacheKey = function () { return k0 + 'F' + k; }; }
     return M[q] = m;
   }
   var LF = { leaf: [0.694, 0.714, 0.484, 1], grass: [0.694, 0.714, 0.484, 0.874], far: [0.694, 0.714, 0.484, 0.426], straw: [1, 1, 1, 0] };
   /* which mesh a prop goes into: own = small groups the scene itself moves or rebuilds (farm tools, deco), d = hidden at the low tier with the scene's detail groups, q* = quality tag, a = always */
-  function rootOf(p) { var top = null, h = 'a'; for (; p; p = p.parent) { if (p.isScene) return top ? [p, top, /^(h2(tools|deco)|train)/.test(top.name) || p.userData && K.st && K.st.name === 'map' && top.name !== 'table' && top.name !== 'env:life' ? 'own' : h] : null; if (p.userData.lodHide) h = 'd'; else if (p.userData.q) h = 'q' + p.userData.q; top = p; } return null; }
+  function rootOf(p) { var top = null, h = 'a'; for (; p; p = p.parent) { if (p.isScene) return top ? [p, top, /^(h2(tools|deco)|train)/.test(top.name) || p.userData && K.st && K.st.name === 'map' && top.name !== 'table' && top.name !== 'env:life' ? 'own' : h] : [p, p, 'a']; if (p.userData.lodHide) h = 'd'; else if (p.userData.q) h = 'q' + p.userData.q; top = p; } return null; }
   var TWS = { raintree: 0.76, palm_sugar: 0.8 };   /* town only */
   var EN = [], dirty = 0;
   function add(par, name, m4, o) { o = o || {}; var S = K.st; if (!S) return; EN.push({ S: S, par: par, name: name, m: m4, cast: o.cast !== false && !(low() && SMALL.test(name)), w: o.w || 0, t: o.t || TN[name] || 1, k: o.k || null, dn: o.dn || 0, dead: 0 }); touch(); }
@@ -106,14 +109,14 @@
     by.forEach(function (l, S) { as(S, function () { flush1(l); }); });
   }
   function flush1(EN) {
-    var B = new Map(), C0 = new Map(), J = [], v = new T.Vector3(), lo = low(), scs = new Map();
+    var B = new Map(), C0 = new Map(), J = [], v = new T.Vector3(), lo = low(), scs = new Map(), sq = K.st && K.st.name === 'openTrain' ? 66 : 27;
     EN.forEach(function (e) {
       if (e.dn && mode === 'day') return; var r = rootOf(e.par); if (!r) { e.dead = 1; return; } var sc = r[0], own = r[2] === 'own', E0 = sc.userData.env || (sc.userData.env = { M: new Map(), G: {} }); scs.set(sc, E0); if (own) r[1].updateWorldMatrix(true, false); e.par.updateWorldMatrix(true, false);
       var W = new T.Matrix4().multiplyMatrices(e.par.matrixWorld, e.m); v.setFromMatrixPosition(W); var x = v.x, z = v.z; if (e.par.userData.far0 && x * x + z * z > 1936) return; var Z = own ? null : zoneAt(x, z), L = own ? new T.Matrix4().copy(r[1].matrixWorld).invert().multiply(W) : W;
-      parts(e.name).forEach(function (p) { var kind = e.k === 'glow' ? 'glow' : e.k && p[1] !== 'straw' && LF[p[1]] ? e.k : p[1], lf = kind === 'glow' ? 2 : LF[kind] ? 1 : 0, key = [sc.id, own ? 'o' + r[1].id : r[2], lf, e.cast ? 1 : 0, Z ? Z[0] : ''].join(); C0.set(key, (C0.get(key) || 0) + p[0].index.count / 3); J.push([key, r, lf, e.cast, x, z, Z, p[0], L, lf === 1 ? LF[kind] : null, e.w, e.t, own]); });
+      parts(e.name, sq > 30 && z < -19.5).forEach(function (p) { var kind = e.k === 'glow' ? 'glow' : e.k && p[1] !== 'straw' && LF[p[1]] ? e.k : p[1], lf = kind === 'glow' ? 2 : kind === 'core' ? 3 : LF[kind] ? 1 : 0, cs = e.cast && lf !== 3, key = [sc.id, own ? 'o' + r[1].id : r[2], lf, cs ? 1 : 0, Z ? Z[0] : ''].join(); C0.set(key, (C0.get(key) || 0) + p[0].index.count / 3); J.push([key, r, lf, cs, x, z, Z, p[0], L, lf === 1 ? LF[kind] : lf === 3 ? LF.leaf : null, e.w, e.t, own]); });
     });
     /* foliage, lights and small groups stay one mesh; a big opaque group is cut into map squares so that the camera can skip what it does not see */
-    J.forEach(function (j) { var big = j[2] === 0 && !j[6] && !j[12] && C0.get(j[0]) > 15000, key = j[0] + (big ? ',' + Math.floor((j[4] + 3001) / 27) + ',' + Math.floor((j[5] + 3012) / (lo ? 27 : 38)) : ''), b = B.get(key); if (!b) B.set(key, b = { sc: j[1][0], r: j[1][1], h: j[1][2], lf: j[2], cast: j[3], Z: j[6], L: [], nv: 0, ni: 0, hs: lo ? 7 : 11 }); b.L.push(j.slice(7)); b.nv += j[7].attributes.position.count; b.ni += j[7].index.count; var m = j[8].elements, h = 7, q = [m[0], m[2], m[5], m[8], m[12], m[13], m[14], j[7].id, j[10], j[11].length ? j[11][0] : j[11]]; for (var i = 0; i < q.length; i++) h = Math.imul(h ^ (q[i] * 8191 | 0), 16777619); b.hs = b.hs + h | 0; });
+    J.forEach(function (j) { var big = j[2] === 0 && !j[6] && !j[12] && C0.get(j[0]) > 15000, key = j[0] + (big ? ',' + Math.floor((j[4] + 3001) / sq) + ',' + Math.floor((j[5] + 3012) / (sq > 30 ? 92 : lo ? 27 : 38)) : ''), b = B.get(key); if (!b) B.set(key, b = { sc: j[1][0], r: j[1][1], h: j[1][2], lf: j[2], cast: j[3], Z: j[6], L: [], nv: 0, ni: 0, hs: lo ? 7 : 11 }); b.L.push(j.slice(7)); b.nv += j[7].attributes.position.count; b.ni += j[7].index.count; var m = j[8].elements, h = 7, q = [m[0], m[2], m[5], m[8], m[12], m[13], m[14], j[7].id, j[10], j[11].length ? j[11][0] : j[11]]; for (var i = 0; i < q.length; i++) h = Math.imul(h ^ (q[i] * 8191 | 0), 16777619); b.hs = b.hs + h | 0; });
     scs.forEach(function (E0, sc) { E0.M.forEach(function (o, k) { if (!B.has(k) || B.get(k).hs !== o.hs || !o.me.parent) { if (o.me.parent) o.me.parent.remove(o.me); o.me.geometry.dispose(); E0.M.delete(k); } }); });
     B.forEach(function (b, k) { var E0 = b.sc.userData.env; if (E0.M.has(k)) return; var par = b.h === 'own' ? b.r : E0.G[b.h]; if (!par) { par = E0.G[b.h] = new T.Group(); par.name = K.st && K.st.name === 'hub' ? 'p3' : 'env:' + b.h; if (b.h === 'd') { par.userData.lodHide = 2; par.visible = !low(); } else if (b.h !== 'a') par.userData.q = b.h.slice(1); b.sc.add(par); } var me = b.lf === 2 ? glows(b) : solids(b); if (b.Z && b.Z[1]) { me.position.set(b.Z[1], 0, b.Z[2]); me.updateMatrix(); } me.userData.keep = true; me.userData.zone = b.Z && b.Z[0]; par.add(me); E0.M.set(k, { hs: b.hs, me: me }); H.merged++; });
     if (K.st && K.Q && K.Q.vis) K.Q.vis(K.st); if (K.r) K.r.shadowMap.needsUpdate = true;
@@ -130,7 +133,7 @@
       U.set(a.uv.array, o * 2); for (i = 0; i < ix.length; i++) I[io + i] = ix[i] + o; o += c0; io += ix.length;
     });
     var G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(U, 2, true)); G.setAttribute('aC', new T.BufferAttribute(C, 4, true)); if (W) G.setAttribute('aW', new T.BufferAttribute(W, 1)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere();
-    var gap = b.Z && b.Z[0] === 'gap', mt = mmat(b.lf ? 'leaf' : 'kit', gap, b.Z && b.Z[0] === 'far'), me = new T.Mesh(G, mt); me.name = b.lf ? 'p3i:tree_env' : 'env:set'; me.castShadow = b.cast; me.receiveShadow = true; return me;
+    var gap = b.Z && b.Z[0] === 'gap', mt = mmat(b.lf === 3 ? 'core' : b.lf ? 'leaf' : 'kit', gap, b.Z && b.Z[0] === 'far'), me = new T.Mesh(G, mt); me.name = b.lf === 3 ? 'p3i:tree_in' : b.lf ? 'p3i:tree_env' : 'env:set'; me.castShadow = b.cast; me.receiveShadow = true; return me;
   }
   H.merged = 0;
   /* for tools/cam checks: everything of this layer that stands in a camera's line: [name, x, z, height, camera] */
@@ -151,7 +154,7 @@
   var KIT = { jar: 'clay', haystack_l: 'straw', house_yai_l: 'straw', field_hut_l: 'straw', far_grove_l: 'far', house_b_l: 'straw', house_c_l: 'straw', kitchen_shed_l: 'straw', i_litter: 'straw', ring_l: 'far', paddy_l: 'far', paddyv_l: 'far', far_hamlet_l: 'far', doi_l: 'far', house_t_l: 'straw', i_grass: 'grass', i_dry: 'grass', i_weed: 'grass' }, AL = { 'm3d/kratip': 'm3_kratip', 'm3d/krabung': 'm3_krabung', 'm3d/mortar_stone': 'm3_mortar_stone', 'm3d/plara_jar': 'm3_plara_jar', 'm3d/mortar_rice': 'm3_mortar_rice', 'm3d/water_jar': 'jar' };
   function nm(P, name) { return P.set === 'm3d' ? AL['m3d/' + name] || '' : name; }
   var LOWV = { bamboo: 'bamboo_v', banana: 'banana_v', palm_sugar: 'palm_v' };
-  function parts(name) { var mapS = K.st && /^(map|openRoom)$/.test(K.st.name); if (low() || mapS) name = LOWV[name] || (geo[name + '_f'] || geo[name + '_f_l'] ? name + '_f' : name); var o = []; ['', '_l'].forEach(function (s) { var d = geo[name + s]; if (d) o.push([d.geo, KIT[name + s] || (d.leaf ? 'leaf' : 'kit')]); }); return o; }
+  function parts(name, far) { var mapS = K.st && /^(map|openRoom)$/.test(K.st.name); if (low() || mapS || far) name = LOWV[name] || (geo[name + '_f'] || geo[name + '_f_l'] ? name + '_f' : name); var o = []; ['', '_l', '_c'].forEach(function (s) { var d = geo[name + s]; if (d) o.push([d.geo, KIT[name + s] || (s === '_c' ? 'core' : d.leaf ? 'leaf' : 'kit')]); }); return o; }
   function has(name) { return name && inS() && (geo[name] || geo[name + '_l']); }
   function mesh(par, g, k, cast) { var m = new T.Mesh(g, mat(k)); m.castShadow = cast !== false; m.receiveShadow = true; par.add(m); return m; }
 
@@ -164,7 +167,7 @@
   /* ---- light ---- */
   var st0 = K.stage; K.stage = function (o) {
     var mine = o && H.scenes.indexOf(o.name) >= 0 && rdyN(o.name), vil = o && o.name === 'village', town = o && o.name === 'hub', mapS = o && o.name === 'map', openS = o && /^open/.test(o.name); if (mine && openS) { mode = o.name === 'openRoom' ? 'eve' : 'day'; if (mode === 'day') o = Object.assign({}, o, { fog: 0xcddfe8, hor: 0xdfeaf0, exp: 1.0 }); } else if (mine && mapS) { mode = H.tod(); o = Object.assign({}, o, MLOOK[mode], { night: mode === 'night' }); mapTex(); } else if (mine) { mode = vil || town && !o.night && H.tod() === 'eve' ? H.tod() : o.night ? 'night' : (o.hor === 0xffd2a4 ? 'eve' : 'day'); o = Object.assign({}, o, LOOK[mode], town && mode !== 'eve' ? { sun: o.sun } : null, vil && VLOOK[mode], town && HLOOK[mode]); if (vil) { o.night = mode === 'night'; label(); hush(); } }
-    M = {}; EN = EN.filter(function (e) { return e.S.scene; }); H.lights = 0; H.life = 0; WK.length = 1; WG = [null]; for (var i = 0; i < 20; i++) WU.value[i] = -1; MK = mine ? 1 : 0; var st; try { st = st0.call(K, o); } finally { MK = 0; } var s = K.sun; if (!mine) return st; OF.set(st.scene, st); st._em = mode; if (s) { s.shadow.normalBias = 0.14; s.shadow.bias = -0.0009; E.U.uSunW.value.copy(s.position).sub(s.target.position).normalize(); E.U.uSunC.value.copy(s.color).multiplyScalar(s.intensity / Math.PI); st._sw = E.U.uSunW.value.clone(); st._sc = E.U.uSunC.value.clone(); }
+    M = {}; EN = EN.filter(function (e) { return e.S.scene; }); H.lights = 0; H.life = 0; WK.length = 1; WG = [null]; for (var i = 0; i < 20; i++) WU.value[i] = -1; MK = mine ? 1 : 0; var st; try { st = st0.call(K, o); } finally { MK = 0; } var s = K.sun; if (!mine) return st; OF.set(st.scene, st); st._em = mode; if (st.sky) st.sky.renderOrder = 50;   /* painted last, only where nothing stands in front of it */ if (s) { s.shadow.normalBias = 0.14; s.shadow.bias = -0.0009; E.U.uSunW.value.copy(s.position).sub(s.target.position).normalize(); E.U.uSunC.value.copy(s.color).multiplyScalar(s.intensity / Math.PI); st._sw = E.U.uSunW.value.clone(); st._sc = E.U.uSunC.value.clone(); }
     st.scene.background = new T.Color(0, 0, 0); var done = 0, noNav = mapS || openS, walk = /^(village|farm)$/.test(o.name); st.ticks.push(function () {
       if (walk) window1(st); if (K.st && K.st.name === 'farm' && WK.length > 1) ages(st); var ev = st.scene && st.scene.userData.env, g2 = ev && ev.G.d, lo = low(); if (g2 && ev.lo !== lo) { ev.lo = lo; g2.visible = !lo; if (K.r) K.r.shadowMap.needsUpdate = true; } if (done || !rdy(st) || H.dead || !(noNav ? openS || window.MAPB && MAPB.mini : st.nav && st.nav.ready)) return; done = 1; try { SCN[st.name] && SCN[st.name](st); beams(st); H.life = 1; } catch (e) { fail(e); } });
     return st;
@@ -173,14 +176,14 @@
   /* the painted cloth replaces the one the game draws at every visit (same drawing, same places; saves that work too) */
   function mapTex() { var B = window.MAPB; if (!B || B._env) return; B._env = 1; var t0 = B.mapTex; B.mapTex = function () { var a = arguments, me = this; if (!inS() || K.st.name !== 'map') return t0.apply(me, a); if (bad.mapc) return t0.apply(me, a); X.mapc.anisotropy = 8; return Promise.resolve({ map: X.mapc, normalMap: X.mapn }); }; }
   var km0 = K.m; K.m = function (g, m, x, y, z, p) {
-    if (inS() && K.st.name === 'map' && g && g.parameters) { var q = g.parameters; if (q.width === 14 && q.depth === 16 && geo.map_table) { var t = new T.Group(); t.name = 'env:table'; t.userData.keep = true; if (p) p.add(t); add(t, 'map_table', new T.Matrix4(), { cast: false }); return t; } if (q.width === 7.2 && m && m.map === X.mapc) { m.normalScale.set(1.15, 1.15); m.roughness = 0.93; } }
+    if (inS() && K.st.name === 'map' && g && g.parameters) { var q = g.parameters; if (q.width === 14 && q.depth === 16 && geo.map_table) { var t = new T.Group(); t.name = 'env:table'; t.userData.keep = true; if (p) p.add(t); add(t, 'map_table', new T.Matrix4(), { cast: false }); if (window.innerWidth > window.innerHeight) [-14.4, 14.4].forEach(function (x) { add(t, 'map_table', mx(x, 0, 0), { cast: false }); });   /* a wide screen looks past the ends of one table */ return t; } if (q.width === 7.2 && m && m.map === X.mapc) { m.normalScale.set(1.15, 1.15); m.roughness = 0.93; } }
     return km0.apply(K, arguments); };
   /* room: the box furniture is taken out before it is baked, the modelled room comes in; curtains, toy train and marble jar stay the scene's own */
   var bkR = K.bake; K.bake = function (root) {
     if (root && root.name === 'room' && inS() && geo.open_shell && K.st.name === 'openRoom') { root.children.slice().forEach(function (c) { if (c.isMesh && !(c.userData.wind)) root.remove(c); }); var I = new T.Matrix4(); add(root, 'open_shell', I); add(root, 'open_furn', I); add(root, 'open_furn_g', I, { k: 'glow', cast: false, t: 1.5 }); }
     return bkR.apply(K, arguments); };
   var hy0 = K.hay2; if (hy0) K.hay2 = function (p, x, z, sc, y) { if (!inS() || K.st.name !== 'openTrain' || !has('haystack')) return hy0.apply(K, arguments); var g = new T.Group(); g.position.set(x, y || 0, z); g.scale.setScalar((sc || 1) * 0.95); g.userData.keep = true; p.add(g); add(g, 'haystack', mx(0, 0, 0, x)); return g; };
-  var wm0 = K.waterMat; if (wm0) K.waterMat = function (hex, op) { var m = wm0.apply(K, arguments); if (inS() && K.st.name === 'openTrain') { m.color.set(0x5d7a70); m.opacity = 0.95; m.roughness = 0.09; } return m; };
+  var wm0 = K.waterMat; if (wm0) K.waterMat = function (hex, op) { var m = wm0.apply(K, arguments); if (inS() && K.st.name === 'openTrain') { m.color.set(0x86a09c); m.opacity = 0.95; m.roughness = 0.09; } return m; };
   /* walking in village and farm: a round window through crowns, roofs and walls on the line from the camera to the player (same method and size as in the town) */
   function window1(st) { var s = window.G && G.SC && G.SC[st.name], p = s && s.A && s.A.player; if (!K.cut || K.st !== st) return; if (!p || !p.visible) return K.cut.off(); var d = st.cam.position.distanceTo(p.position); if (d < 1.4) return K.cut.off(); K.cut.set({ c: [p.position.x, p.position.y + (d < 8 ? (p.userData.h || 1.85) * 0.78 : 1), p.position.z], r: d < 8 ? 0.5 : 1.35, near: d < 8 ? 0.8 : 2.4, end: d < 8 ? 0.94 : 0.99, on: 1, veg: 0, y: 0.32, min: 0 }); }
   H.window1 = window1;
@@ -208,8 +211,8 @@
         ' float ot=0.0; vec2 pf=vec2(0.5); if(uFld>1.5){ vec2 od=max(vec2(-27.0-vXZ.x,-35.0-vXZ.y),vec2(vXZ.x-30.0,vXZ.y-44.0)); ot=smoothstep(0.0,2.5,max(od.x,od.y)+gb*6.0-1.0); pf=fract(vec2(vXZ.x/9.0+0.111,(vXZ.y+43.0)/9.0)); } else if(uFld>0.5){ vec2 od=max(vec2(-10.2-vXZ.x,-43.0-vXZ.y),vec2(vXZ.x-34.5,vXZ.y-31.0)); ot=smoothstep(0.0,1.4,max(od.x,od.y)); pf=fract(vec2(vXZ.x/9.0+0.111,(vXZ.y+42.0)/9.0)); }\n' +
         ' float bd=1.0-smoothstep(0.03,0.07,min(min(pf.x,1.0-pf.x),min(pf.y,1.0-pf.y))); vec3 fc=mix(vec3(0.30,0.24,0.07)*(0.6+1.6*gb),vec3(0.20,0.15,0.07),bd*0.8);\n' +
         ' diffuseColor.rgb*=mix(mix(sc,gc,gm*0.94),fc,ot);\n' +
-        ' if(uReg>1.5){ vec3 b=mc.rgb*mc.rgb; float d=smoothstep(60.0,8.0,length(vViewPosition)); vec3 s2=b*mix(1.0,0.0,d)+b*d*(0.10+(so*0.6+texture2D(uSoil,vXZ*1.13+0.37).rgb*0.4)*vec3(1.05,1.70,2.60)*2.05); vec3 g2=b*mix(1.0,0.0,d)+b*d*(0.42+5.0*gr.g)*(0.72+2.4*gb); diffuseColor.rgb=mix(s2,g2,smoothstep(0.30,0.62,mc.a+(gr.g-0.115)*1.6)); } }');
-    }; m.customProgramCacheKey = function () { return 'henv-ground3'; }; m.needsUpdate = true;
+        ' if(uReg>1.5){ vec3 b=mc.rgb*mc.rgb; float d=smoothstep(60.0,8.0,length(vViewPosition)); vec3 bg=mix(b,vec3(dot(b,vec3(0.3,0.6,0.1)))*vec3(1.06,1.0,0.50),0.16+0.34*d)*(1.0-0.24*d); vec3 s2=b*mix(1.0,0.0,d)+b*d*(0.10+(so*0.6+texture2D(uSoil,vXZ*1.13+0.37).rgb*0.4)*vec3(1.05,1.70,2.60)*2.05); vec3 g2=bg*mix(1.0,0.0,d)+bg*d*(0.42+5.0*gr.g)*(0.72+2.4*gb); diffuseColor.rgb=mix(s2,g2,smoothstep(0.30,0.62,mc.a+(gr.g-0.115)*1.6)); } }');
+    }; m.customProgramCacheKey = function () { return 'henv-ground4'; }; m.needsUpdate = true;
   }
   /* ---- pond: dark still water that takes the colour of the sky ---- */
   if (K.sea2) { var se0 = K.sea2; K.sea2 = function (o) {
@@ -254,10 +257,20 @@
   /* ---- grass ---- */
   var gg = K.grass2; K.grass2 = function (parent, pts, o) {
     var im = gg.apply(K, arguments), S = K.st; if (!im || !inS()) return im; Promise.resolve().then(function () { as(S, function () {
-      if (H.dead || !im.parent) return; var k = K.st.name !== 'farm' ? 'i_meadow' : ((o && o.seed || 0) % 3 === 1) ? 'i_dry' : 'i_grass', sph = im.geometry.boundingSphere; if (!geo[k]) return; im.geometry = geo[k].geo.clone(); if (K.st.name === 'hub') { im.geometry.scale(0.66, 0.58, 0.66); im.count = Math.ceil(im.count * 0.8); if (im.userData.lod2) im.userData.lod2 = im.userData.lod2.map(function (n, i) { return Math.ceil(n * (i > 1 ? 0.6 : 0.8)); }); } im.geometry.boundingSphere = sph; im.material = mat(K.st.name !== 'farm' ? 'meadow' : 'grass');
+      if (H.dead || !im.parent) return; var k = K.st.name !== 'farm' ? 'i_meadow' : ((o && o.seed || 0) % 3 === 1) ? 'i_dry' : 'i_grass', sph = im.geometry.boundingSphere; if (!geo[k]) return; im.geometry = geo[k].geo.clone(); if (K.st.name === 'hub') { im.geometry.scale(0.66, 0.58, 0.66); im.count = Math.ceil(im.count * 0.8); if (im.userData.lod2) im.userData.lod2 = im.userData.lod2.map(function (n, i) { return Math.ceil(n * (i > 1 ? 0.6 : 0.8)); }); } im.geometry.boundingSphere = sph; im.material = mat(K.st.name !== 'farm' ? 'meadow' : 'grass'); if (K.st.name !== 'hub' && im.userData.lod2) thin(im, S._tufts || (S._tufts = {}), TH[K.st.name]);
       var c = im.instanceColor; if (c) { var a = c.array; for (var i = 0; i < a.length; i += 3) { var v = 0.85 + 0.3 * ((i * 7919 % 101) / 101); a[i] = v * (0.7 + 1.3 * a[i]); a[i + 1] = v * (0.62 + 1.1 * a[i + 1]); a[i + 2] = v * 0.9; } c.needsUpdate = true; } }); });
     return im;
   };
+  var TH = H.thin = { village: 0.14, farm: 0.13 };   /* metres: no tuft closer than this to one that is there already */
+  function thin(im, D, r) {
+    var a = im.instanceMatrix.array, c = im.instanceColor && im.instanceColor.array, n = im.instanceMatrix.count, L = im.userData.lod2, now = L.indexOf(im.count), N = L.map(function () { return 0; }), k = 0, i, j, t, x, z, u, v, q, ok; if (!r) return;
+    for (i = 0; i < n; i++) {
+      x = a[i * 16 + 12]; z = a[i * 16 + 14]; ok = 1; for (u = Math.floor(x / r) - 1, t = u + 2; ok && u <= t; u++) for (v = Math.floor(z / r) - 1, j = v + 2; ok && v <= j; v++) if ((q = D[u + ',' + v]) && Math.hypot(q[0] - x, q[1] - z) < r) ok = 0; if (!ok) continue; D[Math.floor(x / r) + ',' + Math.floor(z / r)] = [x, z];
+      if (k < i) { for (j = 0; j < 16; j++) a[k * 16 + j] = a[i * 16 + j]; if (c) for (j = 0; j < 3; j++) c[k * 3 + j] = c[i * 3 + j]; } k++; for (t = 0; t < L.length; t++) if (i < L[t]) N[t] = k;
+    }
+    im.userData.lod2 = N; im.count = now >= 0 ? N[now] : Math.min(im.count, k); im.instanceMatrix.needsUpdate = true; if (c) im.instanceColor.needsUpdate = true; H.tufts = (H.tufts || []).concat([[n, k]]);
+  }
+  H.thinIm = thin;
   /* ---- models ---- */
   /* the first-second stand-ins drawn by code are not shown any more: ask for the real set at once */
   var lt0 = P3.later; if (lt0) P3.later = function (o) { if (inS() && K.st.name !== 'farm' && o) { o = Object.assign({}, o, { delay: 0 }); ['p3old', 'p3oldd'].forEach(function (n) { K.st.scene.children.forEach(function (g) { if (g.name === n) g.children.slice().forEach(function (c) { K.release(c); }); }); }); } if (o && o.st && o.build && OF.has(o.st.scene)) { var b0 = o.build, S = o.st; o = Object.assign({}, o, { build: function (PK, w) { return as(S, function () { return b0(PK, w); }); } }); } return lt0.call(P3, o); };
@@ -267,21 +280,21 @@
   function slim(n, x, z, s) { if (!/^(bamboo|banana)$/.test(n) || !(window.VB && VB.paths)) return 0; var R = sizeOf(n)[1] * (s || 1), d = VB.paths.dist(x, z) + 0.35; return d < R ? Math.max(0.5, d / R) : 0; }
   function put1(par, P, name, x, y, z, ry, s, o) {
     var n = nm(P, name); if (!has(n) || par.name === 'h2ghost') return put0.apply(P3, arguments); if (!P.models[name]) return put0.apply(P3, arguments); var g = new T.Group(); g.name = 'env:' + name; g.position.set(x, y, z); g.rotation.y = ry || 0; if (s != null && s !== 1) g.scale.setScalar(s); g.userData.keep = true; par.add(g); H.n++;
-    if (K.st.name === 'map') { try { var I0 = new T.Matrix4(); add(g, n, I0, { cast: !/^(mini_base|tickets)$/.test(n) }); if (geo[n + '_g']) { if (n === 'lantern') add(g, n + '_g', I0, { k: 'glow', cast: false, t: mode === 'day' ? 0.5 : 1.15 }); else lit(g, n + '_g', I0); } } catch (e) { fail(e); } return g; }   /* miniatures: nothing grows or cooks round them */
+    if (K.st.name === 'map') { try { var I0 = new T.Matrix4(); add(g, n, I0, { cast: !/^(mini_base|tickets|coins|compass|scissors|pencil|folded_cloth)$/.test(n) }); if (geo[n + '_g']) { if (n === 'lantern') add(g, n + '_g', I0, { k: 'glow', cast: false, t: mode === 'day' ? 0.5 : 1.15 }); else lit(g, n + '_g', I0); } } catch (e) { fail(e); } return g; }   /* miniatures: nothing grows or cooks round them */
     try {
       var I = new T.Matrix4(); if (K.st.name === 'village') { var kc = slim(n, x, z, s); if (kc) I.makeScale(kc, 1, kc); }
       var cast = !(o && o.noShadow), k = wkey(par), w = k ? wood(k) : 0, q = { cast: cast, w: w }; if (K.st.name === 'hub' && TWS[n]) I.makeScale(TWS[n], TWS[n] * 1.04, TWS[n]); add(g, n, I, q);
       if (geo[n + '_w']) add(g, n + '_w', I, q); if (geo[n + '_g']) lit(g, n + '_g', I);
       if (n === 'house_yai') { if (K.night) lamp(g, 0.9, 2.5, 3.0, 2.6, 13); add(g, 'pots', mx(-1.35, 0, 2.62), q); add(g, 'strings', I, q); fire(g, 0.95, 0.72); weeds(g); yard(g); }
       if (n === 'lamp_post' && K.st.name !== 'farm' && mode !== 'day') { lit(g, null, mx(0.55, 2.7, 0)); }
-      if (n === 'raintree' && K.st.name === 'hub' && !low()) [[2.35, 0.97, 0.10], [4.4, 0.90, -0.12]].forEach(function (v) { var k = TWS[n] * v[1]; add(g, 'raintree_l', mx(0, v[2], 0, v[0], k), q); });   /* the smaller town tree: two more turned leaf shells, so the crown is closed at eye level */
+      if (n === 'raintree' && K.st.name === 'hub' && !low()) [[2.35, 0.97, 0.10]].forEach(function (v) { var k = TWS[n] * v[1]; add(g, 'raintree_l', mx(0, v[2], 0, v[0], k), q); });   /* the smaller town tree: one more turned leaf shell, so the crown is dense at eye level */
       if (n === 'raintree') { litter(g); if (mode === 'eve' && !K.st._rtb && (K.st._rtb = 1)) [[-2.0, 3.3, 1.6, 1.5, 7, 0.3], [-3.3, 3.5, 2.4, 0.9, 7.5, 0.22], [-0.8, 3.2, 2.6, 1.0, 6.6, 0.24]].forEach(function (q) { shaft(K.st.scene, x + q[0], q[1], z + q[2], q[3], q[4], q[5]); }); if (K.st.name === 'farm') { var S = K.st; setTimeout(function () { try { as(S, function () { groves(par); }); } catch (e) { fail(e); } }, 0); } }
     } catch (e) { fail(e); } return g;
   }
   var fakeMat = null, inst0 = P3.inst; P3.inst = function (par) { var a = arguments, S = stOf(par); return S ? as(S, function () { return inst1.apply(P3, a); }) : inst0.apply(P3, a); };
   function inst1(par, P, name, list, o) {
     var n = nm(P, name); if (!has(n) || !P.models[name] || !list || !list.length) return inst0.apply(P3, arguments); o = o || {}; H.n++; var ref = [], k = wkey(par), w = k ? wood(k) : 0;
-    try { list.forEach(function (t) { var e = { cast: !o.noShadow, w: w }, e2, sc = (t[4] == null ? 1 : t[4]) * (K.st.name === 'hub' && TWS[n] || 1), kc = K.st.name === 'village' && slim(n, t[0], t[2], sc); add(par, n, mx(t[0], t[1], t[2], t[3], kc ? [sc * kc, sc, sc * kc] : sc, t[5]), e); e2 = EN[EN.length - 1]; ref.push(EN[EN.length - 1]); if (geo[n + '_w']) add(par, n + '_w', e2.m, e); if (geo[n + '_g']) lit(par, n + '_g', e2.m, 0.8); }); } catch (e) { fail(e); }
+    try { list.forEach(function (t) { if (K.st.name === 'openTrain' && n === 'bamboo' && t[2] > 0) return;   /* it would stand between the camera and the engine */ var e = { cast: !o.noShadow, w: w }, e2, sc = (t[4] == null ? 1 : t[4]) * (K.st.name === 'hub' && TWS[n] || 1), kc = K.st.name === 'village' && slim(n, t[0], t[2], sc); add(par, n, mx(t[0], t[1], t[2], t[3], kc ? [sc * kc, sc, sc * kc] : sc, t[5]), e); e2 = EN[EN.length - 1]; ref.push(EN[EN.length - 1]); if (geo[n + '_w']) add(par, n + '_w', e2.m, e); if (geo[n + '_g']) lit(par, n + '_g', e2.m, 0.8); }); } catch (e) { fail(e); }
     /* farm repairs: the scene clones this material and hangs the wood age on it; we only keep the number */
     var fake = { count: list.length, name: 'p3i:' + name, visible: true, castShadow: false, userData: {}, instanceMatrix: {}, _m: fakeMat || (fakeMat = new T.MeshStandardMaterial({ map: X.kit })) }; Object.defineProperty(fake, 'material', { get: function () { return fake._m; }, set: function (m) { fake._m = m; var u = m && m.userData && m.userData.wU; if (u) { var i = wood('', u); ref.forEach(function (e) { e.w = i; }); } } }); return [fake];
   }
@@ -375,6 +388,7 @@
     dust(26, [0, 0.4, 1.5], [11, 3, 10]); if (mode === 'eve' || mode === 'day') { [[-1.8, 3.0, 0.6, 1.1, 5.0, 0.20], [-0.6, 3.1, 1.2, 0.8, 5.4, 0.16]].forEach(function (q) { shaft(st.scene, q[0], q[1], q[2], q[3], q[4], q[5] * (mode === 'eve' ? 1.3 : 0.5)); }); }
   };
   SCN.openRoom = function (st) { var f = st.fan; if (!f) return; f.children.forEach(function (c) { if (c.isMesh) c.visible = false; }); add(f, 'open_fan', new T.Matrix4()); };
+  SCN.openTrain = function (st) { var g = group(st, 'env:life'); if (geo.lotus) [[52.6, -13.2, 0.4], [57.8, -18.6, 2.1], [51.4, -19.0, 3.6]].forEach(function (q) { add(g, 'lotus', mx(q[0], -0.10, q[1], q[2], 1.2), { cast: false }); }); };
   SCN.map = function (st) {
     var g = group(st, 'env:life'), d = new T.Vector3().fromArray(MLOOK[mode].sun).normalize(), hide = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), P = [], I = [], fr = new T.Group(), o = 0;
     /* the window: a flat grid high over the table that nobody sees, only its shadow falls on the cloth (parallel light: the shadow has the size of the grid); a spray of leaves hangs before it */

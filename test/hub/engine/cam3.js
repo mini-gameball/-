@@ -17,7 +17,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=t=>t<.5?2*t*t:1-Math.pow(
 /* ค่าจูน: back/side/up = ตำแหน่งกล้องจากจุดไหล่ · look = จุดมอง (หน้า, สูงจากไหล่) · ค่าคู่ = [จอแนวตั้ง, จอแนวนอน] (แนวนอนถอย/ก้มมากกว่า ให้เท้าพ้นแถบปุ่มล่าง) */
 const CFG={tps:{back:[3.9,4.6],side:.5,up:[.7,.85],ahead:5,lookUp:[-.45,-1.28],fov:[64,52],kYaw:[6.5,3.2],kPos:9},
  fps:{eye:.875,ahead:4,lookUp:-.3,fov:[70,54],kYaw:[14,5],bob:.012},
- walk:2.3,run:3.9,back:1.1,turn:2.3,dead:.13,blend:.5,near:.1,rc:.16};
+ walk:1.72,run:3.9,back:.85,turn:2.3,dead:.13,blend:.5,near:.1,rc:.16};
 const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  load(){let m=null;try{m=G.S.raw(KEY);}catch(e){}C.mode=MODES.indexOf(m)>=0?m:'top';return C.mode;},
  on(){return C.mode!=='top';},
@@ -108,7 +108,7 @@ function endDrive(R,o,quiet){if(!R.driving)return;R.driving=false;R.v=0;R.w=0;R.
 /* ---------- ลากเดิน ---------- */
 function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;const kb=J.on?null:kbIn(),ON=J.on||!!kb;   /* DESK2: คีย์บอร์ด WASD/ลูกศร = คันบังคับเสมือนอีกทาง (ลากเมาส์ชนะถ้าลากอยู่) */
  if(ON){const r=jr(),dz=CFG.dead,ax=v=>{const a=Math.abs(v);return a<dz?0:Math.sign(v)*Math.min(1,(a-dz)/(1-dz));},f=J.on?ax(-J.y/r):kb.f,t=J.on?ax(J.x/r):kb.t;
-  vT=f>0?(f<=.6?mix(.9,CFG.walk,f/.6):mix(CFG.walk,CFG.run,(f-.6)/.4)):f<0?-CFG.back*Math.min(1,-f/.6):0;
+  vT=f>0?(f<=.6?mix(.9,CFG.walk,f/.6):(f<.72?CFG.walk:mix(2.9,CFG.run,(f-.72)/.28))):f<0?-CFG.back*Math.min(1,-f/.6):0;
   wT=Math.sign(t)*(.35*Math.abs(t)+.65*t*t)*CFG.turn*(R.mode==='fps'?.85:1);}
  R.v+=(vT-R.v)*Math.min(1,rd*(ON?7:14));R.w+=(wT-R.w)*Math.min(1,rd*(ON?9:16));
  const mv=Math.abs(R.v)>.06||Math.abs(R.w)>.03;
@@ -124,7 +124,7 @@ function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;const kb=J.on?null:k
  if(Math.abs(s)>1e-5){const sp=moved/Math.max(rd,1e-3);R.as=R.as==null?sp:R.as+(sp-R.as)*Math.min(1,rd*8);}else R.as=R.as==null?0:R.as*.9;
  if(av>.06){const ev=R.as*1.1+.04;if(ev<av)av=ev;if(R.stk?av<.22:av<.1){R.stk=1;av=0;}else R.stk=0;}else R.stk=0;
  if(R.v<-.06&&av>0)anim(p,'Walk',-clamp(av/CFG.back,.5,1)*.8);
- else if(av>.06){if(!R.run&&av>3.1)R.run=true;else if(R.run&&av<2.7)R.run=false;if(R.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}
+ else if(av>.06){if(!R.run&&av>2.45)R.run=true;else if(R.run&&av<2.1)R.run=false;if(R.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}
  else anim(p,'Idle',1);
  R.ph+=rd*Math.PI*2*1.9*(av/CFG.walk);}
 /* ---------- กล้องไม่ทะลุ: ระยะถึงรูปทรงชน (ข้ามของเล็ก) + เดินตามเส้นไหล่ → กล้อง ---------- */

@@ -46,8 +46,12 @@ K.puff=(p,x,y,z,sx,sy,hex,op,fog,drift)=>{const o=new T.Object3D();o.position.se
 /* tone mapping เดียวทุกระดับ (K.TM) = Khronos PBR Neutral: สีบนจอตรงกับ hex ที่ออกแบบ (ไม่เพี้ยนส้ม→เหลืองแบบ ACES ไม่ซีดแบบ AgX)
    เทียบภาพ ACES/AgX/Neutral แล้ว (h1/shots_r187/) · รุ่น -dev ลองได้ด้วย ?tm=aces|agx|neutral&des=0.1&exp=1 */
 K.TM={aces:T.ACESFilmicToneMapping,agx:T.AgXToneMapping,neutral:T.NeutralToneMapping}[LOOK.tm||'neutral'];K.EXP=LOOK.exp||1;
+/* ขอบเนียนของ canvas เอง: ระดับสูงวาดลงบัฟเฟอร์ MSAA ของ EffectComposer แล้วค่อยวางเต็มจอ → canvas ไม่ต้องมี MSAA ซ้ำ (ประหยัดหน่วยความจำ) · ระดับอื่นวาดตรงลง canvas = ต้องมี · เลือกได้ครั้งเดียวตอนเปิดหน้า (เงื่อนไขเดียวกับ Q.autoTier/Q.postOk/Q.probe) */
+K.canvasAA=()=>{const mem=navigator.deviceMemory||0,u=/[?&]aa=([01])/.exec(location.search),M=window.MGB_RES;if(u)return u[1]=='1';if(mem&&mem<=3)return false;const q=M.quality();if((q=='auto'?M.autoTier():q)!='high')return true;
+ let post=false,weak=false;try{const gl=document.createElement('canvas').getContext('webgl2');if(gl){post=!!(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'));const d=gl.getExtension('WEBGL_debug_renderer_info'),n=String(gl.getParameter(d?d.UNMASKED_RENDERER_WEBGL:gl.RENDERER));weak=/Mali-(4|T[67])|Adreno \(TM\) [345]\d\d|PowerVR SGX|SwiftShader/i.test(n)||(gl.getParameter(gl.MAX_SAMPLES)||0)<4;const l=gl.getExtension('WEBGL_lose_context');if(l)l.loseContext();}}catch(e){}
+ return !post||(q=='auto'&&weak);};
 K.boot=(el)=>{const mem=navigator.deviceMemory||0;
- const r=new T.WebGLRenderer({antialias:!(mem&&mem<=3),powerPreference:'high-performance'});
+ const r=new T.WebGLRenderer({antialias:K.canvasAA(),powerPreference:'high-performance'});
  r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=K.TM;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false;
  r.info.autoReset=false;                                         /* นับรวมทุก pass ของเฟรม (ฉาก + เงา + หลังภาพ) — รีเซ็ตเองใน K.loop */
  el.appendChild(r.domElement);K.r=r;K.resize();window.addEventListener('resize',()=>K.resize());
@@ -225,10 +229,10 @@ K.char=(name,o)=>{const st=K.st,par=o.p||st.scene;
   K.play(s,o.anim||'Idle',0);if(o.t)mx.update(o.t);res(s);},e=>{console.warn('char parse',name,e);res(null);});}))
   .catch(e=>{console.warn('char fail',name,e);return null;});};
 K.play=(s,name,fade)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name==name)||u.clips.find(a=>a.name=='Idle');if(!cl)return;const a=u.mx.clipAction(cl);if(u.act===a)return;
- a.reset();a.setLoop(T.LoopRepeat,Infinity);a.clampWhenFinished=false;a.play();if(u.act){if(fade===0)u.act.stop();else a.crossFadeFrom(u.act,fade||.25,false);}u.act=a;u.actName=name;};
+ if(!(u.mv&&u.act&&fade!==0&&K.xf&&K.xf(u,a,fade||.28))){a.reset();a.setLoop(T.LoopRepeat,Infinity);a.clampWhenFinished=false;a.play();if(u.act){if(fade===0)u.act.stop();else a.crossFadeFrom(u.act,fade||.25,false);}}u.act=a;u.actName=name;};
 /* ท่าครั้งเดียวแล้วกลับท่าเดิม (แตะตัวละคร = ท่าประจำตัว · ทักทาย) */
-K.once=(s,name,back)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name==name);if(!cl)return;const prev=back||u.actName||'Idle';const a=u.mx.clipAction(cl);
- a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();if(u.act&&u.act!==a)a.crossFadeFrom(u.act,.2,false);u.act=a;u.actName=name;
+K.once=(s,name,back,fd)=>{if(!s)return;const u=s.userData,cl=u.clips.find(a=>a.name==name);if(!cl)return;const prev=back||u.actName||'Idle';let a=u.mx.clipAction(cl);if(u.mv&&K.again){a=K.again(u,a,cl);if(!a)return;}
+ if(!(u.mv&&u.act&&K.xf&&K.xf(u,a,fd||.3,true))){a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.play();if(u.act&&u.act!==a)a.crossFadeFrom(u.act,fd||.2,false);}u.act=a;u.actName=name;
  const fin=e=>{if(e.action!==a)return;u.mx.removeEventListener('finished',fin);if(u.act===a)K.play(s,prev,.3);};u.mx.addEventListener('finished',fin);};
 /* HATBUG (4 ธ.ค. 2026 · CONTRACT §19 ข้อ 7): ทิ้งตัวละครออกจากฉาก + ซ่อนเงาวงกลมของมัน (ตัวซ้ำ/ตัวเก่า) — ห้ามมีตัวเดียวกันสองตัวในฉาก */
 K.dropChar=(s,st)=>{if(!s)return;st=st||K.st;K.release(s);if(K.LIFE)K.LIFE.drop(st,s);   /* ANIM: ลบตัวที่ทิ้งออกจาก st.life */
@@ -279,7 +283,7 @@ K.bout=seed=>{const R=K.rng(seed||41),B={E:{},log:[]};
  B.add=(key,get,c)=>{B.E[key]=Object.assign({key,get,clip:null,reps:[4,8],rest:[3,6],idle:'Idle',stretch:null,st:'rest',t:.5+R()*2},c||{});return B;};
  B.burst=(key,c,n)=>{const e=B.E[key],a=e&&e.get();if(!a||!a.userData.act)return false;work(e,a,c,n);return true;};
  B.tick=d=>{for(const k in B.E){const e=B.E[k],a=e.get();if(!a||!a.userData.act)continue;e.t-=d;if(e.t>0)continue;
-  if(e.st=='work'){e.st='rest';K.play(a,e.idle,.35);if(e.stretch&&R()<.6)K.once(a,e.stretch,e.idle);e.t=rr(e.rest);lg(k+':rest');}
+  if(e.st=='work'){e.st='rest';const sx=e.stretch&&R()<.6;if(sx&&K.MV&&K.MV.on)K.once(a,e.stretch,e.idle,.55);else{K.play(a,e.idle,.35);if(sx)K.once(a,e.stretch,e.idle);}e.t=rr(e.rest);lg(k+':rest');}
   else if(e.clip)work(e,a,e.clip,Math.round(rr(e.reps)));else e.t=1e9;}};
  return B;};
 /* ===================== ฉบับรวม: ส่วนเพิ่ม ===================== */

@@ -233,7 +233,7 @@ VMK.build=o=>{const G=new T.Group(),Dg=new T.Group();G.name='mk36';Dg.name='mk36
 /* B2 จุดยึดแผงอาชีพ (พิกัดโลก [x,z,ry]) — ทีม B4/B5 วางคนขาย/ลูกค้า/มินิเกมตามนี้ · ry = ทิศที่หัน (atan2(dx,dz) แบบ rotation.y ของตัวละคร) */
 {const an=(s,lx,lz,dr)=>{const p=lw(s,lx*SC,lz*SC);return [+p[0].toFixed(3),+p[1].toFixed(3),+(s.ry+(dr||0)).toFixed(4)];},J=SJ[0],C=S.find(q=>q.id=='cloth');
  VMK.JA={cook:{stall:{x:J.x,z:J.z,ry:J.ry,w:W*SC,d:D*SC},vendor:an(J,0,-.36),stand:an(J,0,-.36),counter:an(J,0,.38).slice(0,2).concat([(TY+.03)*SC]),mortar:an(J,0,.38).slice(0,2).concat([(TY+.31)*SC]),
-   queue:[0,1,2,3].map(i=>an(J,(i%2?.12:-.12),D/2+.62+i*.62,PI))},
+   queue:[0,1,2,3].map(i=>an(J,(i%2?.12:-.12),D/2+.72+i*.74,PI))},
   tailor:{stall:{x:C.x,z:C.z,ry:C.ry,w:W*SC,d:D*SC},npc:an(C,-.15,-.42),stand:an(C,0,D/2+.62,PI),counter:an(C,.36,.38).slice(0,2).concat([(TY+.03)*SC]),sew:an(C,-.5,.36).slice(0,2).concat([(TY+.11)*SC])}};}
 /* ---------- พัดสานในมือแม่ค้า (ข้อมือขวา = ตำแหน่ง PropHand · ไม่ bake · วัสดุแบบเดียวกับของ bake = ไม่เพิ่ม shader) ---------- */
 VMK.fan=ch=>{const h=ch&&(ch.getObjectByName('WristR')||ch.getObjectByName('PropHand'));if(!h||h.getObjectByName('mk_fan'))return null;K.atlas2();   /* ติดกระดูกข้อมือ (PropHand ถูกคลิปย่อสเกลซ่อนไว้) */

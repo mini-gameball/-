@@ -389,7 +389,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  const wd=new T.Object3D(),setWater=(i,on,lv)=>{const p=F.plots[i];wd.position.set(p.x,p.c[1]+(lv==null?.035:lv),p.z);wd.scale.set(on?p.w-.04:0,1,on?p.d-.04:0);wd.updateMatrix();water.setMatrixAt(i,wd.matrix);water.instanceMatrix.needsUpdate=true;};
  /* ---- คันนา + ขอบแปลงผัก (โค้ด · รวมเป็น 1 draw กับของประกอบ) ---- */
  {const b=K.GB2(),er=[.3,.19,.1],er2=[.2,.12,.065],gr=[.13,.24,.06];
-  const dike=(x0,x1,z0,z1,h,t)=>{const a=[x0,0,z0],bb=[x1,0,z0],c=[x1,0,z1],dd=[x0,0,z1],A=[x0+t,h,z0+t],B=[x1-t,h,z0+t],Cc=[x1-t,h,z1-t],Dd=[x0+t,h,z1-t];
+  FB.DK=[];const dike=(x0,x1,z0,z1,h,t)=>{FB.DK.push([x0,x1,z0,z1,h,t]);const a=[x0,0,z0],bb=[x1,0,z0],c=[x1,0,z1],dd=[x0,0,z1],A=[x0+t,h,z0+t],B=[x1-t,h,z0+t],Cc=[x1-t,h,z1-t],Dd=[x0+t,h,z1-t];
    b.quad(A,B,Cc,Dd,CL.white,gr);b.quad(dd,c,Cc,Dd,CL.white,[er2,er2,er,er]);b.quad(bb,a,A,B,CL.white,[er2,er2,er,er]);b.quad(a,dd,Dd,A,CL.white,[er2,er2,er,er]);b.quad(c,bb,B,Cc,CL.white,[er2,er2,er,er]);};
   [[FX0,X0-3.05],[X0-.25,X0+.25],[X0+3.05,FX1]].forEach(q=>dike(q[0],q[1],FZ0,FZ1,.2,.09));[[FZ0,ZC-4.65],[ZC-.25,ZC+.25],[ZC+4.65,FZ1]].forEach(q=>dike(FX0,FX1,q[0],q[1],.2,.09));
   const m=b.mesh(0xffffff,GR);m.castShadow=true;}
@@ -446,7 +446,7 @@ FB.build=async(o)=>{o=o||{};const given=o&&o.scene?o:null;const tm=given?(given.
  const SOILX={field:K.col(0xa8683f),fieldP:K.col(0x8a5232),orchard:K.col(0x7e5c3a),orchardP:K.col(0x6a4a2e)},xd=new T.Object3D();
  const xBuild=()=>{XG=new T.Group();XG.name='h2ext';s.add(XG);soilX=slab(F.xplots,.25,'h2soilX',[2,1.6],XG);
   {const b=K.GB2(),er=[.32,.2,.11],er2=[.22,.13,.07],gr=[.15,.25,.07];   /* คันดินรอบแถว + คั่นแปลง (แบบคันนา · ฐานจมดิน .1 กันลอยบนพื้นไม่เรียบ) */
-   const bund=(x0,x1,z0,z1,h,t)=>{const y=-.1,a=[x0,y,z0],bb=[x1,y,z0],c=[x1,y,z1],dd=[x0,y,z1],A=[x0+t,h,z0+t],B=[x1-t,h,z0+t],Cc=[x1-t,h,z1-t],Dd=[x0+t,h,z1-t];
+   const bund=(x0,x1,z0,z1,h,t)=>{if(FB.DK)FB.DK.push([x0,x1,z0,z1,h,t]);const y=-.1,a=[x0,y,z0],bb=[x1,y,z0],c=[x1,y,z1],dd=[x0,y,z1],A=[x0+t,h,z0+t],B=[x1-t,h,z0+t],Cc=[x1-t,h,z1-t],Dd=[x0+t,h,z1-t];
     b.quad(A,B,Cc,Dd,CL.white,gr);b.quad(dd,c,Cc,Dd,CL.white,[er2,er2,er,er]);b.quad(bb,a,A,B,CL.white,[er2,er2,er,er]);b.quad(a,dd,Dd,A,CL.white,[er2,er2,er,er]);b.quad(c,bb,B,Cc,CL.white,[er2,er2,er,er]);};
    [[XF,XW],[XO,OW]].forEach(q=>{const x0=q[0]-q[1]/2-.3,x1=q[0]+q[1]/2+.3;bund(x0,x0+.3,EZ0,EZ1,.2,.08);bund(x1-.3,x1,EZ0,EZ1,.2,.08);
     [EZ0,XZ[3]+XD/2,XZ[2]+XD/2,XZ[1]+XD/2,XZ[0]+XD/2].forEach(z=>bund(x0+.25,x1-.25,z,z+.3,.2,.08));});

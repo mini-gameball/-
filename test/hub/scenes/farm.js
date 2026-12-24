@@ -135,7 +135,7 @@ A['quest-swap']=guard(async()=>{const y=FS().yai;if(!y)return;const c=y.q.filter
 A['quest-close']=()=>{if(U())U().sheet.close('h2-yai');};
 A['mk-qty']=a=>{const i=a.lastIndexOf(':'),c=a.slice(0,i),d=+a.slice(i+1);UI.qty[c]=(UI.qty[c]||0)+d;rerender();};
 A['mk-sell']=guard(async()=>{const vm=marketVM();if(!vm)return;const items={};vm.rows.forEach(r=>{if(r.qty>0)items[r.k]=r.qty;});if(!Object.keys(items).length)return;
- const r=await FA().sell(items);toast('h2c.sold',{n:N(r.got||0)},2600,'coin');if(r.rest&&Object.keys(r.rest).length)toast('h2c.rest',null,3000,'basket');UI.qty={};await FA().prices().catch(()=>null);FC.chips();});
+ const r=await FA().sell(items);if(K.MV&&K.MV.on)K.MV.trade();toast('h2c.sold',{n:N(r.got||0)},2600,'coin');if(r.rest&&Object.keys(r.rest).length)toast('h2c.rest',null,3000,'basket');UI.qty={};await FA().prices().catch(()=>null);FC.chips();});
 A['mk-book']=()=>{if(f2on())CTRL.openBook();else toast('h2c.mk.book',null,2400,'book');};
 A['book-give']=guard(async id=>{const P=FS().shop&&FS().shop.book&&FS().shop.book[id];if(!P)return;const items={},inv=(FS().me&&FS().me.inv)||{};
  Object.keys(P.need).forEach(k=>{let left=P.need[k]-((P.have&&P.have[k])||0);if(left<=0)return;
@@ -276,7 +276,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
  navInit(){FC.nav=null;const B=window.FARMB;if(!K.NAV||!B||!B.NAVB)return;const b=B.NAVB;FC.nav=K.MAP3.nav(K.NAV.build(FC.st,{name:'farm',x0:b[0],z0:b[1],x1:b[2],z1:b[3],hf:B.hf,walk:B.walk,shapes:B.NAVS}));   /* MAP3: แผนที่ใหญ่ */
   FC.nav.bind('player',FC.A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,FC.st);}});FC.nav.bind('yai',FC.A.yai,{r:.2,anchored:true});
   {const p=FC.A.player.position,N=FC.nav;if(!N.free(p.x,p.z,.2)){const k=N.nearest(p.x,p.z,.23,-1,2,true);if(k>=0){p.x=N.cx(k);p.z=N.cz(k);}}}},   /* จุดเกิดทับของ (สวน: บ่อปุ๋ย) → ช่องว่างใกล้สุด */
- walkTo(x,z){const p=FC.A.player;if(!p)return;const N=FC.nav;
+ walkTo(x,z){const p=FC.A.player;if(!p||K.MV&&K.MV.on&&K.MV.way&&K.MV.way.own&&K.MV.way.st===FC.st)return;const N=FC.nav;
   if(N){if(!FARMB.walk(x,z))return;const g=N.go(N.bind('player',p),x,z);if(!g)return;FC.walk={x:g.x,z:g.z};K.play(p,'Walk',.2);return;}
   if(FC.F&&!FC.F.ok(x,z))return;FC.walk={x,z};K.play(p,'Walk',.2);},
  toPlot(id){const d=defOf(id);if(!d)return;FC.walkTo(d.x+(d.kind=='rice'?0:-.2),d.z+d.d/2+(d.kind=='rice'?.75:.45));},
@@ -337,17 +337,18 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   if(w.done){const dr=Math.atan2(Math.sin(w.ry-y.rotation.y),Math.cos(w.ry-y.rotation.y));y.rotation.y+=dr*Math.min(1,rd*6);if(Math.abs(dr)<.02){y.rotation.y=w.ry;FC.yw=null;}return;}
   const ev=FC.nav.update(w.ag,rd);if(ev||!w.ag.path||w.t>7){FC.nav.stop(w.ag);w.ag.anchored=true;w.done=1;K.play(y,'Idle',.3);}},
  async poseStart(kind,d,o){o=o||{};const p=FC.A.player,F=FC.F,st0=FC.st;if(!p||!F)return;const rice=d.kind=='rice';
-  const spot=o.spot||[d.x-(FC.MGCAM[rice?'rice':'veg'].stand||0)*d.w/2,d.z+d.d/2+(rice?.55:.42)];FC.yaiAside(d,spot);FC.walkTo(spot[0],spot[1]);const t0=performance.now();
-  await new Promise(res=>{const w=()=>{if(!FC.walk||performance.now()-t0>1600||FC.st!==st0)return res();setTimeout(w,60);};w();});
-  if(FC.st!==st0)return;FC.walk=null;p.position.x=spot[0];p.position.z=spot[1];if(p.userData.blob!=null)K.setBlob(p.userData.blob,spot[0],0,spot[1],p.userData.h*.55,FC.st);
+  const spot=o.spot||[d.x-(FC.MGCAM[rice?'rice':'veg'].stand||0)*d.w/2,d.z+d.d/2+(rice?(K.MV&&K.MV.on?.27:.55):K.MV&&K.MV.on?.30:.42)];FC.yaiAside(d,spot);const Yc=o.Y0!=null?o.Y0:Math.PI,W=K.MV&&K.MV.on?K.MV.wayNew(st0,p):null,ok=()=>FC.st===st0&&(!W||K.MV.wayOk(W));if(W)p.userData.mvHurry=1;FC.walkTo(spot[0],spot[1]);if(W)W.own=1;const t0=performance.now();if(W){await K.MV.under(W,K.MV.toWork(FC,spot,(o.cam||FC.mgCam)({kind,d,rice,base:spot.slice(),Y0:Yc,yaw:Yc,ls:0},Yc),W));if(!ok()){if(W)K.MV.wayEnd(W,'left');return;}}
+  await new Promise(res=>{const w=()=>{if(!FC.walk||performance.now()-t0>(K.MV&&K.MV.on?9000:1600)||FC.st!==st0)return res();setTimeout(w,60);};w();});
+  if(FC.st!==st0)return;FC.walk=null;if(FC.nav)FC.nav.stop(FC.nav.bind('player',p));const eg=[p.position.x,p.position.z];if(K.MV&&K.MV.on&&Math.hypot(eg[0]-spot[0],eg[1]-spot[1])>.06)await K.MV.under(W,K.MV.stepTo(p,spot[0],spot[1],1000));if(!ok()){if(W)K.MV.wayEnd(W,'left');return;}p.position.x=spot[0];p.position.z=spot[1];if(p.userData.blob!=null)K.setBlob(p.userData.blob,spot[0],0,spot[1],p.userData.h*.55,FC.st);
   const B={};p.traverse(o=>{if(o.isBone&&/^(Hips|Abdomen|Chest)$/.test(o.name))B[o.name]=o;});
-  const Y0=o.Y0!=null?o.Y0:Math.PI;p.rotation.y=Y0;K.play(p,o.clip||(FC.POSE[kind]||{}).clip||'Idle',.25);
-  FC.mgP={st:st0,kind,d,rice,cf:o.cam,Y0,yaw:Y0,ls:0,camYaw:Y0,turning:false,turns:0,B,spot,base:spot.slice(),log:[]};FC.camT=null;FC.pan=0;
-  await new Promise(res=>setTimeout(res,o.settle||700));const t1=performance.now();await new Promise(res=>{const w=()=>{if(!FC.yw||FC.yw.done||FC.st!==st0||performance.now()-t1>1600)return res();setTimeout(w,60);};w();});},   /* FARM35: รอยายเดินถึงจุดหลบ (≤ 1.6 วิ) ไม่ให้เดินผ่านหน้ากล้องตอนเริ่ม */
+  const Y0=o.Y0!=null?o.Y0:Math.PI;if(K.MV&&K.MV.on){K.play(p,'Idle',.25);K.MV.face(p,Y0);await K.MV.under(W,K.MV.turned(p));if(!ok()){if(W)K.MV.wayEnd(W,'left');return;}K.MV.job(p,kind);}p.rotation.y=Y0;K.play(p,o.clip||(K.MV&&K.MV.on?K.MV.clip(p,kind,(FC.POSE[kind]||{}).clip):(FC.POSE[kind]||{}).clip)||'Idle',.25);
+  FC.mgP={st:st0,kind,d,rice,cf:o.cam,Y0,yaw:Y0,ls:0,camYaw:Y0,turning:false,turns:0,B,spot,edge:eg,base:spot.slice(),log:[]};FC.camT=null;FC.pan=0;if(W)K.MV.wayEnd(W);
+  await new Promise(res=>setTimeout(res,K.MV&&K.MV.on?250:o.settle||700));const t1=performance.now();await new Promise(res=>{const w=()=>{if(!FC.yw||FC.yw.done||FC.st!==st0||performance.now()-t1>(K.MV&&K.MV.on?Math.max(0,3600-(t1-t0)):1600))return res();setTimeout(w,60);};w();});},   /* FARM35: รอยายเดินถึงจุดหลบ (≤ 1.6 วิ) ไม่ให้เดินผ่านหน้ากล้องตอนเริ่ม */
  poseHit(){const P=FC.mgP,p=FC.A.player;if(!P||!p)return;const h=(FC.POSE[P.kind]||{}).hit;if(h)K.once(p,h,(FC.POSE[P.kind]||{}).clip);},
- poseEnd(){const P=FC.mgP,p=FC.A.player;FC.mgP=null;FC.yaiHome();if(!p||!FC.st)return;if(P&&P.q)['Abdomen','Chest'].forEach(n=>{const Q=P.q[n],b=P.B[n];if(Q&&b&&Q.post&&b.quaternion.equals(Q.post))b.quaternion.copy(Q.pre);});FC.lastPose=P;p.rotation.y=P?P.yaw:p.rotation.y;p.position.x=P?P.base[0]:p.position.x;p.position.z=P?P.base[1]:p.position.z;K.play(p,'Idle',.3);
+ poseEnd(){const P=FC.mgP,p=FC.A.player;FC.mgP=null;if(K.MV&&K.MV.on)K.MV.job(p,null);FC.yaiHome();if(!p||!FC.st)return;if(P&&P.q)['Abdomen','Chest'].forEach(n=>{const Q=P.q[n],b=P.B[n];if(Q&&b&&Q.post&&b.quaternion.equals(Q.post))b.quaternion.copy(Q.pre);});FC.lastPose=P;p.rotation.y=P?P.yaw:p.rotation.y;p.position.x=P?P.base[0]:p.position.x;p.position.z=P?P.base[1]:p.position.z;K.play(p,'Idle',.3);if(K.MV&&K.MV.on&&P&&P.edge&&Math.hypot(P.edge[0]-p.position.x,P.edge[1]-p.position.z)>.06)K.MV.stepTo(p,P.edge[0],P.edge[1]);
   const cam=FC.st.cam,lk=new THREE.Vector3();cam.getWorldDirection(lk);FC.cam={pos:[cam.position.x,cam.position.y,cam.position.z],look:[cam.position.x+lk.x*6,cam.position.y+lk.y*6,cam.position.z+lk.z*6],fov:cam.fov};},
  poseFrame(rd){const P=FC.mgP,p=FC.A.player;if(!P||!p)return;const TT=THREE,wrap=a=>((a+Math.PI*3)%(Math.PI*2))-Math.PI,L=FC.POSE.LEAN;
+  if(P.wish){const wx=P.wish[0]-P.base[0],wz=P.wish[1]-P.base[1],wd=Math.hypot(wx,wz),ws=Math.min(wd,.9*rd);if(wd>.012){P.base[0]+=wx/wd*ws;P.base[1]+=wz/wd*ws;}}
   const aim=G.FMG&&G.FMG.active()?G.FMG.aim():FC.aimFn?FC.aimFn():null;
   if(aim){const D=Math.atan2(aim[0]-P.base[0],aim[2]-P.base[1]),rel=wrap(D-P.Y0);
    if(!P.turning&&Math.abs(rel)>L){P.turning=true;P.turns++;}                                       /* §18.4 เกิน 45° → หันทั้งตัว */
@@ -442,7 +443,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   if(k=='fev'){const i=arg.lastIndexOf(':');FC.toPlot(arg.slice(0,i));FC.careFlow(arg.slice(0,i),arg.slice(i+1));return true;}
   if(k=='fpick'){FC.pickAll();return true;}
   if(k=='funlock'){FC.unlockFlow(arg);return true;}
-  if(k=='fyai'){if(FC.A.yai&&!FC.yw)K.once(FC.A.yai,'Wave','Idle');CTRL.openQuests();return true;}
+  if(k=='fyai'){if(FC.A.yai&&!FC.yw){const a=FC.A.player,y=FC.A.yai;if(!(K.MV&&K.MV.on&&a&&!FC.walk&&Math.hypot(a.position.x-y.position.x,a.position.z-y.position.z)<4.5&&K.MV.greet(a,y)))K.once(y,'Wave','Idle');}CTRL.openQuests();return true;}
   if(k=='fstall'){CTRL.openMarket();return true;}
   if(k=='fdeco'){CTRL.openDeco();return true;}
   if(k=='fbarn'){CTRL.openJob();return true;}

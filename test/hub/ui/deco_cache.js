@@ -9,7 +9,7 @@
 'use strict';
 const G=window.G=window.G||{};
 if(G.deco&&G.deco._v)return;
-const KEY='h2.deco.v1',MAXN=16,POLL0=220,POLL1=1000,FAST_MS=12000,PRE_URL='assets/p3/../h2/deco_';
+const KEY='h2.deco.v1',MAXN=16,POLL0=220,POLL1=1000,FAST_MS=12000,PRE_URL='assets/p3/../h2/nopic/deco_';
 const SLOT=/^[a-z]{1,2}[0-9]{1,2}$/,ID=/^d_[a-z0-9_]{1,24}$/;
 const FA=()=>G.farm||null,S_=()=>(G.farm&&G.farm.S)||{};
 const store=()=>G.S&&G.S.KEYS&&G.S.KEYS[KEY]?G.S:null;
