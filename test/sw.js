@@ -1,5 +1,5 @@
 // Service worker: ทำให้ติดตั้งลงหน้าจอได้ + เล่นออฟไลน์ได้ (แคชไฟล์เกม)
-const VERSION = '5.31.0';
+const VERSION = '5.32.0';
 // ร3-ข4: แคชแยกตามหน้า — /test/ ใช้คำนำหน้า marble-test- เสมอ (คำนวณจาก scope · ใช้ไฟล์ sw.js เดียวกันได้ทั้งสองที่) · ลบเฉพาะแคชคำนำหน้าของตัวเอง
 //   (CacheStorage แยกตาม origin ไม่ใช่ scope → เดิม /test/ กับหน้าจริงลบแคชของกันและกัน)
 const PREFIX = /\/test\/$/.test(new URL(self.registration.scope).pathname) ? 'marble-test-' : 'marble-';
@@ -87,9 +87,11 @@ self.addEventListener('fetch', e => {
   // ปล่อยคำขอ Firebase/Google ผ่านตรงทั้งหมด — รวม gstatic (SDK) ด้วย
   // (ห้ามแคช SDK: เคยทำให้ได้ของค้าง/เวอร์ชันไม่ตรงกันตอนอัพเดต แล้วต่อฐานข้อมูลไม่ได้)
   if (BYPASS.test(host)) return;
+  // ตัวหน้าเกม: ถ้าเครื่องทิ้งแคชของเกมไป ให้ถามเซิร์ฟเวอร์เสมอ ไม่หยิบหน้ารุ่นก่อนจากแคชธรรมดาของเบราว์เซอร์ (อยู่ได้ ~10 นาทีหลังอัปเดต)
+  const page = host === self.location.hostname && (e.request.mode === 'navigate' || /\/(index\.html)?$/.test(path));
   e.respondWith(
     // ดูแคชของตัวเองเท่านั้น: หน้าทดสอบกับหน้าจริงอยู่โดเมนเดียวกัน ถ้าค้นทุกแคชจะได้หน้าเก่าค้างตลอด (พบ 24 ธ.ค.)
-    caches.match(e.request, { cacheName: CACHE }).catch(() => undefined).then(hit => hit || fetch(e.request).then(resp => {
+    caches.match(e.request, { cacheName: CACHE }).catch(() => undefined).then(hit => hit || fetch(page ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(resp => {
       if (resp && resp.ok && !search && CACHE_HOSTS.indexOf(host) >= 0) {
         const cp = resp.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)).catch(() => {});
       }
