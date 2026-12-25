@@ -125,7 +125,13 @@
 .wxp{left:calc(10px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top))}
 .hback{left:calc(10px + env(safe-area-inset-left));bottom:calc(86px + env(safe-area-inset-bottom))}
 #hud.hasctx .hint{opacity:0;pointer-events:none}
-.hint{padding:0 64px;text-align:center}.hint .hx{min-width:0}.hint .nw{white-space:nowrap}.hcoins .pill.dim{opacity:.6}   /* คำใบ้ตัดที่ · เท่านั้น · เหรียญยังไม่รู้ = จาง */.hback,.ctx{z-index:2}   /* ปุ่มตามบริบทกับคำใบ้อยู่ตำแหน่งเดียวกัน → โชว์ทีละอย่าง */
+.hint{padding:0 64px;text-align:center}.hint .hx{min-width:0}.hint .nw{white-space:nowrap}.hcoins .pill.dim{opacity:.6}   /* คำใบ้ตัดที่ · เท่านั้น · เหรียญยังไม่รู้ = จาง */.hback,.ctx{z-index:2}
+/* v8d: no browser scrolling on the picture and the buttons (else the first touch after a quick swipe is lost) */
+#gl,#gl canvas,#pins,#pins *,#hud,#hud *{touch-action:none}
+/* v8d: ปุ่ม "ลงเดิน" ในภาพรวม: สูง 52 กว้าง 176 กลางล่าง คำใบ้อยู่เหนือปุ่ม */
+#hud.over .ctx{width:176px;bottom:calc(90px + env(safe-area-inset-bottom))}#hud.over #hudCtx .tkw.sm .tk{height:52px;font-size:17px}#hud.over #hudCtx .tk .no{display:none}#hud.over.hasctx .hint{opacity:1;bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (orientation:landscape) and (max-height:520px){#hud.over .ctx{bottom:calc(14px + env(safe-area-inset-bottom))}#hud.over.hasctx .hint{bottom:calc(74px + env(safe-area-inset-bottom))}}
+   /* ปุ่มตามบริบทกับคำใบ้อยู่ตำแหน่งเดียวกัน → โชว์ทีละอย่าง */
 /* แผ่น: เนื้อหาเลื่อนได้ · หัวแผ่นไม่ถูกตัด */
 .shead .h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbody{margin-top:2px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.sheet>.grab,.sheet>.shead{flex:none}

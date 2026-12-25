@@ -53,6 +53,10 @@ function input(){const el=$('gl');let d=null;
  const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else if(!(G.CW&&G.CW.tap())){if(G.CW)G.CW.tapShown=false;sc.tap&&sc.tap(e.clientX,e.clientY,e);}}d=null;};   /* §23: ซ่อนอยู่ = แตะครั้งแรกโชว์ UI อย่างเดียว ไม่เดิน */
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  $('ui').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||app.busy)return;const w=a.classList.contains('lock')||a.classList.contains('wait');if(w)return;G.act(a.dataset.act,a);});
+ /* v8d: right after a quick swipe the browser swallows the click of the next touch: a touch on a HUD button that stayed in its place counts all the same (once) */
+ {const u=$('ui');let q=null,wait=null,syn=-1e9;u.addEventListener('pointerdown',e=>{const a=e.pointerType!='mouse'&&e.target.closest('#hud [data-act]');q=a?{a,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
+  u.addEventListener('pointerup',e=>{const c=q;q=null;if(!c||c.id!==e.pointerId||Math.hypot(e.clientX-c.x,e.clientY-c.y)>12)return;wait=c;c.t=setTimeout(()=>{if(wait===c)wait=null;syn=performance.now();c.a.click();},140);},true);
+  u.addEventListener('click',e=>{if(!e.isTrusted)return;if(wait){clearTimeout(wait.t);wait=null;}else if(performance.now()-syn<700&&e.target.closest('#hud [data-act]')){e.stopPropagation();e.preventDefault();}},true);}
  document.addEventListener('pointerdown',()=>G.A.unlock(),{once:true});
  /* DESK2 (คอม): Esc = ปิดแผ่น/หน้าต่างบนสุด · ไม่ดักตอนพิมพ์ในช่อง (Esc ในช่องพิมพ์ = ปล่อยให้เบราว์เซอร์/ช่องจัดการ) · ปุ่มปิดเดิมของแต่ละหน้าต่างทำงานเอง (ใช้ data-act ปิดที่มีอยู่) */
  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.ctrlKey||e.altKey||e.metaKey||app.busy)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;

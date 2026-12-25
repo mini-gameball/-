@@ -22,22 +22,26 @@ const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  load(){let m=null;try{m=G.S.raw(KEY);}catch(e){}C.mode=MODES.indexOf(m)>=0?m:'top';return C.mode;},
  on(){return C.mode!=='top';},
  live(){return !!(C.R&&!C.R.out);},
+ /* v8d: the high camera walks with the finger too: direction on the screen = direction on the ground, the scene's camera follows */
+ D:null,TO:null,topLive(){const q=C.TO;return !!(q&&q.on&&C.mode==='top'&&performance.now()-q.at<600);},
  /* §23: กำลังเดินด้วยคันบังคับ/คีย์บอร์ดจริง (ความเร็ว/การเลี้ยวหน่วงนุ่มยังไม่ศูนย์) — นิ้วค้างนิ่ง = ไม่นับ */
- driving(){const R=C.R;return !!(R&&!R.out&&R.driving&&(Math.abs(R.v)>.06||Math.abs(R.w)>.03));},
+ driving(){const D=C.D;if(D&&C.mode==='top')return D.v>.06;const R=C.R;return !!(R&&!R.out&&R.driving&&(Math.abs(R.v)>.06||Math.abs(R.w)>.03));},
  set(m){if(MODES.indexOf(m)<0)return C.mode;C.mode=m;try{G.S.raw(KEY,m);}catch(e){}C.J.on=false;if(G.HUD&&G.HUD.cam)G.HUD.cam();if(C.topHint!=null)C.hint(C.topHint);return m;},
  cycle(){return C.set(MODES[(MODES.indexOf(C.mode)+1)%MODES.length]);},
  /* คำแนะนำล่างตามมุม: ฉากส่งข้อความของมุมสูงมา · tps/fps ใช้ cam3.hint */
- hint(top){C.topHint=top;G.HUD.hint(C.on()?G.T(G.PC&&G.PC()?'cam3.hintpc':'cam3.hint'):(G.PC&&G.PC()&&top?top+' · '+G.T('cam3.zoomhint'):top));},   /* L6 */
+ hint(top){C.topHint=top;const pc=G.PC&&G.PC();G.HUD.hint(!pc?G.T('cam3.hint'):C.on()?G.T('cam3.hintpc'):(top?top+' · '+G.T('cam3.zoomhint'):top));},   /* L6 */
  /* ---------- ลาก = คันบังคับเสมือน (จุดเริ่ม = จุดที่วางนิ้ว) ---------- */
- drag(dx,dy,ph,e){const J=C.J;if(!C.live()){J.on=false;stick(false);return false;}
+ drag(dx,dy,ph,e){const J=C.J;if(!C.live()&&!C.topLive()){J.on=false;stick(false);return false;}
+  if(ph==='start')J.rot=!!(e&&(e.buttons===2||e.shiftKey)&&!C.live());if(J.rot){J.on=false;return false;}   /* mouse: right button = turn the view */
   if(ph==='start'){J.on=true;J.x=0;J.y=0;}else if(ph==='move'&&J.on){J.x+=dx;J.y+=dy;if(e&&e.clientX!=null)stick(true,e.clientX-J.x,e.clientY-J.y,J.x,J.y);}else if(ph==='end'){J.on=false;stick(false);}
   return true;},
  /* ปล่อยกล้องทันที (ฉากจะเคลื่อนกล้องเอง/ออกจากฉาก) → คืน near/การมองเห็นตัวผู้เล่น · คืนจุดที่กล้องกำลังมอง (ให้ฉากเริ่ม tween ต่อเนื่อง) */
- drop(){const R=C.R;C.R=null;C.J.on=false;stick(false);if(!R)return null;restore(R);const cam=R.st&&R.st.cam;if(!cam)return null;const d=new T.Vector3();cam.getWorldDirection(d);return cam.position.clone().addScaledVector(d,8);},
+ drop(){if(C.D){const p=C.D.p;C.D=null;tsReset(p);if(p.userData.actName==='Walk'||p.userData.actName==='Run')K.play(p,'Idle',.2);}if(C.TO)C.TO.on=false;const R=C.R;C.R=null;C.J.on=false;stick(false);if(!R)return null;restore(R);const cam=R.st&&R.st.cam;if(!cam)return null;const d=new T.Vector3();cam.getWorldDirection(d);return cam.position.clone().addScaledVector(d,8);},
  /* ---------- ต่อเฟรม ---------- */
  frame(o){let R=C.R;const st=o.st,p=o.p,want=C.mode!=='top'&&o.active!==false&&!!p&&!!st&&!!st.scene;
   if(R&&R.st!==st){C.drop();R=null;}
   zoomStep(o,want);
+  if(C.mode==='top')topDrive(o);else if(C.D)topEnd(o);
   if(!want){if(!R)return false;if(!R.out)outStart(R,o);return outStep(R,o);}
   if(G.app&&G.app.busy){C.J.on=false;for(const k in KD)KD[k]=false;}
   if(!R||R.out||R.mode!==C.mode)R=attach(R,o);
@@ -82,7 +86,7 @@ function stick(on,ox,oy,jx,jy){if(!on){if(SE)SE.style.display='none';return;}
 const jr=()=>clamp(Math.min(K.W,K.H)*.2,60,104);
 /* มุมต่ำ = หมุดมากองกลางจอตรงที่นิ้วลาก → เริ่มลากบนหมุดก็เดินได้ (ลากเกิน 8px = ลากเดิน ไม่นับเป็นแตะหมุด · แตะเฉยๆ = หมุดทำงานเหมือนเดิม) */
 function pinDrag(){const L=document.getElementById('pins');if(!L||L._c3)return;L._c3=1;let d=null,no=0;
- L.addEventListener('pointerdown',e=>{if(!C.live()||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false};});
+ L.addEventListener('pointerdown',e=>{if(!C.live()&&!C.topLive()||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false};});
  window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;C.drag(0,0,'start',e);}
   if(d.drag){C.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
  const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.drag){C.drag(0,0,'end',e);no=performance.now();}d=null;};
@@ -127,6 +131,22 @@ function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;const kb=J.on?null:k
  else if(av>.06){if(!R.run&&av>2.45)R.run=true;else if(R.run&&av<2.1)R.run=false;if(R.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}
  else anim(p,'Idle',1);
  R.ph+=rd*Math.PI*2*1.9*(av/CFG.walk);}
+/* ---------- v8d: ลากเดินในมุมสูง (the stick in the high camera) ---------- */
+const TD=new T.Vector3();let pdOn=false;
+function topEnd(o){const D=C.D;if(!D)return;C.D=null;const p=D.p;tsReset(p);if(p.userData.actName==='Walk'||p.userData.actName==='Run')K.play(p,'Idle',.2);if(o&&o.p===p&&o.active!==false&&o.onStop)o.onStop();}
+function topDrive(o){const p=o.p,st=o.st,J=C.J,rd=o.rd,W=K.MV&&K.MV.way,on=o.active!==false&&!!p&&!!st&&!!st.scene&&!(G.app&&G.app.busy)&&!(W&&W.own);
+ C.TO={at:performance.now(),on};if(C.D&&C.D.p!==p)C.D=null;if(!on){if(J.on&&!C.live()){J.on=false;stick(false);}topEnd(o);return;}
+ if(!pdOn){pdOn=true;pinDrag();}
+ let vT=0,a=null;if(J.on){const r=jr(),L=Math.hypot(J.x,J.y)/r,k=L<CFG.dead?0:Math.min(1,(L-CFG.dead)/(1-CFG.dead));
+  if(k>0){st.cam.getWorldDirection(TD);const n=Math.hypot(TD.x,TD.z)||1,fx=TD.x/n,fz=TD.z/n;a=Math.atan2(-fz*J.x-fx*J.y,fx*J.x-fz*J.y);vT=k<=.6?mix(.9,CFG.walk,k/.6):k<.72?CFG.walk:mix(2.9,CFG.run,(k-.72)/.28);}}
+ let D=C.D;if(!D){if(!vT)return;D=C.D={p,v:0,a,as:null,run:false,stk:0};if(o.stopWalk)o.stopWalk();if(o.agent&&o.agent.path&&o.nav)o.nav.stop(o.agent);}
+ if(a!=null)D.a=a;D.v+=(vT-D.v)*Math.min(1,rd*(vT?7:14));if(!vT&&D.v<.06){topEnd(o);return;}
+ const q=wrap(D.a-p.rotation.y)*Math.min(1,rd*10),m=5.4*rd;p.rotation.y=wrap(p.rotation.y+clamp(q,-m,m));
+ const s=D.v*Math.max(.12,Math.cos(wrap(D.a-p.rotation.y)))*rd,dx=Math.sin(p.rotation.y)*s,dz=Math.cos(p.rotation.y)*s;let moved=0;
+ if(o.nav&&o.agent&&o.nav.ready&&!o.agent.anchored)moved=o.nav.move(o.agent,dx,dz);
+ else if(!o.nav){const x=p.position.x+dx,z=p.position.z+dz;if(!o.ok||o.ok(x,z)){p.position.x=x;p.position.z=z;moved=s;if(o.onMove)o.onMove();}}
+ const sp=moved/Math.max(rd,1e-3);D.as=D.as==null?sp:D.as+(sp-D.as)*Math.min(1,rd*8);let av=Math.min(D.v,D.as*1.1+.04);if(D.stk?av<.22:av<.1){D.stk=1;av=0;}else D.stk=0;
+ if(av>.06){if(!D.run&&av>2.45)D.run=true;else if(D.run&&av<2.1)D.run=false;if(D.run)anim(p,'Run',clamp(av/CFG.run,.7,1.05));else anim(p,'Walk',clamp(av/CFG.walk,.55,1.25));}else anim(p,'Idle',1);}
 /* ---------- กล้องไม่ทะลุ: ระยะถึงรูปทรงชน (ข้ามของเล็ก) + เดินตามเส้นไหล่ → กล้อง ---------- */
 function sdBig(N,x,z,R){const hx=N.hx,i0=Math.max(0,Math.floor(x-R-N.x0)),i1=Math.min(hx-1,Math.floor(x+R-N.x0)),j0=Math.max(0,Math.floor(z-R-N.z0)),j1=Math.min(N.hz-1,Math.floor(z+R-N.z0)),S=N.shapes,sd=K.NAV.sd;let best=R;
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=N.hash[j*hx+i];if(!L)continue;for(let m=0;m<L.length;m++){const s=S[L[m]];if(!s)continue;
