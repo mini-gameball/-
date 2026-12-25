@@ -47,10 +47,10 @@ addEventListener('pageshow',e=>{if(!e.persisted||app.state!=='minigame')return;
 /* ---------- อินพุตบนฉาก 3D: แตะ = tap · ลากเกิน 8px = drag ---------- */
 function input(){const el=$('gl');let d=null;
  el.addEventListener('pointerdown',e=>{G.A.unlock();if(d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false,t:performance.now()};el.setPointerCapture(e.pointerId);});
- el.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];
+ el.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(K.CAM3&&K.CAM3.two){d.lx=e.clientX;d.ly=e.clientY;return;}   /* v9: two fingers (cam3.js) */
   if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;sc&&sc.drag&&sc.drag(0,0,'start',e);}
   if(d.drag){sc&&sc.drag&&sc.drag(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
- const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else if(!(G.CW&&G.CW.tap())){if(G.CW)G.CW.tapShown=false;sc.tap&&sc.tap(e.clientX,e.clientY,e);}}d=null;};   /* §23: ซ่อนอยู่ = แตะครั้งแรกโชว์ UI อย่างเดียว ไม่เดิน */
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const sc=G.SC[app.state];if(!app.busy&&sc){if(d.drag)sc.drag&&sc.drag(0,0,'end',e);else if(!(K.CAM3&&K.CAM3.two)){const C=G.CW,was=!!C&&C.hidden,go=!was||!!(sc.groundTap&&sc.groundTap(e.clientX,e.clientY));if(was){C.tap();if(go)C.w=C.tapShown=true;}else if(C)C.tapShown=false;if(go&&sc.tap)sc.tap(e.clientX,e.clientY,e);}   /* v9: buttons hidden: a touch on the ground shows them AND walks (they stay for this walk); on the sky, a person, an animal or a plot it only shows them */}d=null;};   /* §23: ซ่อนอยู่ = แตะครั้งแรกโชว์ UI อย่างเดียว ไม่เดิน */
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  $('ui').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a||app.busy)return;const w=a.classList.contains('lock')||a.classList.contains('wait');if(w)return;G.act(a.dataset.act,a);});
  /* v8d: right after a quick swipe the browser swallows the click of the next touch: a touch on a HUD button that stayed in its place counts all the same (once) */

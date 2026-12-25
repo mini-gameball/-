@@ -89,6 +89,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   if(VC._c3g){const q=PT[VC._c3g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])>2.2)VC._c3g=null;}},
  c3near(){const p=VC.A.player;if(!p||!VC.st||GG.app.busy||GG.sheet.stack.length)return;for(const g of ['yai','marble','market'].concat(jbOn())){const q=PT[g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])<1.0){if(VC._c3g!==g){VC._c3g=g;VC.arrive(g);}return;}}},
  drag(dx,dy,ph,e){if(K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;if(ph=='move'&&!(GG.JV3&&GG.JV3.active&&GG.JV3.active()))VC.tq=(VC.tq||0)-dx*.006;},
+ groundTap(x,y){const r=new T.Raycaster();r.setFromCamera(new T.Vector2(x/K.W*2-1,1-y/K.H*2),VC.st.cam);const o=r.ray.origin,d=r.ray.direction;if(d.y>-.01)return false;const X=o.x-d.x*o.y/d.y,Z=o.z-d.z*o.y/d.y;return !(window.VMK&&(VMK.buy.ray(r.ray)||VMK.buy.hit(X,Z)))&&VC.ok(X,Z)&&!(K.CAM3&&K.CAM3.figure(x,y));},   /* v9: free ground under the finger? */
  walking(){return !!VC.walk||!!(K.CAM3&&K.CAM3.driving());},   /* §23 */
  arrive(g){const P=PT[g],p=VC.A.player,MV=K.MV&&K.MV.on?K.MV:null,FR=Math.atan2(P.face[0]-p.position.x,P.face[1]-p.position.z);if(MV)MV.face(p,FR);else p.rotation.y=FR;
   if(g=='yai'){GG.HUD.questDone('yai');const w=MV?MV.greet(p,VC.A.yai):0,st=VC.st,op=()=>GG.sheet.open('yai',GG.SCR.yai(),{title:'บ้านยาย',icon:'home',onClose:()=>VC.pins()});if(w)setTimeout(()=>{if(VC.st===st&&!VC.walk&&!GG.app.busy&&!GG.sheet.stack.length)op();},Math.min(1300,w*620));else{K.once(VC.A.yai,'Wave','Idle');op();}}

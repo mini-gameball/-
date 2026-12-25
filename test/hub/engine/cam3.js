@@ -22,6 +22,11 @@ const C=K.CAM3={MODES,CFG,mode:'top',R:null,J:{on:false,x:0,y:0},topHint:null,
  load(){let m=null;try{m=G.S.raw(KEY);}catch(e){}C.mode=MODES.indexOf(m)>=0?m:'top';return C.mode;},
  on(){return C.mode!=='top';},
  live(){return !!(C.R&&!C.R.out);},
+ /* v9: is a person or an animal under the finger? (line from the feet to the head on the screen, as wide as the body) */
+ figure(x,y){const st=K.st,cam=st&&st.cam;if(!cam)return false;const V=new T.Vector3(),W=new T.Vector3(),f=K.H/2/Math.tan(cam.fov*Math.PI/360),hit=(o,h,r)=>{V.copy(o.position);W.copy(V).applyMatrix4(cam.matrixWorldInverse);if(W.z>-.3)return false;const px=f/-W.z;W.copy(V);W.y+=h;V.project(cam);W.project(cam);const ax=(V.x+1)*K.W/2,ay=(1-V.y)*K.H/2,bx=(W.x+1)*K.W/2-ax,by=(1-W.y)*K.H/2-ay,u=clamp(((x-ax)*bx+(y-ay)*by)/(bx*bx+by*by||1),0,1);return Math.hypot(x-ax-bx*u,y-ay-by*u)<r*px+3;};
+  for(const p of K.PPL?K.PPL.live:[])if(p.st===st&&p.s.parent&&p.s.visible&&hit(p.s,(p.s.userData.h||1.6)*.95,.24))return true;
+  const S=window.hubAnimals&&hubAnimals.st;if(S&&S.ready&&K.st._anm===S)for(const A of S.V.map(v=>v.A).concat(S.Z)){const z=A.M&&A.M.size;if(z&&A.root.visible&&!A.fl&&hit(A.root,z[1]*A.s*.8,z[2]*A.s*.4))return true;}
+  return false;},
  /* v8e: high camera: one finger turns the view (each scene turns its own camera in drag()), a touch walks */
  TO:null,topLive(){const q=C.TO;return !!(q&&q.on&&C.mode==='top'&&performance.now()-q.at<600);},
  /* §23: กำลังเดินด้วยคันบังคับ/คีย์บอร์ดจริง (ความเร็ว/การเลี้ยวหน่วงนุ่มยังไม่ศูนย์) — นิ้วค้างนิ่ง = ไม่นับ */
@@ -76,6 +81,17 @@ function wheelSetup(){const el=document.getElementById('gl');if(!el||el._c3w)ret
  el.addEventListener('wheel',e=>{if(e.ctrlKey||C.mode!=='top'||performance.now()-zat>1500||blocked())return;e.preventDefault();
   const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*400:e.deltaY;zt=clamp(zt*Math.exp(-clamp(d,-240,240)*.0012),ZR[0],ZR[1]);},{passive:false});}
 wheelSetup();
+/* v9: high camera, two fingers: apart/together = zoom (same limits and same soft follow as the wheel); twisted or slid sideways together they turn the view, after a small dead way. Until all fingers are up nothing counts as a touch or a one-finger turn (C.two) */
+const PT=new Map();let P0=null;C.two=false;
+(function(){const on=e=>e.pointerType==='touch'&&e.target.closest&&e.target.closest('#gl,#pins'),
+  now2=()=>{const [a,b]=[...PT.values()];return {d:Math.max(30,Math.hypot(a.x-b.x,a.y-b.y)),w:Math.atan2(b.y-a.y,b.x-a.x),m:(a.x+b.x)/2};};let last=-1e9;
+ window.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;if(e.isPrimary){PT.clear();P0=null;C.two=false;}if(!on(e))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PT.size===2&&C.mode==='top'&&performance.now()-zat<1500&&!blocked()){P0=now2();P0.tw=P0.mx=0;C.two=true;if(G.CW)G.CW.tapShown=false;}},true);
+ window.addEventListener('pointermove',e=>{const q=PT.get(e.pointerId);if(!q)return;q.x=e.clientX;q.y=e.clientY;if(!P0||PT.size!==2||C.mode!=='top'||blocked())return;
+  const n=now2(),dw=wrap(n.w-P0.w),dm=n.m-P0.m;zt=clamp(zt*n.d/P0.d,ZR[0],ZR[1]);let dx=0;if(Math.abs(P0.tw)>.26)dx-=dw/.006;else P0.tw+=dw;if(Math.abs(P0.mx)>24)dx+=dm;else P0.mx+=dm;P0.d=n.d;P0.w=n.w;P0.m=n.m;
+  const c=G.SC&&G.app&&!G.app.busy&&G.SC[G.app.state];if(dx&&c&&c.drag)c.drag(dx,0,'move',e);},true);
+ const up=e=>{if(!PT.delete(e.pointerId))return;if(PT.size<2)P0=null;if(C.two)last=performance.now();};window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
+ window.addEventListener('click',e=>{if(performance.now()-last<400&&e.target.closest&&e.target.closest('#gl,#pins')){e.stopPropagation();e.preventDefault();}},true);})();
 /* ---------- จุดบอกคันบังคับ (DOM เล็ก ไม่รับการแตะ · เห็นเฉพาะตอนลาก) ---------- */
 let SE=null;
 function stick(on,ox,oy,jx,jy){if(!on){if(SE)SE.style.display='none';return;}
@@ -87,7 +103,7 @@ const jr=()=>clamp(Math.min(K.W,K.H)*.2,60,104);
 let pdOn=false;
 function pinDrag(){const F=(x,y,ph,e)=>{if(C.live())C.drag(x,y,ph,e);else{const c=G.SC&&G.app&&G.SC[G.app.state];if(c&&c.drag)c.drag(x,y,ph,e);}};   /* v8e: a finger that starts on a pin turns the high camera as well */const L=document.getElementById('pins');if(!L||L._c3)return;L._c3=1;let d=null,no=0;
  L.addEventListener('pointerdown',e=>{if(!C.live()&&!C.topLive()||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,drag:false};});
- window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;F(0,0,'start',e);}
+ window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(C.two){d.lx=e.clientX;d.ly=e.clientY;return;}if(!d.drag&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.drag=true;if(G.CW)G.CW.tapShown=false;F(0,0,'start',e);}
   if(d.drag){F(e.clientX-d.lx,e.clientY-d.ly,'move',e);d.lx=e.clientX;d.ly=e.clientY;}});
  const up=e=>{if(!d||e.pointerId!==d.id)return;if(d.drag){F(0,0,'end',e);no=performance.now();}d=null;};
  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);

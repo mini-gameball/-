@@ -95,11 +95,17 @@
     need = Math.max(need, -.14 * m.k); m.drop += (need - m.drop) * Math.min(1, d * (need < m.drop ? 26 : RS && loco ? 20 : 9)); if (Math.abs(m.drop) < 4e-4) m.drop = 0;
     /* look and bow */
     let lk = 0; const F = u.life, wI = F ? F.wI : 0; if (!low && F && F.lookT != null && F.near < 4.4 && wI > .3) { const o = who(m); if (o) { const h = o.userData.h * .9 - u.h * .9, dd = Math.max(.7, F.near); lk = clamp(Math.atan2(-h, dd), -.34, .42) * wI; } } if (st.name === 'create' && m.hf) { q1.copy(m.HQ); for (const b of UP) if (B[b]) q1.multiply(B[b].quaternion); lk = -clamp(Math.asin(clamp(-v1.copy(m.hf).applyQuaternion(q1).y, -1, 1)) - .07, 0, .8); } m.lp += (lk - m.lp) * Math.min(1, d * (st.name === 'create' ? 14 : 3.5)); if (Math.abs(m.lp) < .003) m.lp = 0;
-    m.bow += (m.bowT - m.bow) * Math.min(1, d * (m.bowT > m.bow ? 5 : 3)); if (m.bow < .003) m.bow = 0; const tr = m.lp || m.bow || m.hl; const HD = m.hd || m.hw.L > .004 || m.hw.R > .004;
-    if (!act && !tr && !HD && !m.hx && !m.hz && !m.drop) return;
+    m.bow += (m.bowT - m.bow) * Math.min(1, d * (m.bowT > m.bow ? 5 : 3)); if (m.bow < .003) m.bow = 0; const tr = m.lp || m.bow || m.hl; const HD = m.hd || m.hw.L > .004 || m.hw.R > .004; if (m.touch > 0 || m.calm) { m.touch = Math.max(0, (m.touch || 0) - d); const c_ = m.calm || 0; m.calm = c_ + ((m.touch > 0 && loco ? 1 : 0) - c_) * Math.min(1, d * (m.touch > 0 ? 16 : 6)); if (m.calm < .01) m.calm = 0; } const CA = m.calm > 0 && !HD;
+    if (!act && !tr && !HD && !CA && !m.hx && !m.hz && !m.drop) return;
     m.on = true; for (let j = 0; j < m.keep.length; j++) m.sv[j].copy(m.keep[j].quaternion); m.hs.copy(m.B.hips.position);
     if (m.hx || m.hz || m.drop) { v1.set(HX, m.drop, HZ); m.HP.add(v1); m.F[0].TP.add(v1); m.F[1].TP.add(v1); m.F[0].KP.add(v1); m.F[1].KP.add(v1); m.F[0].A.add(v1); m.F[1].A.add(v1); q1.copy(m.PQ).invert(); m.B.hips.position.add(v1.applyQuaternion(q1)); }
-    leg(m, m.F[0], v5, m.F[0].psi); leg6(m, m.F[1], v6); if (tr) trunk(m, m.bow + m.hl, m.lp); if (HD) hands(m, d); else m.hl = 0;
+    leg(m, m.F[0], v5, m.F[0].psi); leg6(m, m.F[1], v6); if (tr) trunk(m, m.bow + m.hl, m.lp); if (HD) hands(m, d); else { m.hl = 0; if (CA) calm(m); }
+  }
+  /* arms towards the way they hang when he stands */
+  function calm(m) {
+    if (!m.sA) m.sA = m.kA.map(() => new Q()); m.onA = true; for (let i = 0; i < m.kA.length; i++) m.sA[i].copy(m.kA[i].quaternion);
+    if (!m.rA) { m.rA = []; const c = (m.u.clips || []).find(q => q.name === 'Idle'), T_ = c && (c._real || c).tracks || []; for (const e of ['L', 'R']) for (const n of ['upper_arm_', 'forearm_', 'hand_']) { const b = m.B[n + e], t = b && T_.find(q => q.name.endsWith('quaternion') && (q.name.startsWith(b.name + '.') || q.name.startsWith(n + e + '.') || q.name.startsWith(b.uuid))); if (t) m.rA.push([b, new Q().fromArray(t.values, 0)]); } if (!m.rA.length) ev('no arms'); }
+    for (const [b, q] of m.rA) b.quaternion.slerp(q, Math.min(1, m.calm));
   }
   const UPR = /^(Idle|Talk|Wave|Wai|Nod|Walk|Scratch_Head|Pose|Clap|Show)$/;
   const t6 = new V(); function leg6(m, f, to) { t6.copy(to); leg(m, f, t6, f.psi); }                  // leg() uses v5
@@ -194,7 +200,11 @@
   /* ---------- soft start, stop and three gaits for the player (instead of K.MAP3.pace) ---------- */
   MV.gait = { walk: 1.26, jog: 2.25, run: 2.95, jogAt: 4.6, runAt: 13 };                                   // own metres per second; from which distance on (hub metres)
   function pace(nav, a, p, rd, walkingNow) {
-    const u = p.userData; if (a && a.speed0 == null) a.speed0 = a.speed; if (!walkingNow || !a) { if (a) a.speed = a.speed0; u._mvv = null; u._mvg = 0; u._m3v = null; u._m3run = 0; return; }
+    const u = p.userData, b_ = u.mv;
+    /* held by somebody for .12 s: arms and legs rest until there is way again (else his hand swings into hers) */
+    if (b_ && walkingNow && a && b_.block > .12) { u._mvb = 1; if (LOCO.test(u.actName || '')) K.play(p, 'Idle', .18); if (u._wa) u._wa.idle = false; a.speed = .5 * p.scale.x; u._mvv = null; return; }
+    if (u._mvb) { u._mvb = 0; if (walkingNow && u.actName === 'Idle') K.play(p, 'Walk', .22); }
+    if (a && a.speed0 == null) a.speed0 = a.speed; if (!walkingNow || !a) { if (a) a.speed = a.speed0; u._mvv = null; u._mvg = 0; u._m3v = null; u._m3run = 0; return; }
     if (a._tf) { u._mvv = null; if (LOCO.test(u.actName || '')) K.play(p, 'Idle', .2); u._mvt = 1; a.speed = .2 * p.scale.x; return; } if (u._mvt) { u._mvt = 0; if (u.actName === 'Idle') K.play(p, 'Walk', .22); }
     const m = u.mv, S = p.scale.x, g = MV.gait, rem = nav && a.path ? nav.remain(a) : 0, gl = a.goal, gk = gl ? gl.tx * 1000 + gl.tz : 0; const hy = u.mvHurry; let w = u._mvk === gk ? u._mvg || 0 : 0; u._mvk = gk; if (!w) w = hy ? rem > 1.2 ? 2 : 1 : rem > g.runAt ? 3 : rem > g.jogAt ? 2 : 1; if (w > 1 && rem < (hy ? .7 : 1.5) * S) w = 1; if (w === 3 && rem < 5) w = 2; u._mvg = w; const top = (w === 3 ? g.run : w === 2 ? g.jog : g.walk) * (m && m.bowT ? .62 : 1) * S; let v = u._mvv == null ? .25 * S : u._mvv;
     const stop = Math.sqrt(2 * 2.4 * S * Math.max(0, rem)) + .16 * S, want = Math.min(top, stop); v += clamp(want - v, -9 * S * rd, 3.6 * S * rd); u._mvv = a.speed = v; const idle = u._wa && u._wa.idle, vm = v / S, cl = vm > (u.actName === 'Run' ? 1.55 : 1.75) ? 'Run' : 'Walk'; if (!idle && LOCO.test(u.actName || '') && u.actName !== cl) K.play(p, cl, .25);
@@ -359,13 +369,13 @@
     if (low) { B0[0] += hx / 2; B0[1] += hz / 2; B0[2] = hx / 2; B0[3] = hz / 2; B0[4] = .88; }
     if (n === 'Hoe' || m.tw === 'Hoe' && m.ht > 0) { const c = PB[k++]; c[0] = P.x + fx * .66; c[1] = P.z + fz * .66; c[2] = fx * .52; c[3] = fz * .52; c[4] = 1.00; }      // measured: the blade comes down 1.88 in front, .73 to the side
     else if (n === 'Sweep' || own === 'Sweep' || m.tw === 'Sweep' && m.ht > 0) { const c = PB[k++]; c[0] = P.x + fx * .5 - fz * .16; c[1] = P.z + fz * .5 + fx * .16; c[2] = c[3] = 0; c[4] = 1.10; }      // broom: 1.19 in front, .87 to her left
-    if (m.p.prop) for (const q of m.p.prop) { if (k > 4) break; if (!q.m || !q.m.visible || !q.m.geometry) continue; const E = ends(q.m.geometry); tm_.multiplyMatrices(m.B.root.matrixWorld, q.m.matrix); t1_.copy(E[0]).applyMatrix4(tm_); t2_.copy(E[1]).applyMatrix4(tm_); if (Math.hypot(t1_.x - P.x, t1_.z - P.z) > 3) continue; const c = PB[k++]; c[0] = (t1_.x + t2_.x) / 2; c[1] = (t1_.z + t2_.z) / 2; c[2] = (t2_.x - t1_.x) / 2; c[3] = (t2_.z - t1_.z) / 2; c[4] = E[2] * S + .40; }      // what he holds, also at rest: .3 from the tool to the child's skin
+    if (m.p.prop) for (const q of m.p.prop) { if (k > 4) break; if (!q.m || !q.m.visible || !q.m.geometry) continue; const E = ends(q.m.geometry); tm_.multiplyMatrices(m.B.root.matrixWorld, q.m.matrix); t1_.copy(E[0]).applyMatrix4(tm_); t2_.copy(E[1]).applyMatrix4(tm_); if (Math.hypot(t1_.x - P.x, t1_.z - P.z) > 3) continue; const c = PB[k++]; c[0] = (t1_.x + t2_.x) / 2; c[1] = (t1_.z + t2_.z) / 2; c[2] = (t2_.x - t1_.x) / 2; c[3] = (t2_.z - t1_.z) / 2; c[4] = E[2] * S + .44; }      // what he holds, also at rest: .3 from the tool to the child's skin
     return k;
   }
   /* a tapped way goes round people and round the bigger animals that stand or lie there */
   function berth(st, a) {
     const S = st._anm, C = []; for (const m of MV.live) { const s = m.s; if (s === a.o || m.p.st !== st || !s.parent || !s.visible || LOCO.test(m.u.actName || '')) continue; const n = body(m); for (let i = 0; i < n; i++) { const b = PB[i], R = b[4] + .36; for (const u of b[2] || b[3] ? [-1, 0, 1] : [0]) C.push([b[0] + b[2] * u, b[1] + b[3] * u, R]); } }
-    if (S && S.ready) each(S, (A, v) => { if (A.M.size[2] * A.s < .5 || !rest_(A, v)) return; const n = caps(A, v); for (let i = 0; i < n; i++) { const c = CP[i], l = Math.hypot(c[2], c[3]), k = Math.ceil(l / Math.max(.18, c[4])), R = c[4] + .76; for (let j = -k; j <= k; j++) { const u = k ? j / k : 0; C.push([c[0] + c[2] * u, c[1] + c[3] * u, R]); } } }); return C;
+    if (S && S.ready) each(S, (A, v) => { if (A.M.size[2] * A.s < .5 || /^(chick|hen|rooster)$/.test(A.kind) || !rest_(A, v)) return; const n = caps(A, v); for (let i = 0; i < n; i++) { const c = CP[i], l = Math.hypot(c[2], c[3]), k = Math.ceil(l / Math.max(.18, c[4])), R = c[4] + .76; for (let j = -k; j <= k; j++) { const u = k ? j / k : 0; C.push([c[0] + c[2] * u, c[1] + c[3] * u, R]); } } }); return C;
   }
   const ways = N => { if (!N || N._mvgo || !N.go) return; N._mvgo = 1; const g0 = N.go; N.go = function (a, x, z, quiet, dyn) {
     if (!MV.on || !a || a.key !== 'player' || !N.st || !a.o) return g0.apply(this, arguments); const C = berth(N.st, a), P = a.o.position; if (!C.length) return g0.apply(this, arguments);
@@ -390,7 +400,9 @@
       if (!go) break;
     }
     if (go && kept && (left > .02 || hit && Math.hypot(P.x - X0, P.z - Z0) > .34)) { stay(); who_ = hit; }                                    // still too near after all tries: he waits, he never squeezes through
-    if (hit) { if (!mv.anm && hit.kind) ev('animal', hit.kind); mv.anm = 1; } else mv.anm = 0; if (!who_ && left <= .02) { mv.kx = P.x; mv.kz = P.z; } mv.px = P.x; mv.pz = P.z; MV.held = who_; if (MV.trace) MV.trace.push([+X0.toFixed(2), +Z0.toFixed(2), +P.x.toFixed(2), +P.z.toFixed(2), hit ? hit.kind || hit.p.id : 0, who_ ? 1 : 0, +left.toFixed(2)]);
+    if (hit) { if (!mv.anm && hit.kind) ev('animal', hit.kind); mv.anm = 1; } else mv.anm = 0; { if (hit && !hit.root && go) mv.touch = .3; const q_ = mv.px == null || !go ? 9 : Math.hypot(P.x - mv.px, P.z - mv.pz) / d / p.scale.x, C_ = K.CAM3; mv.block = hit && !hit.root && go && q_ < .45 ? (mv.block || 0) + d : hit && !hit.root && (mv.block || 0) > .12 && q_ < .75 ? mv.block : 0;
+      if (mv.block > .12 && C_) { if (C_.R && C_.R.driving && C_.R.p === p) C_.R.as = -3; if (C_.D && C_.D.p === p) C_.D.as = -3; } }      // with the stick: the camera's own rule 'no way = stand' then holds
+    if (!who_ && left <= .02) { mv.kx = P.x; mv.kz = P.z; } mv.px = P.x; mv.pz = P.z; MV.held = who_; if (MV.trace) MV.trace.push([+X0.toFixed(2), +Z0.toFixed(2), +P.x.toFixed(2), +P.z.toFixed(2), hit ? hit.kind || hit.p.id : 0, who_ ? 1 : 0, +left.toFixed(2)]);
   }
   /* ---------- the first meeting with an elder: he stops near one, looks at him, nobody has greeted yet -> he greets, whether a pin was tapped or not ---------- */
   function meet(st, p, d) {

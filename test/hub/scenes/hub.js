@@ -158,7 +158,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  c3drop(){const l=K.CAM3&&K.CAM3.drop();if(l&&HC.look)HC.look.copy(l);},
  camSet(pos,look,fov){const c=HC.st.cam;c.position.copy(pos);c.lookAt(look);if(fov&&c.fov!==fov){c.fov=fov;c.updateProjectionMatrix();}HC.look=look.clone();},
  pins(){const F=H.flags,S=H.spots(),w=HC.view!='over';const zone=HC.zone;
-  const L=['north','isan','central','south'].map(k=>({id:k,xyz:F[k],icon:'flag',text:ZN[k],sub:ZS[k],cls:zone==k?'sel':'',act:'zone:'+k}));
+  const L=['north','isan','central','south'].map(k=>({id:k,xyz:F[k],icon:'flag',text:ZN[k],sub:w?ZS[k]:'',cls:zone==k?'sel':'',act:'zone:'+k}));
   L.push({id:'station',xyz:S.station,icon:'ticket',text:'สถานี',sub:'ช่องตั๋ว',act:'map'});
   L.push({id:'marble',xyz:S.marble,icon:'marble',text:'ลานลูกแก้ว',sub:w?G.kids.length+' คนรอ':'',act:'zone:marble'});
   G.P.set(L,{range:[w?110:150,150],dots:true,far:true});   /* MAP3 far: หมุดนอกจอเกาะขอบจอ */   /* CALM §19.2: หมุดเป็นจุดไอคอน · ชื่อเต็ม 1 ป้าย · คำรองอยู่ในแผ่นเมื่อแตะ */},
@@ -193,7 +193,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   const tan=new T.Vector3(-out.z,0,out.x);
   const cEnd=P.clone().addScaledVector(out,-c.back).addScaledVector(tan,c.side).add(new T.Vector3(0,c.h,0)),lEnd=P.clone().addScaledVector(out,c.ahead).addScaledVector(tan,-c.side*.15).add(new T.Vector3(0,c.lookH,0));
   HC.off=cEnd.clone().sub(P);HC.lookOff=lEnd.clone().sub(P);
-  HC.tw={t:0,dur:1.4,cut:['over','walk'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:cEnd,l1:lEnd,f0:HC.st.cam.fov,f1:c.fov,s0:HC.view=='over'?1.3:1,s1:1,done:()=>{HC.view='walk';HC.last('walk');G.HUD.show('walk');HC.pins();HC.weather(true);HC.walkHint();if(o.then)o.then();}};
+  HC.tw={t:0,dur:1.4,cut:['over','walk'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:cEnd,l1:lEnd,f0:HC.st.cam.fov,f1:c.fov,s0:HC.view=='over'?1.3:1,s1:1,done:()=>{HC.view='walk';HC.last('walk');G.HUD.show('walk');HC.pins();HC.weather(true);HC.walkHint();if(!o.quick&&!o.to&&ZN[zone]&&ZS[zone])G.toast('<b>'+ZN[zone]+'</b><br>'+ZS[zone],2600,'flag');if(o.then)o.then();}};
   if(o.quick){const w=HC.tw;HC.tw=null;HC.camSet(w.c1.clone(),w.l1.clone(),w.f1);HC.scaleAll(1);w.done();return;}
   HC.view='tween';document.querySelectorAll('#toasts .toast').forEach(e=>{if(e._d&&e._d[2]=='walk')e.remove();});G.HUD.ctx(null);G.HUD.hint('');G.A.buzz(10);},
  walkHint(){const t='';if(K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);},
@@ -219,7 +219,9 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   const L=document.getElementById('pins');if(!L)return;let d=null,no=-1e9;L.addEventListener('pointerdown',e=>{if(HC.view!='over'||G.app.state!='hub'||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,l:e.clientX,on:false};});
   window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.on&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.on=true;HC.drag(0,0,'start',e);}if(d.on){HC.drag(e.clientX-d.l,0,'move',e);d.l=e.clientX;}});
   const end=e=>{if(!d||e.pointerId!==d.id)return;if(d.on){HC.drag(0,0,'end',e);no=performance.now();}d=null;};window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
-  L.addEventListener('click',e=>{if(performance.now()-no<400){e.stopPropagation();e.preventDefault();}},true);},
+  let at=null;L.addEventListener('pointerdown',e=>{at=[e.clientX,e.clientY,performance.now()];},true);
+  L.addEventListener('click',e=>{if(performance.now()-no<400){e.stopPropagation();e.preventDefault();return;}if(HC.view!='over'||G.app.state!='hub'||!at||e.detail===0)return;const pin=e.target.closest('.pin.dot'),c=pin&&pin.querySelector('.pc');if(!c)return;const b=c.getBoundingClientRect(),x=at[0],y=at[1];if(Math.hypot(x-b.left-b.width/2,y-b.top-b.height/2)<=b.width/2+5)return;
+   if(pin.classList.contains('foc')){const f=pin.getBoundingClientRect();if(x>f.left+6&&x<f.right-4&&y>f.top+6&&y<f.bottom-6)return;}e.stopPropagation();e.preventDefault();HC.tap(x,y);},true);},
  /* v8e: high camera: the finger turns the view round the child, softly; it stays where he leaves it */
  turn(dx){HC.tq=(HC.tq||0)-dx*.006;},
  turnStep(rd,p){const q=HC.tq||0;if(!q)return;const a=Math.abs(q)<.0005?q:q*Math.min(1,rd*13);HC.tq=q-a;const Y=HC._Y||(HC._Y=new T.Vector3(0,1,0)),c=HC.st.cam.position;HC.off.applyAxisAngle(Y,a);HC.lookOff.applyAxisAngle(Y,a);c.sub(p).applyAxisAngle(Y,a).add(p);HC.look.sub(p).applyAxisAngle(Y,a).add(p);},
@@ -248,6 +250,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   else if(Math.hypot(pp.x-yp[0],pp.z-yp[1])<2.8)b={text:'คุยกับยาย',icon:'home',act:'talk-yai'};
   G.HUD.ctx(b);},
  /* ---------- อินพุต ---------- */
+ groundTap(x,y){if(HC.view!='walk')return false;const p=HC.ground(x,y);return !!p&&H.ok(p.x,p.z)&&!(K.CAM3&&K.CAM3.figure(x,y));},   /* v9: free ground under the finger? */
  walking(){return HC.view=='walk'&&(!!HC.walk||!!(K.CAM3&&K.CAM3.driving()));},   /* §23 */
  drag(dx,dy,ph,e){if(HC.view=='walk'&&K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
   if(HC.view=='over'){if(ph=='start'){HC.dragging=true;HC.yawV=0;HC.yaw0=Math.round(HC.yaw/90);}if(ph=='move'){const v=-dx*.28;HC.yaw+=v;HC.yawV=v/Math.max(.016,1/60)*.5;}
