@@ -61,7 +61,9 @@ self.addEventListener('activate', e => {
     await Promise.all(ks.filter(k => k !== CACHE && mine(k)).map(k => caches.delete(k)));
     await self.clients.claim();
     if (!upgrade) return;
-    const list = await self.clients.matchAll({ type: 'window' });
+    // 5.35.0: ฮับ ทอยเส้น และหน้าทดสอบ (SIDE_PATHS) ไม่ใช่หน้าของเกมนี้ ไฟล์ก็ไม่ได้มาจากแคชนี้ → ไม่ถามและไม่รีโหลด (เดิม: เกมทอยเส้นที่กำลังเล่นอยู่โดนรีโหลด แล้วถูกนับว่าออกกลางเกม)
+    const own = c => { try { const p = new URL(c.url).pathname; return !SIDE_PATHS.some(s => p.indexOf(s) === 0); } catch (err) { return true; } };
+    const list = (await self.clients.matchAll({ type: 'window' })).filter(own);
     // v5.27.1 (FIX527): ถามหน้าก่อน — หน้า 5.27.1+ (มีประตูอัปเดต upd_gate) ตอบ "จัดการเอง" ภายใน 700 มส. → หน้ารีโหลดเองตอนว่าง (ไม่ใช่กลางแมตช์ · มีแผ่นโหลดแทนหน้าเก่า)
     //   หน้าที่ไม่ตอบ (รุ่นก่อน 5.27.1 / กำลังโหลดหนัก) = รีโหลดให้แบบเดิม (U1) · รอสั้นๆ ได้: หน้าที่รีโหลดเองรอ activate จบก่อนเท่านั้น ไม่ค้าง
     const ask = c => new Promise(res => {
