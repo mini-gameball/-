@@ -24,7 +24,7 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   const ld=[['player',GG.player,{x:SPAWN[0],z:SPAWN[1],ry:Math.PI,h:1.85,wear:1}],['yai','fit1_yai',{x:NP.yai[0],z:NP.yai[1],ry:.6,anim:'Idle',h:2.2}],
    ['kidA',kids[0],{x:NP.kidA[0],z:NP.kidA[1],ry:2.4,anim:'Squat_Aim',h:1.8}],['kidB',kids[1],{x:NP.kidB[0],z:NP.kidB[1],ry:-1.7,anim:'Idle',h:1.8}]];   /* HATBUG: kidB เดิม 'Cheer' วนไม่หยุด → ยืนดู + วงจร K.yard */
   if(GG.L.has('pho'))ld.push(['pho','pho',{x:NP.pho[0],z:NP.pho[1],ry:.4,anim:'Idle',h:2.2}]);   /* HATBUG r3: เดิม 'Hoe' วน → วงจร VC.bt */
-  const ps=ld.map(l=>K.char(l[1],l[2]).then(c=>{VC.A[l[0]]=c;}));K.st=prev;await Promise.all(ps);K.use(st);
+  const A=VC.A,me=ld.shift(),pm=K.char(me[1],me[2]).then(c=>{A.player=c;});K.st=prev;await Promise.all([pm,GG.guests(VC,st,A,ld,()=>VC.bindAll())]);K.use(st);   /* v10b: waits for the player only; the others come when their files are there */
   VC.yd=K.yard({get:()=>[VC.A.kidA,VC.A.kidB],c:NP.yard,ry:[2.4,-1.7],seed:31});
   /* HATBUG r2 (§19 ข้อ 8): ยายเดิม 'Beckon' วนไม่หยุด → ยืน + กวักมือ/โบกเมื่อเข้าฉาก · หลานเดินเข้าใกล้ 3.5 ม. · สุ่ม 8–15 วิ */
   VC.am=K.ambient(37).add('yai',()=>VC.A.yai,{gest:['Beckon','Beckon','Wave'],every:[8,15],on:()=>{const p=VC.A.player,y=VC.A.yai;const D=p&&y?Math.hypot(p.position.x-y.position.x,p.position.z-y.position.z):5;return !(K.MV&&K.MV.on)||D<9&&D>3.1;},near:{r:3.5,gest:'Beckon',who:()=>VC.A.player}});VC.am.poke('yai','Beckon');

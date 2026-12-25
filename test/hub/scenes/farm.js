@@ -176,8 +176,8 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   const ready=FA().init().then(()=>FA().on()?FA().refresh():null).catch(()=>null);
   const st=await FARMB.build(p.t?{t:p.t}:undefined);FC.st=st;FC.F=st.farm;if(G.deco)G.deco.attach(()=>FC.F);await ready;if(G.deco)G.deco.sync();
   const g_=FC.vw=='garden',sp=K.W/K.H<.54?[m3d(g_?'GD':'DF')[0]+(g_?.55:7),m3d(g_?'GD':'DF')[1]+(g_?8.49:-7.4),spw(FC.vw)[2]]:spw(FC.vw),prev=K.st;K.st=st;
-  const ps=[K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85,wear:1}).then(c=>{FC.A.player=c;}),K.char('fit1_yai',{x:g3([K.MV&&K.MV.on?-1.05:.05,0,K.MV&&K.MV.on?5.1:8.45])[0],z:g3([K.MV&&K.MV.on?-1.05:.05,0,K.MV&&K.MV.on?5.1:8.45])[2],ry:Math.PI*.5,anim:'Idle',h:2.2}).then(c=>{FC.A.yai=c;})];
-  K.st=prev;await Promise.all(ps);K.use(st);FC.extVis(true);FC.navInit();   /* B10-3D: ตั้งทุ่งขยายก่อนสร้างตารางเดิน (ไม่สร้างซ้ำตอนเข้าฉาก) */
+  const A=FC.A,pm=K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85,wear:1}).then(c=>{A.player=c;});K.st=prev;   /* v10b: waits for the player only; grandma comes when her file is there */
+  await Promise.all([pm,G.guests(FC,st,A,[['yai','fit1_yai',{x:g3([K.MV&&K.MV.on?-1.05:.05,0,K.MV&&K.MV.on?5.1:8.45])[0],z:g3([K.MV&&K.MV.on?-1.05:.05,0,K.MV&&K.MV.on?5.1:8.45])[2],ry:Math.PI*.5,anim:'Idle',h:2.2}]],()=>{if(FC.nav&&A.yai)FC.nav.bind('yai',A.yai,{r:.2,anchored:true});})]);K.use(st);FC.extVis(true);FC.navInit();   /* B10-3D: ตั้งทุ่งขยายก่อนสร้างตารางเดิน (ไม่สร้างซ้ำตอนเข้าฉาก) */
   FC.camSnap(FC.vw);FC.refreshVis(true);if(G.deco)G.deco.sync();else if(FS().home)FC.F.deco.set(home3d(FS().home));
   G.HUD.show('farm');FC.hud();FC.pins();
   h2save(v=>{v.lastVisit=now();});

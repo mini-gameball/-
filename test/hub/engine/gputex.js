@@ -29,7 +29,8 @@
     if (p !== buf.byteLength) throw new Error('gtx long'); return { f: f, w: w, h: h, flip: d.getUint16(10, true) & 1, mips: m };
   }
   function dress(t, o) { if (o.repeat) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = o.aniso || 1; if (o.srgb) { if (OLD) t.encoding = T.sRGBEncoding; else t.colorSpace = T.SRGBColorSpace; } t.needsUpdate = true; return t; }
-  function image(u) { return new Promise(function (ok, no) { var i = new Image(); i.decoding = 'async'; i.onload = function () { i.decode ? i.decode().then(function () { ok(i); }, function () { ok(i); }) : ok(i); }; i.onerror = function () { no(new Error('img ' + u)); }; i.src = u; }); }
+  function image(u) { if (W.G && W.G.L && W.G.L.img) return W.G.L.img(u);   /* hub: with the watch over the line (core/loader.js): a picture that hangs does not keep a line */
+    return new Promise(function (ok, no) { var i = new Image(); i.decoding = 'async'; i.onload = function () { i.decode ? i.decode().then(function () { ok(i); }, function () { ok(i); }) : ok(i); }; i.onerror = function () { no(new Error('img ' + u)); }; i.src = u; }); }
   /* the marble game must not see one extra random number (three.js makes names of objects with them) */
   var seed = 987654321; function quiet(f) { var M = Math.random; Math.random = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; try { return f(); } finally { Math.random = M; } }
   function packed(q, o) {

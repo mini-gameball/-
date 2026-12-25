@@ -12,18 +12,21 @@
   function pack(set, lod, models) { return { set: set, lod: lod, key: set + '_' + lod, models: models, map: null, light: 1 }; }
   function names(set) { var m = {}; NAMES[set].forEach(function (n) { m[n] = [{ geo: dot(), glow: false, sway: false }]; }); return m; }
   var DOT = null; function dot() { if (!DOT) { DOT = new T.BufferGeometry(); DOT.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); DOT.computeBoundingBox(); DOT.computeBoundingSphere(); } return DOT; }
+  /* v10b: neither the light nor the full file came (missing or hanging): the names alone. The scene opens: the new look draws its own houses and trees, in the old look these things are missing. The next scene asks again */
+  function bare(set, lod, e) { note('bare ' + set + '_' + lod); console.warn('hub_light: only names of', set, lod, e && e.message || e); return pack(set, lod, names(set)); }
   function full(set, lod, pri) { L.full++; note('full ' + set + '_' + lod); return load0.call(P3, set, lod, pri); }
   function get(set, lod, pri) {
     var k = set + '_' + lod; if (C[k]) return C[k]; var p;
     if (SHAPE[k]) p = load0.call(P3, 'light/' + set, lod, pri).then(function (P) { NAMES[set].forEach(function (n) { if (!P.models[n]) throw new Error('light ' + k + ' without ' + n); }); return pack(set, lod, P.models); });
     else if (NAMES[set] && !SHAPE[set + '_lo']) p = Promise.resolve(pack(set, lod, names(set)));
     else p = get(set, 'lo', pri).then(function (P) { return P.light ? pack(set, lod, Object.assign({}, P.models)) : full(set, lod, pri); });   /* own list: hub_env adds solids to a pack */
-    C[k] = p.catch(function (e) { C[k] = null; note('light ' + k + ': ' + (e && e.message || e)); return full(set, lod, pri); }); return C[k];
+    C[k] = p.catch(function (e) { C[k] = null; note('light ' + k + ': ' + (e && e.message || e)); if (e && e.hang) throw e; return full(set, lod, pri); }).catch(function (e) { if (lod === 'hi') throw e; C[k] = null; return bare(set, lod, e); }); return C[k];
   }
   P3.load = function (set, lod, pri) {
-    if (!ok(set)) return load0.apply(P3, arguments); var p = get(set, lod, pri);
+    if (!ok(set)) return NAMES[set] && lod !== 'hi' ? load0.apply(P3, arguments).catch(function (e) { return bare(set, lod, e); }) : load0.apply(P3, arguments); var p = get(set, lod, pri);
     return lod === 'hi' && K.Q && K.Q.swapGate ? p.then(function (P) { return P.light ? K.Q.swapGate().then(function () { return P; }) : P; }) : p;   /* the change from light to near is still done while nobody looks closely, as quality.js does it */
   };
+  var zoo0 = P3.zoo; if (zoo0) P3.zoo = function (lod) { return zoo0.apply(P3, arguments).catch(function (e) { if (lod === 'hi') throw e; console.warn('hub_light: no old animals', e && e.message || e); return { key: 'anim_' + lod, lod: lod, roots: {}, clips: [], mat: null }; }); };   /* v10b: a scene opens without them */
   P3.has = function (set, lod) { return ok(set) || has0.call(P3, set, lod); };   /* quality.js fetches the full file by itself when the answer is no */
   /* a model of a shape-only set has to be drawn after all */
   function late(par, P, n, fn) { L.late++; note('late ' + P.key + ' ' + n); full(P.set, P.lod, 0).then(function (F) { if (par.parent || par.isScene) fn(F); if (K.r) K.r.shadowMap.needsUpdate = true; }).catch(function (e) { console.warn('hub_light:', n, e && e.message || e); }); }

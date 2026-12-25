@@ -90,10 +90,10 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   const p=HC.actors.player;if(!p)return {c:[0,.6,.8],r:0,near:0,end:0,on:0,veg:1};return {c:[p.position.x,p.position.y+1,p.position.z],r:1.2,near:2.4,end:.92,on:1,veg:0};},
  cutMix(a,b,e){const m=(x,y)=>x+(y-x)*e;return {c:[m(a.c[0],b.c[0]),m(a.c[1],b.c[1]),m(a.c[2],b.c[2])],r:m(a.r,b.r),near:m(a.near,b.near),end:m(a.end,b.end),on:m(a.on,b.on),veg:e<.5?a.veg:b.veg,y:.32,min:0};},
  async cast(){const st=HC.st,A=HC.actors,want=G.player,kids=['keng','fang','oi','kla'].filter(k=>k!==want).slice(0,2);G.kids=kids;
-  const mk=async(key,name,o)=>{if(A[key]&&A[key].userData.name==name)return A[key];if(A[key]){K.dropChar(A[key],st);A[key]=null;}
+  const mk=async(key,name,o)=>{if(A[key]&&A[key].userData.name==name&&!(A[key].userData.simple&&G.L.got(name)))return A[key];if(A[key]){K.dropChar(A[key],st);A[key]=null;}
    if(!G.L.has(name)&&key!='player'&&key!='yai'&&key.indexOf('kid')<0)return null;const ch=await K.char(name,Object.assign({x:0,z:0,h:1.9},o));return HC.adopt(key,ch,st);};
   /* เด็ก: ใช้เลยถ้าดาวน์โหลดเสร็จแล้ว ไม่งั้นเติมทีหลัง (ไม่อยู่ในโหลดแรก) */
-  const late=G.slowStart&&!A.yai&&!G.L.got('fit1_yai'),kn=[['kidA',kids[0]],['kidB',kids[1]]],now=kn.filter(k=>G.L.got(k[1])||A[k[0]]&&A[k[0]].userData.name==k[1]);
+  const late=!A.yai&&!G.L.got('fit1_yai'),kn=[['kidA',kids[0]],['kidB',kids[1]]],now=kn.filter(k=>G.L.got(k[1])||A[k[0]]&&A[k[0]].userData.name==k[1]);
   const prev=K.st;K.st=st;const all=Promise.all([mk('player',want,{h:1.95,wear:1}),late?null:mk('yai','fit1_yai',{h:2.2})].concat(now.map(k=>mk(k[0],k[1],{}))));K.st=prev;await all;
   HC.placeOver();if(late)HC.lazyYai();if(now.length<2)HC.lazyKids(kn);},
  /* v10: slow line: grandma comes after the town, on her own (a friend whose file hangs does not hold her up, nor she the friends) */

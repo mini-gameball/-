@@ -22,8 +22,21 @@ G.go=async(name,p)=>{p=p||{};const from=app.state;
   await G.SC[name].enter(p);
   app.log.push({from,to:name,ms:Math.round(performance.now()-t)});
   if(p.curtain!==false)await G.curtain.open();}
- catch(e){console.error('go '+name,e);}
+ catch(e){console.error('go '+name,e);G.stuck(1);}   /* v10b: this scene cannot be built: never a closed curtain or an empty picture without a word */
  app.busy=false;return true;};
+/* v10b: nobody waits for ever.
+   G.soon(p,ms): done when p is there, has failed or ms are over.
+   G.guests(sc,st,A,[[key,name,o],...],bind): everybody but the player. They come into the scene when their file is there; the scene waits for them 8 s at most, who comes later is put in then (not while the player stands on that place), whose files never come is left out.
+   G.stuck: the small board "ลองใหม่" (index.html #stuck). It shows when a picture of loading or the curtain is up and nothing at all has come for 40 s (it goes away when something comes), or when loading has failed. */
+const nap=ms=>new Promise(r=>setTimeout(r,ms));G.soon=(p,ms)=>Promise.race([Promise.resolve(p).catch(e=>console.warn('left out',e&&e.message||e)),nap(ms)]);
+G.guests=(sc,st,A,L,bind)=>{let over=0;const here=()=>sc.st===st&&!!st.scene,far=o=>!A.player||Math.hypot(A.player.position.x-o.x,A.player.position.z-o.z)>2.4;
+ return G.soon(Promise.all(L.map(([k,n,o])=>G.L.glb(n).then(async()=>{while(over&&here()&&!far(o))await nap(600);if(!here()||A[k])return;const prev=K.st;K.st=st;const pr=K.char(n,o);K.st=prev;const c=await pr;if(!c)return;if(!here()||A[k]){K.dropChar(c,st);return;}A[k]=c;if(over)bind();}).catch(e=>console.warn('left out',n,e&&e.message)))),8000).then(()=>{over=1;});};
+G.stuck=bad=>{const e=$('stuck');if(!e)return;const en=G.lang&&G.lang()==='en';app.bad=app.bad||bad;$('stT').textContent=app.bad?(en?'Could not load':'โหลดไม่สำเร็จ'):(en?'Loading takes longer than usual':'โหลดนานกว่าปกติ');$('stS').textContent=app.bad?(en?'Some files did not arrive. Please try again.':'บางไฟล์มาไม่ถึง กดลองใหม่ได้เลย'):(en?'The connection may be weak. You can wait or try again.':'สัญญาณอินเทอร์เน็ตอาจไม่ดี\nรอต่อได้ หรือกดลองใหม่');$('stB').textContent=en?'Try again':'ลองใหม่';e.classList.add('on');};
+{const e=$('stuck');if(e){e.classList.add('js');$('stB').onclick=v=>{v.preventDefault();location.reload();};let k='',q=0,t0=performance.now();setInterval(()=>{const t=performance.now(),d=Math.min(1000,t-t0);t0=t;if(document.hidden||app.bad)return;
+ const up=!!$('loading')||!!(G.curtain&&G.curtain.isOn()),n=G.L.line.n+'|'+G.L.files.length+'|'+performance.getEntriesByType('resource').filter(e=>e.encodedBodySize>0).length+'|'+app.state;if(!up||n!==k){k=n;q=0;e.classList.remove('on');return;}q+=d;if(q>=40000)G.stuck();},1000);}}
+/* the player: neither his new nor his old file came = the simple figure (engine/hub_people.js); asked for again later, the next scene takes the real one when it is there */
+const own=()=>{if(!window.K||!K.char||!K.PPL||!K.PPL.simple||own.on)return;own.on=1;const c0=K.char,no={};K.char=(n,o)=>{const st=K.st,me=o&&o.wear||st&&/^(create|openRoom)$/.test(st.name),mk=()=>st&&st.scene?K.PPL.simple(n,o||{},st):null;if(me&&no[n]&&!G.L.got(n))return Promise.resolve(mk());
+ return c0(n,o).catch(e=>{console.warn('char',n,e&&e.message);return null;}).then(s=>{if(s||!me)return s;no[n]=1;setTimeout(()=>G.L.want(n,1),70000);return mk();});};};
 /* ---------- การกระทำจาก UI (data-act) ---------- */
 G.act=(name,el)=>{const i=name.indexOf(':'),k=i<0?name:name.slice(0,i),arg=i<0?null:name.slice(i+1);
  const sc=G.SC[app.state];if(sc&&sc.act&&sc.act(k,arg,el))return;
@@ -101,8 +114,8 @@ G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.exist
  const town=async pr=>{early();const E=window.hubEnv;let f=0;const tm=setInterval(()=>pr(Math.min(.97,.65*(E&&E.part?E.part('hub'):1)+.32*f)),200);
   const kid=(E&&E.need&&!E.dead&&E.on?Promise.race([E.need('hub'),new Promise(r=>setTimeout(r,45000))]):Promise.resolve()).then(()=>G.L.glb(G.player,q=>{f=q;}));kid.catch(()=>{});try{await G.SC.hub.ensure();}finally{clearInterval(tm);}};
  const tasks=[{w:3,run:pr=>G.L.script(C.three).then(()=>{pr(.6);return Promise.all([wantPost?G.L.script(C.post).catch(e=>console.warn('post',e.message)):null,
-   G.L.seq(C.engine).then(()=>G.L.script('engine/wear.js').then(()=>{if(dress&&K.WEAR)K.WEAR.kick(G.player);},e=>console.warn('wear',e&&e.message)))]);})},   /* WEAR: หลัง life.js (ห่อ K.char ทับ) · เริ่มดาวน์โหลดชุดคู่ขนานกับตัวละคร */
-  {w:2,run:pr=>{if(needHub)early();return G.L.glb(G.player,pr);}}].concat(slowHub?[]:[{w:1.6,run:pr=>G.L.glb('fit1_yai',pr)}]);   /* v10: on a slow line grandma comes right after the town (HC.lazyKids) */
+   G.L.seq(C.engine).then(()=>G.L.script('engine/wear.js').then(()=>{if(dress&&K.WEAR)K.WEAR.kick(G.player);},e=>console.warn('wear',e&&e.message))).then(own)]);})},   /* WEAR: หลัง life.js (ห่อ K.char ทับ) · เริ่มดาวน์โหลดชุดคู่ขนานกับตัวละคร */
+  {w:2,run:pr=>{if(needHub)early();return G.L.glb(G.player,pr).catch(e=>console.warn('player',e&&e.message));}}].concat(slowHub?[]:[{w:1.6,run:pr=>G.soon(G.L.glb('fit1_yai',pr),15000)}]);   /* v10b: her file missing or hanging does not stop the start */   /* v10: on a slow line grandma comes right after the town (HC.lazyKids) */
  /* เด็ก 2 คน (ลานลูกแก้ว) ไม่อยู่ในโหลดแรกแล้ว (P1 รอบ 2 · งบ ≤6.5 MB): เริ่มโหลดทันทีหลังเข้าฉาก · ฉากเปิดใช้ตอนช็อตลาน (~14 วิ) · ฮับเติมเข้าลานเมื่อมาถึง (HC.lazyKids) */
  if(slowHub)tasks.splice(1,9,{w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})},{w:5.5,run:pr=>town(pr)});else tasks.push({w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})});
  if(dress&&!slowHub)tasks.push({w:.6,run:()=>K.WEAR?K.WEAR.prep(G.player):null});   /* §20 WEAR: ชุดที่ใส่พร้อมก่อนสร้างฉาก = เห็นตัวใส่ชุดตั้งแต่เฟรมแรก (ไม่มีอะไรต้องแต่ง = ผ่านทันที ไม่โหลดเพิ่ม) */
@@ -110,7 +123,7 @@ G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.exist
  if(needHub&&!slowHub)tasks.push({w:2,run:()=>G.SC.hub.ensure()});
  const labels=['กำลังเตรียมรถไฟ…','ยายกำลังนึ่งข้าวเหนียว…','รถไฟกำลังเข้าชุมทาง…'];
  try{await G.L.group(tasks,f=>LD.set(f,labels[Math.min(2,Math.floor(f*3))]));}
- catch(e){console.error('BOOT',e);$('ldLbl').textContent='โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';$('loading').onclick=()=>location.reload();return;}
+ catch(e){console.error('BOOT',e);$('ldLbl').textContent='โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';G.stuck(1);$('loading').onclick=()=>location.reload();return;}
  app.firstBytes=G.L.bytes;app.firstMs=Math.round(performance.now()-app.t0);if(!slowHub)app._ready();   /* v10: slow line: the rest starts when the curtain is open, so the first pictures have the phone for themselves */
  K.loop(G.frame);G.A.sfx('sfx_whistle');
  /* ผ้าที่ทอเสร็จ → ม่านทอปิดทับหน้าโหลด → เผยฉากแรก */
