@@ -199,7 +199,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   const el=document.querySelector('#sheets .sheet:last-of-type, #h2layer .h2sh:last-of-type');if(el){const h=e=>{if(e.target!==el)return;el.removeEventListener('transitionend',h);FC.focus();};el.addEventListener('transitionend',h);}
   FC._ft=setTimeout(FC.focus,450);FC._ft2=setTimeout(FC.focus,1000);},
  unfocus(){clearTimeout(FC._ft);clearTimeout(FC._ft2);if(!FC.focusId)return;FC.focusId=null;if(FC.st&&!(G.FMG&&G.FMG.active()))FC.pins();if(FC.st&&!(G.FMG&&G.FMG.active()))FC.camTo(FC.base());},
- view(v){if(!VIEWS[v]||!FC.st)return;FC.vw=v;FC.camT=FC.base(v);FC.bake();FC.camT=null;FC.pan=0;FC.pz=0;FC.focusId=null;FC.camTo(FC.base(v));const sp=FC.inPic(v),p=FC.A.player,MV=K.MV;if(MV&&MV.on&&p&&MV.toWork&&!FC.mgP){const W=MV.wayNew(FC.st,p);p.userData.mvHurry=1;FC.walkTo(sp[0],sp[1]);W.own=1;MV.under(W,MV.toWork(FC,[sp[0],sp[1]],FC.base(v),W)).then(()=>MV.wayEnd(W));}else FC.walkTo(sp[0],sp[1]);FC.hud();FC.pins();},
+ view(v){if(!VIEWS[v]||!FC.st)return;FC.vw=v;FC.camT=FC.base(v);FC.bake();FC.camT=null;FC.pan=0;FC.pz=0;FC.focusId=null;FC.camTo(FC.base(v));const sp=FC.inPic(v),p=FC.A.player,MV=K.MV;if(MV&&MV.on&&p&&MV.toWork&&!FC.mgP){const W=MV.wayNew(FC.st,p);p.userData.mvHurry=1;FC.walkTo(sp[0],sp[1]);W.own=1;W.free=1;MV.under(W,MV.toWork(FC,[sp[0],sp[1]],FC.base(v),W)).then(()=>MV.wayEnd(W));}else FC.walkTo(sp[0],sp[1]);FC.hud();FC.pins();},
  hud(){const v=FC.vw,f=v=='field';G.HUD.weather('<div class="wx">'+ic(f?'rice':'sprout',17)+T('h2c.wx.'+v)+'</div>');{const t=T('h2c.hint.'+v);if(window.K&&K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);}
   const sc=$('screen');sc.innerHTML='<div class="abs obs h2cside" style="left:calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:7px;align-items:flex-start"></div>'+
    '<div class="abs obs hback">'+rb('back',T('h2c.back'),'','','','farm-back')+'</div>'+
@@ -276,7 +276,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
  navInit(){FC.nav=null;const B=window.FARMB;if(!K.NAV||!B||!B.NAVB)return;const b=B.NAVB;FC.nav=K.MAP3.nav(K.NAV.build(FC.st,{name:'farm',x0:b[0],z0:b[1],x1:b[2],z1:b[3],hf:B.hf,walk:B.walk,shapes:B.NAVS}));   /* MAP3: แผนที่ใหญ่ */
   FC.nav.bind('player',FC.A.player,{r:.2,mass:1,speed:2.3,onMove:a=>{const p=a.o;if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,FC.st);}});FC.nav.bind('yai',FC.A.yai,{r:.2,anchored:true});
   {const p=FC.A.player.position,N=FC.nav;if(!N.free(p.x,p.z,.2)){const k=N.nearest(p.x,p.z,.23,-1,2,true);if(k>=0){p.x=N.cx(k);p.z=N.cz(k);}}}},   /* จุดเกิดทับของ (สวน: บ่อปุ๋ย) → ช่องว่างใกล้สุด */
- walkTo(x,z,say){const p=FC.A.player;if(!p||K.MV&&K.MV.on&&K.MV.way&&K.MV.way.own&&K.MV.way.st===FC.st)return;const N=FC.nav;
+ walkTo(x,z,say){const p=FC.A.player,w=K.MV&&K.MV.on&&K.MV.way;if(p&&say&&w&&w.own&&w.free&&w.st===FC.st)K.MV.wayEnd(w,'touch');if(!p||K.MV&&K.MV.on&&K.MV.way&&K.MV.way.own&&K.MV.way.st===FC.st)return;const N=FC.nav;
   const no=()=>{if(say)G.toast('ตรงนั้นเดินไปไม่ได้',1400);};if(N){if(!FARMB.walk(x,z)){no();return;}const g=N.go(N.bind('player',p),x,z);if(!g){no();return;}FC.walk={x:g.x,z:g.z};K.play(p,'Walk',.2);return;}
   if(FC.F&&!FC.F.ok(x,z))return;FC.walk={x,z};K.play(p,'Walk',.2);},
  toPlot(id){const d=defOf(id);if(!d)return;FC.walkTo(d.x+(d.kind=='rice'?0:-.2),d.z+d.d/2+(d.kind=='rice'?.75:.45));},

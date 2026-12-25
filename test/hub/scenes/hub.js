@@ -68,6 +68,8 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   HC.mark=new T.Mesh(new T.RingGeometry(.35,.5,28),new T.MeshBasicMaterial({color:K.col(0xffe6a8,0),transparent:true,opacity:.9,depthWrite:false}));HC.mark.rotation.x=-Math.PI/2;HC.mark.visible=false;s.add(HC.mark);
   st.ticks.push(HC.tickTrain);
   /* ตัวละคร (≤6 เต็ม): ผู้เล่น ยาย เด็ก 2 · ผู้ใหญ่ 2 ตัวสตรีมเข้าทีหลัง */
+  if(G.slowStart&&!HC._w1){HC._w1=1;try{K.use(st);HC.cutScan(true);K.r.shadowMap.needsUpdate=true;K.Q.render(st.scene,st.cam);}catch(e){console.warn('first drawing',e&&e.message);}   /* v10: drawn once behind the loading picture while the character is on the way: the graphics chip has everything when the curtain opens */
+   if(K.WEAR)await K.WEAR.prep(G.player);}   /* his own clothes from the first picture */
   await HC.cast();HC.cutScan(true);HC.navInit();
   K.r.shadowMap.needsUpdate=true;HC.ready=true;return st;},
  /* ผูก K.cut กับวัสดุของกลุ่มที่บังได้ · เรียกซ้ำทุก ~0.5 วิ (ชุดโมเดล hi ของ P3 สตรีมเข้ามา/สลับ LOD = วัสดุใหม่) — ทำก่อนเรนเดอร์ครั้งแรกจึงไม่คอมไพล์ซ้ำ */
@@ -91,9 +93,12 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   const mk=async(key,name,o)=>{if(A[key]&&A[key].userData.name==name)return A[key];if(A[key]){K.dropChar(A[key],st);A[key]=null;}
    if(!G.L.has(name)&&key!='player'&&key!='yai'&&key.indexOf('kid')<0)return null;const ch=await K.char(name,Object.assign({x:0,z:0,h:1.9},o));return HC.adopt(key,ch,st);};
   /* เด็ก: ใช้เลยถ้าดาวน์โหลดเสร็จแล้ว ไม่งั้นเติมทีหลัง (ไม่อยู่ในโหลดแรก) */
-  const kn=[['kidA',kids[0]],['kidB',kids[1]]],now=kn.filter(k=>G.L.got(k[1])||A[k[0]]&&A[k[0]].userData.name==k[1]);
-  const prev=K.st;K.st=st;const all=Promise.all([mk('player',want,{h:1.95,wear:1}),mk('yai','fit1_yai',{h:2.2})].concat(now.map(k=>mk(k[0],k[1],{}))));K.st=prev;await all;
-  HC.placeOver();if(now.length<2)HC.lazyKids(kn);},
+  const late=G.slowStart&&!A.yai&&!G.L.got('fit1_yai'),kn=[['kidA',kids[0]],['kidB',kids[1]]],now=kn.filter(k=>G.L.got(k[1])||A[k[0]]&&A[k[0]].userData.name==k[1]);
+  const prev=K.st;K.st=st;const all=Promise.all([mk('player',want,{h:1.95,wear:1}),late?null:mk('yai','fit1_yai',{h:2.2})].concat(now.map(k=>mk(k[0],k[1],{}))));K.st=prev;await all;
+  HC.placeOver();if(late)HC.lazyYai();if(now.length<2)HC.lazyKids(kn);},
+ /* v10: slow line: grandma comes after the town, on her own (a friend whose file hangs does not hold her up, nor she the friends) */
+ async lazyYai(){const st=HC.st,A=HC.actors;if(HC._ly===st)return;HC._ly=st;await (G.app.ready||Promise.resolve());try{await G.L.glb('fit1_yai');}catch(e){return;}if(HC.st!==st||!st.scene||A.yai)return;const prev=K.st;K.st=st;const pr=K.char('fit1_yai',{x:0,z:0,h:2.2});K.st=prev;const ch=await pr;if(!HC.adopt('yai',ch,st)||A.yai!==ch)return;
+  const yp=H.pol(99,9.4);HC.place(ch,yp[0],yp[1],H.face(yp[0],yp[1]),'Idle',.34);HC.scaleAll(HC.view=='over'?1.3:1);HC.bindAll();},
  /* HATBUG: cast() ถูกเรียกทั้งใน ensure() และ enter() → เดิม lazyKids ทำงานซ้อน 2 ชุด สร้างเด็กซ้ำ (หมวกสองใบ) · ตอนนี้ทำทีละชุดต่อเวที + adopt ตรวจซ้ำหลัง await */
  async lazyKids(kn){const st=HC.st;if(HC._lk&&HC._lk.st===st)return HC._lk.p;const job={st};HC._lk=job;
   job.p=(async()=>{await (G.app.ready||Promise.resolve());const A=HC.actors;

@@ -93,23 +93,31 @@ G.boot=async()=>{input();const h=G.S.hub(),done=!!h.profile.done,ex=G.acct.exist
  const needHub=route=='opening'||route=='hub';
  /* three r187 (แกน) → หลังภาพ (เฉพาะเครื่องที่น่าจะได้ระดับสูง โหลดคู่ขนานกับเอนจิน · พลาด = เล่นต่อแบบไม่มีหลังภาพ) + เอนจิน/ฉาก */
  const qs=MGB_RES.quality(),wantPost=C.post&&(qs=='high'||qs=='auto'&&MGB_RES.autoTier()=='high');
+ /* v10: slow line, straight into the town: less before the first picture, the rest while he already walks. G.slowStart is read by scenes/hub.js; engine/hub_env.js asks G.L.slow() itself */
+ const slowHub=G.slowStart=route=='hub'&&G.L.slow();
+ /* v10: what the town needs next is asked for while the character still comes, so the line never stands idle; nobody waits for it here */
+ const early=()=>{const D=K.P3&&K.P3.dir,E=window.hubEnv,l=K.P3&&K.P3.light&&K.P3.light.on&&E&&E.on&&!E.dead&&!E.off?'light/':'';if(D)['prop','veh','nat','bld','bld2'].forEach(k=>G.L.buf(D+l+k+'_lo.glb').catch(()=>{}));if(K.PPL&&K.PPL.on)G.L.buf(K.PPL.base+'props.glb').catch(()=>{});G.L.script('engine/cam3.js').catch(()=>{});G.L.script('engine/collide.js').catch(()=>{});};
+ /* v10, slow line: the files of the town first, his own file when they are there. So the town is built and drawn for the first time (behind the loading picture) while his file is still on the way */
+ const town=async pr=>{early();const E=window.hubEnv;let f=0;const tm=setInterval(()=>pr(Math.min(.97,.65*(E&&E.part?E.part('hub'):1)+.32*f)),200);
+  const kid=(E&&E.need&&!E.dead&&E.on?Promise.race([E.need('hub'),new Promise(r=>setTimeout(r,45000))]):Promise.resolve()).then(()=>G.L.glb(G.player,q=>{f=q;}));kid.catch(()=>{});try{await G.SC.hub.ensure();}finally{clearInterval(tm);}};
  const tasks=[{w:3,run:pr=>G.L.script(C.three).then(()=>{pr(.6);return Promise.all([wantPost?G.L.script(C.post).catch(e=>console.warn('post',e.message)):null,
    G.L.seq(C.engine).then(()=>G.L.script('engine/wear.js').then(()=>{if(dress&&K.WEAR)K.WEAR.kick(G.player);},e=>console.warn('wear',e&&e.message)))]);})},   /* WEAR: หลัง life.js (ห่อ K.char ทับ) · เริ่มดาวน์โหลดชุดคู่ขนานกับตัวละคร */
-  {w:2,run:pr=>G.L.glb(G.player,pr)},{w:1.6,run:pr=>G.L.glb('fit1_yai',pr)}];
+  {w:2,run:pr=>{if(needHub)early();return G.L.glb(G.player,pr);}}].concat(slowHub?[]:[{w:1.6,run:pr=>G.L.glb('fit1_yai',pr)}]);   /* v10: on a slow line grandma comes right after the town (HC.lazyKids) */
  /* เด็ก 2 คน (ลานลูกแก้ว) ไม่อยู่ในโหลดแรกแล้ว (P1 รอบ 2 · งบ ≤6.5 MB): เริ่มโหลดทันทีหลังเข้าฉาก · ฉากเปิดใช้ตอนช็อตลาน (~14 วิ) · ฮับเติมเข้าลานเมื่อมาถึง (HC.lazyKids) */
- tasks.push({w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})});
- if(dress)tasks.push({w:.6,run:()=>K.WEAR?K.WEAR.prep(G.player):null});   /* §20 WEAR: ชุดที่ใส่พร้อมก่อนสร้างฉาก = เห็นตัวใส่ชุดตั้งแต่เฟรมแรก (ไม่มีอะไรต้องแต่ง = ผ่านทันที ไม่โหลดเพิ่ม) */
+ if(slowHub)tasks.splice(1,9,{w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})},{w:5.5,run:pr=>town(pr)});else tasks.push({w:.4,run:()=>new Promise(r=>{K.boot($('gl'));r();})});
+ if(dress&&!slowHub)tasks.push({w:.6,run:()=>K.WEAR?K.WEAR.prep(G.player):null});   /* §20 WEAR: ชุดที่ใส่พร้อมก่อนสร้างฉาก = เห็นตัวใส่ชุดตั้งแต่เฟรมแรก (ไม่มีอะไรต้องแต่ง = ผ่านทันที ไม่โหลดเพิ่ม) */
  if(route=='opening')tasks.push({w:1,run:()=>G.SC.opening.prepare()});
- if(needHub)tasks.push({w:2,run:()=>G.SC.hub.ensure()});
+ if(needHub&&!slowHub)tasks.push({w:2,run:()=>G.SC.hub.ensure()});
  const labels=['กำลังเตรียมรถไฟ…','ยายกำลังนึ่งข้าวเหนียว…','รถไฟกำลังเข้าชุมทาง…'];
  try{await G.L.group(tasks,f=>LD.set(f,labels[Math.min(2,Math.floor(f*3))]));}
  catch(e){console.error('BOOT',e);$('ldLbl').textContent='โหลดไม่สำเร็จ · แตะเพื่อลองใหม่';$('loading').onclick=()=>location.reload();return;}
- app.firstBytes=G.L.bytes;app.firstMs=Math.round(performance.now()-app.t0);app._ready();
+ app.firstBytes=G.L.bytes;app.firstMs=Math.round(performance.now()-app.t0);if(!slowHub)app._ready();   /* v10: slow line: the rest starts when the curtain is open, so the first pictures have the phone for themselves */
  K.loop(G.frame);G.A.sfx('sfx_whistle');
  /* ผ้าที่ทอเสร็จ → ม่านทอปิดทับหน้าโหลด → เผยฉากแรก */
  await G.curtain.close();$('loading').remove();
  /* สตรีมตัวที่เหลือเบื้องหลัง (ย่านถัดไป) */
- kids.forEach(k=>G.L.wantUrl(G.L.charUrl(k),0).catch(e=>console.warn('kid',k,e&&e.message)));G.L.want('pho',2);G.L.want('lung',2);
- app.state='loading';await G.go(route,{curtain:false,back});await G.curtain.open();};
+ const rest=()=>(slowHub?['fit1_yai']:[]).concat(kids).forEach((k,i)=>G.L.wantUrl(G.L.charUrl(k),slowHub?.5+i*.1:0).catch(e=>console.warn('kid',k,e&&e.message)));   /* slow line: one after the other, grandma first */
+ if(!slowHub)rest();G.L.want('pho',2);G.L.want('lung',2);
+ app.state='loading';await G.go(route,{curtain:false,back});await G.curtain.open();if(slowHub){app._ready();rest();}};
 window.H1={get state(){return app.state;},app,stats:()=>({state:app.state,calls:K.last.calls,scene:K.last.scene,tris:K.last.tris,sh:!!K.last.sh,bytes:G.L.bytes,firstBytes:app.firstBytes,firstMs:app.firstMs,q:K.Q&&K.Q.info(),files:G.L.files.slice()})};
 })();

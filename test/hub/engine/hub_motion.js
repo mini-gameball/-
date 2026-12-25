@@ -139,6 +139,7 @@
   /* fits a waiting promise under its owner: it never outlives the way */
   MV.under = (W, q) => W ? Promise.race([q, new Promise(r => W.over ? r() : W.f.push(r))]) : q;
   /* the way to a plot (scenes/farm.js): he jogs, the camera goes to its working view at the same time.  A long way is shortened behind a fifth of a second of dusk; ends after 2.6 s at the latest, and when the scene changes */
+  const dark = (zz, t) => { const v = dusk(); v.style.opacity = 1; return zz(t + 900, () => +getComputedStyle(v).opacity > .97).then(() => v); }, lift = v => { let n = 0; const f = () => { if (++n === 3) v.style.opacity = 0; else if (n < 3) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { n = 9; v.style.opacity = 0; }, 600); };
   const dusk = () => { let e = document.getElementById('mvDusk'); if (!e) { e = document.createElement('div'); e.id = 'mvDusk'; e.style.cssText = 'position:absolute;inset:0;background:#17110b;opacity:0;pointer-events:none;z-index:4;transition:opacity .18s linear'; (document.getElementById('app') || document.body).appendChild(e); } return e; };
   /* after a job: is he on a strip without a way out (between two rows of beds)?  Then he stands on the nearest path again, behind a short dusk */
   MV.outOf = (FC, P) => {
@@ -151,15 +152,16 @@
     const near = () => { const k = N && N.nearest ? N.nearest(spot[0], spot[1], .23, -1, 3, true) : -1; if (k >= 0) { p.position.x = N.cx(k); p.position.z = N.cz(k); p.rotation.y = Math.atan2(spot[0] - p.position.x, spot[1] - p.position.z); } else { p.position.x = spot[0]; p.position.z = spot[1]; } }, blob = () => { if (p.userData.blob != null) K.setBlob(p.userData.blob, p.position.x, 0, p.position.z, p.userData.h * .55, st0); };
     if (cam) FC.camTo(cam); const L = rem(), far = L > 5 || !L && D() > 1.5; ev('way', +L.toFixed(1), far ? 'cut' : 'jog');
     if (far) {
-      await zz(330); const v = dusk(); v.style.opacity = 1; await zz(T_() + 200);
+      await zz(330); if (!on()) return; const v = await dark(zz, T_());
       if (on()) {
         const a = ag(); if (a && a.path && rem() > 2.4) { const P = [[p.position.x, p.position.z]].concat(a.path.slice(a.k)); let q = 2.2, i = P.length - 1; for (; i > 0; i--) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l >= q) { const u = q / l; p.position.x = P[i][0] + (P[i - 1][0] - P[i][0]) * u; p.position.z = P[i][1] + (P[i - 1][1] - P[i][1]) * u; break; } q -= l; } i = Math.max(1, i); a.path = P.slice(i); a.k = 0; a.stuck = 0; a.stT = 0; a.stRem = N.remain(a); p.rotation.y = Math.atan2(P[i][0] - p.position.x, P[i][1] - p.position.z); p.userData._mvv = 2.2 * p.scale.x; } else if (!(a && a.path)) near();
         blob(); if (cam) { FC.cam = { pos: cam.pos.slice(), look: cam.look.slice(), fov: cam.fov }; FC.camT = null; }
         const w = FC.yw; if (w && !w.done && w.ag && w.ag.goal) { const y = w.ag.o; y.position.x = w.ag.goal.x; y.position.z = w.ag.goal.z; y.rotation.y = w.ry; N.stop(w.ag); w.ag.anchored = true; w.done = 1; K.play(y, 'Idle', .2); if (y.userData.blob != null) K.setBlob(y.userData.blob, y.position.x, 0, y.position.z, y.userData.h * .55, st0); }      // grandma has gone aside in the meantime
       }
-      setTimeout(() => { v.style.opacity = 0; }, 70);
+      lift(v);
     }
-    await zz(2600, () => !FC.walk); p.userData.mvHurry = 0; if (!on()) return; if (N && ag()) N.stop(ag()); if (FC.walk) K.play(p, 'Idle', .25); FC.walk = null; if (D() > 1.1) { const v = dusk(); v.style.opacity = 1; await zz(T_() + 200); if (on()) { near(); blob(); } setTimeout(() => { v.style.opacity = 0; }, 70); } };
+    let lx = p.position.x, lz = p.position.z, lt = T_(); await zz(T_() + 5000, () => { if (!FC.walk) return true; if (Math.hypot(p.position.x - lx, p.position.z - lz) > .06) { lx = p.position.x; lz = p.position.z; lt = T_(); } return T_() - lt > 700; }); p.userData.mvHurry = 0;      /* v10: he walks the last steps to the end; only when he is stuck for .7 s he is set down there behind the veil */
+    if (!on()) return; if (N && ag()) N.stop(ag()); if (FC.walk) K.play(p, 'Idle', .25); FC.walk = null; if (D() > 1.1) { const v = await dark(zz, T_()); if (on()) { near(); blob(); } lift(v); } };
   function going(m, d) { const g = m.go; if (!g) return; { const a = agent(m.p.st, 'player'); if (a && a.o === m.s && a.path) { m.go = null; g.done(); return; } } const s = m.s, dx = g.x - s.position.x, dz = g.z - s.position.z, D = Math.hypot(dx, dz), S = s.scale.x; g.t = (g.t || 0) + d; if (D < .02 || g.t > 6) { s.position.x = g.x; s.position.z = g.z; m.go = null; if (m.u.actName === 'Walk') K.play(s, 'Idle', .25); g.done(); return; } g.v = Math.min(g.v + 3.6 * S * d, 1.05 * S, Math.sqrt(4.8 * S * D) + .1); const q = Math.min(D, g.v * d); s.position.x += dx / D * q; s.position.z += dz / D * q; if (D > .12) { const r = wrap(Math.atan2(dx, dz) - s.rotation.y); s.rotation.y += clamp(r * Math.min(1, d * 9), -5 * d, 5 * d); } if (s.userData.blob != null) K.setBlob(s.userData.blob, s.position.x, 0, s.position.z, s.userData.h * .55, m.p.st); }
   const agent = (st, k) => { const N = st && st.nav || G.SC[st && st.name] && G.SC[st.name].nav, A = N && N.agents; if (A) for (let i = 0; i < A.length; i++) if (A[i].key === k) return A[i]; return null; };
   const player = st => { const a = agent(st, 'player'); return a && a.o && a.o.parent ? a.o : null; };

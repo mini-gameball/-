@@ -113,14 +113,14 @@ function pinDrag(){const F=(x,y,ph,e)=>{if(C.live())C.drag(x,y,ph,e);else{const 
 const TQ=new T.Quaternion();
 function restore(R){const st=R.st,cam=st&&st.cam;if(R.p){R.p.visible=true;tsReset(R.p);}if(cam&&R.near0!=null&&cam.near!==R.near0){cam.near=R.near0;cam.updateProjectionMatrix();}}
 function attach(old,o){const cam=o.st.cam,p=o.p;if(old&&old.p&&old.p!==p)old.p.visible=true;
- const R={st:o.st,p,mode:C.mode,out:null,near0:old?old.near0:cam.near,fov0:old?old.fov0:cam.fov,sp:cam.position.clone(),sq:cam.quaternion.clone(),sf:cam.fov,bt:0,
-  yaw:old&&!old.out?old.yaw:p.rotation.y,dist:old&&!old.out?old.dist:1,pos:null,v:0,w:0,driving:false,run:false,ph:0,tp:new T.Vector3(),tq:new T.Quaternion(),tf:cam.fov,lp:cam.position.clone(),lq:cam.quaternion.clone()};
+ const R={st:o.st,p,mode:C.mode,out:null,near0:old?old.near0:cam.near,fov0:old?old.fov0:cam.fov,sp:(old?old.lp:cam.position).clone(),sq:(old?old.lq:cam.quaternion).clone(),sf:old?old.lf:cam.fov,bt:0,lf:old?old.lf:cam.fov,
+  yaw:old&&!old.out?old.yaw:p.rotation.y,dist:old&&!old.out?old.dist:1,pos:null,v:0,w:0,driving:false,run:false,ph:0,tp:new T.Vector3(),tq:new T.Quaternion(),tf:cam.fov,lp:(old?old.lp:cam.position).clone(),lq:(old?old.lq:cam.quaternion).clone()};
  if(cam.near!==CFG.near){cam.near=CFG.near;cam.updateProjectionMatrix();}pinDrag();C.R=R;return R;}
-function outStart(R,o){const cam=R.st.cam;endDrive(R,o,true);R.out={t:0,sp:R.lp.clone(),sq:R.lq.clone(),sf:cam.fov};restore(R);C.J.on=false;stick(false);}
+function outStart(R,o){const cam=R.st.cam;endDrive(R,o,true);R.out={t:0,sp:R.lp.clone(),sq:R.lq.clone(),sf:R.lf};restore(R);C.J.on=false;stick(false);}
 /* ออก: ผสมจากท่าล่าสุดของ cam3 ไปหาท่าที่ฉากตั้งไว้ในเฟรมนี้ (.5 วิ) */
 function outStep(R,o){const cam=R.st.cam,O=R.out;O.t+=o.rd;const e=ease(Math.min(1,O.t/CFG.blend)),f1=o.fov||R.fov0;
  cam.position.lerpVectors(O.sp,cam.position,e);TQ.copy(cam.quaternion);cam.quaternion.slerpQuaternions(O.sq,TQ,e);const f=mix(O.sf,f1,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
- cam.updateMatrixWorld(); if(e>=1){C.R=null;}return true;}
+ cam.updateMatrixWorld();R.lp.copy(cam.position);R.lq.copy(cam.quaternion);R.lf=cam.fov; if(e>=1){C.R=null;}return true;}
 /* ---------- ท่าเดิน/วิ่งตามความเร็ว (คลิปเดิม Walk · Run) ---------- */
 function anim(p,name,ts){if(p.userData.actName!==name)K.play(p,name,.18);const a=p.userData.act;if(a&&a.timeScale!==ts)a.timeScale=ts;}
 function tsReset(p){const u=p.userData;if(!u||!u.mx||!u.clips)return;['Walk','Run'].forEach(n=>{const c=u.clips.find(a=>a.name===n);if(c)u.mx.clipAction(c).timeScale=1;});}
@@ -148,9 +148,11 @@ function drive(R,o){const J=C.J,p=R.p,rd=o.rd;let vT=0,wT=0;const kb=J.on?null:k
  else anim(p,'Idle',1);
  R.ph+=rd*Math.PI*2*1.9*(av/CFG.walk);}
 /* ---------- กล้องไม่ทะลุ: ระยะถึงรูปทรงชน (ข้ามของเล็ก) + เดินตามเส้นไหล่ → กล้อง ---------- */
+/* v10: beds, jars, low fences and so on: lower than 1.3, the camera looks over them */
+const LOW=/^(bed|paddy|water_can|weir|compost_pit|basket|basket_fruit|crate|crate_fruit|sack|jar|fence_bamboo|coop|dry_table|rock_b|cabbage|kratip|bucket|mk_mat|mk_sack|mk_bsk|mk_jar|jb_fish|jb_bench|jb_bike|bicycle|bench|krae|boat_row|sheaf)$/;
 function sdBig(N,x,z,R){const hx=N.hx,i0=Math.max(0,Math.floor(x-R-N.x0)),i1=Math.min(hx-1,Math.floor(x+R-N.x0)),j0=Math.max(0,Math.floor(z-R-N.z0)),j1=Math.min(N.hz-1,Math.floor(z+R-N.z0)),S=N.shapes,sd=K.NAV.sd;let best=R;
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=N.hash[j*hx+i];if(!L)continue;for(let m=0;m<L.length;m++){const s=S[L[m]];if(!s)continue;
-   if(Math.max(s.x1-s.x0,s.z1-s.z0)<.35)continue;if(x<s.x0-best||x>s.x1+best||z<s.z0-best||z>s.z1+best)continue;const d=sd(s,x,z,null);if(d<best)best=d;}}
+   if(s._lo==null)s._lo=LOW.test(s.tag||'')?1:0;if(s._lo||Math.max(s.x1-s.x0,s.z1-s.z0)<.35)continue;if(x<s.x0-best||x>s.x1+best||z<s.z0-best||z>s.z1+best)continue;const d=sd(s,x,z,null);if(d<best)best=d;}}
  return best;}
 function freeFrac(N,ax,az,bx,bz,r){if(!N||!N.ready||!N.hash)return 1;const L=Math.hypot(bx-ax,bz-az);if(L<1e-4)return 1;
  /* ตัวละครถูกวาง/ดันมาชิดของจนช่องว่าง < r (เช่น วาร์ปลงจุด) → ใช้ช่องว่างที่มีอยู่ ไม่งั้นได้ 0 ทุกทิศ กล้องจมตัว */
@@ -172,15 +174,22 @@ function pose(R,o){const cam=R.st.cam,p=R.p,rd=o.rd,m=R.mode,c=CFG[m],asp=K.W/K.
  let back=0;if(m==='tps'){back=mix(c.back[0],c.back[1],la);R.co=R.co||0;const ff=a=>{const fx=Math.sin(a),fz=Math.cos(a);return freeFrac(o.nav,pp.x,pp.z,pp.x-fx*back-fz*c.side,pp.z-fz*back+fx*c.side,CFG.rc);};
   let goal=0;if(ff(R.yaw)<.999){let bs=-9;for(const q of CO){const sc=ff(R.yaw+q)-Math.abs(q)*.22-Math.abs(q-R.co)*.12;if(sc>bs){bs=sc;goal=q;}}}
   const fc=goal||R.co?ff(R.yaw+R.co):1;R.co+=(goal-R.co)*Math.min(1,rd*(goal?3+9*(1-fc):1.4));if(Math.abs(R.co)<1e-3)R.co=0;}
- const cy=R.yaw+(R.co&&m==='tps'?R.co:0),fx=Math.sin(cy),fz=Math.cos(cy),rx=-fz,rz=fx;   /* หน้า · ขวา (ขวามือของตัวละคร = -X เมื่อหัน +Z) */
+ let cy=R.yaw+(R.co&&m==='tps'?R.co:0);if(m==='tps'){if(R.cl!=null){const q=wrap(cy-R.cl),w=4.4*rd;if(Math.abs(q)>w)cy=R.cl+Math.sign(q)*w;}R.cl=cy;}else R.cl=null;   /* v10: the view turns at most 4.2 degrees in a sixtieth of a second, also when it goes round a corner */
+ const fx=Math.sin(cy),fz=Math.cos(cy),rx=-fz,rz=fx;   /* หน้า · ขวา (ขวามือของตัวละคร = -X เมื่อหัน +Z) */
  let hide=false;
  if(m==='tps'){const sy=pp.y+h*.78,tx=pp.x-fx*back+rx*c.side,tz=pp.z-fz*back+rz*c.side;
-  const f=freeFrac(o.nav,pp.x,pp.z,tx,tz,CFG.rc);R.dist=f<R.dist?f:R.dist+(f-R.dist)*Math.min(1,rd*3);const k=R.dist;
+  const f=freeFrac(o.nav,pp.x,pp.z,tx,tz,CFG.rc);
+  /* v10: where he will be in .3 s, with a little more room: so it begins to come in before the corner is there */
+  const dt=Math.max(rd,1e-3);if(R.px==null){R.px=pp.x;R.pz=pp.z;R.vx=R.vz=0;}const kv=Math.min(1,rd*8);R.vx+=(clamp((pp.x-R.px)/dt,-5,5)-R.vx)*kv;R.vz+=(clamp((pp.z-R.pz)/dt,-5,5)-R.vz)*kv;R.px=pp.x;R.pz=pp.z;
+  const ax=pp.x+R.vx*.3,az=pp.z+R.vz*.3,ay=cy+wrap(p.rotation.y-R.yaw)*.6,afx=Math.sin(ay),afz=Math.cos(ay),g=Math.min(f,freeFrac(o.nav,ax,az,ax-afx*back-afz*c.side,az-afz*back+afx*c.side,CFG.rc+.1));
+  if(g<R.dist-.02)R.hold=.9;else if(R.hold>0)R.hold-=rd;
+  if(f<R.dist)R.dist=Math.max(f,R.dist-rd*(4+6*(R.dist-f)));else if(g<R.dist)R.dist+=(g-R.dist)*Math.min(1,rd*5);else if(!(R.hold>0)&&(g-R.dist>.05||g>.995))R.dist+=Math.min((g-R.dist)*rd*1.8,rd*.45);const k=R.dist;
   tP.set(pp.x+(tx-pp.x)*k,sy+mix(c.up[0],c.up[1],la)+(1-k)*.35,pp.z+(tz-pp.z)*k);
-  if(R.pos)R.pos.lerp(tP,Math.min(1,rd*c.kPos));else R.pos=tP.clone();
+  const p0=R.pos&&R.pos.clone();if(R.pos)R.pos.lerp(tP,Math.min(1,rd*c.kPos));else R.pos=tP.clone();
   /* หน่วงตำแหน่งแล้วต้องไม่หลุดเข้าไปในของ/หลังของ: เส้นไหล่ → จุดที่หน่วง ต้องโล่ง ไม่งั้นใช้จุดบนเส้นที่ตรวจแล้ว */
-  if(freeFrac(o.nav,pp.x,pp.z,R.pos.x,R.pos.z,CFG.rc-.02)<1)R.pos.copy(tP);
-  tP.copy(R.pos);tL.set(pp.x+fx*c.ahead+rx*c.side*.5,sy+mix(c.lookUp[0],c.lookUp[1],la),pp.z+fz*c.ahead+rz*c.side*.5);hide=k*back<.95;
+  if(freeFrac(o.nav,pp.x,pp.z,R.pos.x,R.pos.z,CFG.rc-.02)<1){if(p0)R.pos.copy(p0).lerp(tP,Math.min(1,rd*20));else R.pos.copy(tP);}
+  if(p0){const q=R.pos.distanceTo(p0),m=rd*17;if(q>m)R.pos.lerpVectors(p0,R.pos,m/q);}   /* v10: never more than 17 u a second: no leap */
+  tP.copy(R.pos);tL.set(pp.x+fx*c.ahead+rx*c.side*.5,sy+mix(c.lookUp[0],c.lookUp[1],la)+(1-k)*.3,pp.z+fz*c.ahead+rz*c.side*.5);hide=k*back<.95;
   if(o.cut)K.cut.set({c:[pp.x,sy,pp.z],r:.5,near:.8,end:.94,on:1,veg:0,y:.32,min:0});}
  else{const ey=pp.y+h*c.eye,bob=RM&&RM.matches?0:Math.sin(R.ph)*c.bob*Math.min(1,Math.abs(R.v)/CFG.walk);
   tP.set(pp.x,ey+bob,pp.z);tL.set(pp.x+fx*c.ahead,ey+c.lookUp,pp.z+fz*c.ahead);R.pos=tP.clone();R.dist=1;if(o.cut)K.cut.off();}
@@ -190,7 +199,7 @@ function pose(R,o){const cam=R.st.cam,p=R.p,rd=o.rd,m=R.mode,c=CFG[m],asp=K.W/K.
  R.bt+=rd;const e=ease(Math.min(1,R.bt/CFG.blend));
  if(e<1){cam.position.lerpVectors(R.sp,R.tp,e);cam.quaternion.slerpQuaternions(R.sq,R.tq,e);}else{cam.position.copy(R.tp);cam.quaternion.copy(R.tq);}
  const f=mix(R.sf,R.tf,e);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}
- R.lp.copy(cam.position);R.lq.copy(cam.quaternion);cam.updateMatrixWorld();   /* FIX31: ฉากตั้งกล้องมุมสูงก่อน cam3 ทับ → เมทริกซ์ค้างเป็นมุมสูง = K.proj (หมุด/ป้าย) ผิดตำแหน่งในมุม tps/fps · อัปเดตทันทีหลังวางท่าสุดท้าย */
+ R.lp.copy(cam.position);R.lq.copy(cam.quaternion);R.lf=cam.fov;cam.updateMatrixWorld();   /* FIX31: ฉากตั้งกล้องมุมสูงก่อน cam3 ทับ → เมทริกซ์ค้างเป็นมุมสูง = K.proj (หมุด/ป้าย) ผิดตำแหน่งในมุม tps/fps · อัปเดตทันทีหลังวางท่าสุดท้าย */
  const vis=!(m==='fps'?e>.55:hide);if(p.visible!==vis)p.visible=vis;}
 C.load();
 G.UIACT=G.UIACT||{};G.UIACT.cam3=()=>{C.cycle();if(G.A&&G.A.buzz)G.A.buzz(8);};
