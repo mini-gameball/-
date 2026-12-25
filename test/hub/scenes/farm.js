@@ -176,7 +176,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   const ready=FA().init().then(()=>FA().on()?FA().refresh():null).catch(()=>null);
   const st=await FARMB.build(p.t?{t:p.t}:undefined);FC.st=st;FC.F=st.farm;if(G.deco)G.deco.attach(()=>FC.F);await ready;if(G.deco)G.deco.sync();
   const sp=spw(FC.vw),prev=K.st;K.st=st;
-  const ps=[K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85,wear:1}).then(c=>{FC.A.player=c;}),K.char('fit1_yai',{x:g3([.05,0,8.45])[0],z:g3([.05,0,8.45])[2],ry:Math.PI*.5,anim:'Idle',h:2.2}).then(c=>{FC.A.yai=c;})];
+  const ps=[K.char(G.player||'kla',{x:sp[0],z:sp[1],ry:sp[2],h:1.85,wear:1}).then(c=>{FC.A.player=c;}),K.char('fit1_yai',{x:g3([K.MV&&K.MV.on?-1.85:.05,0,K.MV&&K.MV.on?8.55:8.45])[0],z:g3([K.MV&&K.MV.on?-1.85:.05,0,K.MV&&K.MV.on?8.55:8.45])[2],ry:Math.PI*.5,anim:'Idle',h:2.2}).then(c=>{FC.A.yai=c;})];
   K.st=prev;await Promise.all(ps);K.use(st);FC.extVis(true);FC.navInit();   /* B10-3D: ตั้งทุ่งขยายก่อนสร้างตารางเดิน (ไม่สร้างซ้ำตอนเข้าฉาก) */
   FC.camSnap(FC.vw);FC.refreshVis(true);if(G.deco)G.deco.sync();else if(FS().home)FC.F.deco.set(home3d(FS().home));
   G.HUD.show('farm');FC.hud();FC.pins();
@@ -263,7 +263,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
    L.push({id:d.id,xyz:d.pin,icon:'lock',text:T('h2c.pin.unlock'),sub:T('h2c.pin.unlockSub',{n:nx[nk].lv,c:N(nx[nk].cost)}),cls:nx[nk].lv<=sk()?'':'lock',act:'funlock:'+nk});});
   else{if(ripe>=2)L.push({id:'all',xyz:g3([2.75,1.75,8.4]),icon:'basket',text:T('h2c.pin.pickAll'),cls:'sel',act:'fpick:all'});
    L.push({id:'stall',xyz:F.pins.stallBuy,icon:'stall',text:T('h2c.pin.stall'),act:'fstall'},{id:'deco',xyz:F.pins.stallDeco,icon:'basket',text:T('h2c.pin.deco'),act:'fdeco'});
-   L.push({id:'say',xyz:g3([.05,2.45,8.45]),say:1,who:T('h2c.yai'),text:FC.yaiLine(),cls:'tap',act:'fyai'});}
+   L.push({id:'say',xyz:g3([K.MV&&K.MV.on?-1.85:.05,2.45,K.MV&&K.MV.on?8.55:8.45]),say:1,who:T('h2c.yai'),text:FC.yaiLine(),cls:'tap',act:'fyai'});}
   return L;},
  yaiLine(){const S=FS(),t=now(),pre=FC.vw=='garden'?'b':'p';let ripe=false,ev=false;Object.keys(S.plots).forEach(id=>{const p=S.plots[id];if(!p||!p.c||id[0]!=pre)return;if(FA().stage(p,t)>=5)ripe=true;if(['bird','weed'].some(k=>evOpen(p,k,t)))ev=true;});
   return T(ev?'h2c.say.ev':ripe?(FC.vw=='garden'?'h2c.say.pick':'h2c.say.ripe'):S.yai?'h2c.say.done':'h2c.say.0');},
@@ -310,7 +310,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
     จุดให้เลือก: ที่เดิม + YAI.spots (พิกัดสวนก่อนเลื่อน MAP3 → g3) + 3 จุด "หลังกล้อง" (นอกจอทุกมุม) · จำลองกล้องมินิเกมจริง (mgCam · สัดส่วนจอตอนนั้น)
     ฉายกล่องตัวยาย → ห้ามทับ แปลง (+ขอบเผื่อนก) · เป้าเชือก · ตัวหลาน · คะแนน = ระยะเดินจริง + 1.5 ถ้าพ้นจอ (ยืนดูหลานในจอได้เมื่อไม่บัง)
     เดินจริงด้วย nav (อ้อมรั้ว/แปลง) เริ่มพร้อมหลานเดินไปขอบแปลง · จบมินิเกม = เดินกลับที่เดิม หันหน้าเดิม · แปลงไกลยาย > 14 ม. (ทุ่งนา) = ไม่ขยับ */
- YAI:{home:[.05,8.45,Math.PI*.5],spots:[[-2.1,8.05],[-2.3,6.75],[-2.3,9.6],[5.95,8.1],[6.2,10.9]],R:14,pad:26},
+ YAI:{get home(){return K.MV&&K.MV.on?[-1.85,8.55,Math.PI*.5]:[.05,8.45,Math.PI*.5];},spots:[[-2.1,8.05],[-2.3,6.75],[-2.3,9.6],[5.95,8.1],[6.2,10.9]],R:14,pad:26},
  yaiPlan(d,spot){const y=FC.A.yai,N=FC.nav;if(!y||!N||!FC.F)return null;const Y=FC.YAI,H=g3([Y.home[0],0,Y.home[1]]);if(Math.hypot(H[0]-d.x,H[2]-d.z)>Y.R)return null;
   const TT=THREE,W=K.W,Hh=K.H,cam=new TT.PerspectiveCamera(50,W/Hh,.1,300),rice=d.kind=='rice',P={rice,base:spot},v=new TT.Vector3(),ag=N.bind('yai',y),LN=FC.POSE.LEAN;
   if(!FC._yb||FC._yb.o!==y){const bb=new TT.Box3().setFromObject(y);FC._yb={o:y,r:Math.max(.25,Math.min(.6,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*.5)),h:Math.max(1,bb.max.y-bb.min.y)};}
