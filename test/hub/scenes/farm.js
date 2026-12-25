@@ -171,7 +171,7 @@ G.farm.vm={plot:plotVM,plant:plantVM,yai:yaiVM,market:marketVM,job:jobVM,deco:de
 /* MAP3: พิกัดเขียนเป็นผังเดิม + เลื่อนตามกลุ่ม (FARMB.M3.DF ทุ่ง · GD สวน) ตอนใช้ — FARMB โหลดทีหลังไฟล์นี้ */
 const VIEWS={field:{spawn:[6.4,-7.4,Math.PI],kind:'rice',k:'DF'},garden:{spawn:[.3,9.25,Math.PI*.9],kind:'veg',k:'GD'}},m3d=k=>(window.FARMB&&FARMB.M3&&FARMB.M3[k])||[0,0],spw=v=>{const s=VIEWS[v].spawn,d=m3d(VIEWS[v].k);return [s[0]+d[0],s[1]+d[1],s[2]];},g3=p=>{const d=m3d('GD');return [p[0]+d[0],p[1],p[2]+d[1]];};   /* COLL: จุดเกิดสวนเดิม (-.1,10.3) อยู่ในบ่อปุ๋ย → ขยับมาทางว่างข้างแปลง v4 */
 const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,camT:null,pan:0,walk:null,acc:0,sig:'',vis:{},
- async enter(p){p=p||{};FC._gh=0;FC.vw=p.view=='garden'?'garden':'field';FC.A={};FC.walk=null;FC.vis={};FC.sig='';FC.pan=0;FC.pz=0;FC.acc=0;
+ async enter(p){p=p||{};FC._gh=0;FC.vw=p.view=='garden'?'garden':'field';FC.A={};FC.walk=null;FC.vis={};FC.sig='';FC.pan=0;FC.pz=0;FC.va=0;FC.tq=0;FC.acc=0;
   await Promise.all([G.L.script('scenes/farm_build.js'),G.L.script('scenes/farm_mg.js'),G.L.script('scenes/farm_qmg.js').catch(e=>console.warn('fq3',e)),G.L.script('engine/collide.js').catch(e=>console.warn('coll',e)),G.L.script('engine/cam3.js').catch(e=>console.warn('cam3',e))]);   /* COLL: collide.js ต้องมาก่อน FARMB.build (ห่อ P3.put/inst) */
   const ready=FA().init().then(()=>FA().on()?FA().refresh():null).catch(()=>null);
   const st=await FARMB.build(p.t?{t:p.t}:undefined);FC.st=st;FC.F=st.farm;if(G.deco)G.deco.attach(()=>FC.F);await ready;if(G.deco)G.deco.sync();
@@ -411,18 +411,20 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
  afterXp(r){const x=r&&r.xp;if(x&&x.skn)toast('h2c.lv',{n:FS().me&&FS().me.sk?FS().me.sk.lv:''},2600,'rice');FC.chips();},
  tryDeco(id){const F=FC.F;if(!F||!F.deco)return;const sl=slotFor(id);if(!sl)return;closeAll();F.deco.ghost(id,sl);FC._gh=1;FC.camTo(F.camFor(sl)||F.cams.home);clearTimeout(FC._gt);FC._gt=setTimeout(()=>{FC._gh=0;if(FC.F){FC.F.deco.ghost(null);FC.camTo(FC.base());}},4500);},
  /* ---------- เฟรม/อินพุต ---------- */
+ /* v8e: high camera: the finger turns the view round the middle of the picture; the angle goes into the camera as well before the scene moves it by itself */
+ turned(c){const x=c.pos[0]-c.look[0],z=c.pos[2]-c.look[2],a=FC.va||0,k=Math.cos(a),s=Math.sin(a);return a?[x*k+z*s,z*k-x*s]:[x,z];},
  /* v8d: before the scene moves its camera by itself (a plot, a job), the way the camera has followed so far goes into the camera, so nothing jumps */
- bake(){const c=FC.cam,W=K.MV&&K.MV.way;if(!c||!FC.pan&&!FC.pz||!(FC.camT||FC.mgP||FC._gh||W&&W.own))return;c.pos=c.pos.slice();c.look=c.look.slice();c.pos[0]+=FC.pan;c.look[0]+=FC.pan;c.pos[2]+=FC.pz||0;c.look[2]+=FC.pz||0;FC.pan=0;FC.pz=0;},
+ bake(){const c=FC.cam,W=K.MV&&K.MV.way;if(!c||!FC.pan&&!FC.pz&&!FC.va&&!FC.tq||!(FC.camT||FC.mgP||FC._gh||W&&W.own))return;const O=FC.turned(c);c.pos=c.pos.slice();c.look=c.look.slice();c.pos[0]=c.look[0]+O[0]+FC.pan;c.pos[2]=c.look[2]+O[1]+(FC.pz||0);c.look[0]+=FC.pan;c.look[2]+=FC.pz||0;FC.pan=0;FC.pz=0;FC.va=0;FC.tq=0;},
  /* the high camera follows: he stays in the middle part of the picture while he walks, and always in the picture */
  follow(rd){const p=FC.A.player,cam=FC.st&&FC.st.cam,W=K.MV&&K.MV.way;if(!p||!cam||FC.camT||FC.mgP||FC._gh||W&&W.own||G.FMG&&G.FMG.active()||FC.focusId&&FC.sheetOpen()||K.CAM3&&K.CAM3.on())return;
   const go=FC.walking(),v=FC._fv||(FC._fv=new THREE.Vector3()),c=FC.cam;v.set(p.position.x,.9,p.position.z).applyMatrix4(cam.matrixWorldInverse);const D=-v.z;if(D<.5)return;const hh=D*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect,X=v.x/hw,Y=v.y/hh;
   const lx=go?.34:.9,y0=go?-.42:-.86,y1=go?.22:.86,ex=X>lx?X-lx:X<-lx?X+lx:0,ey=Y>y1?Y-y1:Y<y0?Y-y0:0;if(!ex&&!ey)return;
-  const dx=c.look[0]-c.pos[0],dy=c.look[1]-c.pos[1],dz=c.look[2]-c.pos[2],n=Math.hypot(dx,dz)||1,fx=dx/n,fz=dz/n,sp=Math.max(.3,-dy/Math.hypot(n,dy)),k=Math.min(1,rd*3.2),a=ex*hw*k,b=ey*hh/sp*k;FC.pan+=-fz*a+fx*b;FC.pz=(FC.pz||0)+fx*a+fz*b;},
+  const O=FC.turned(c),dx=-O[0],dy=c.look[1]-c.pos[1],dz=-O[1],n=Math.hypot(dx,dz)||1,fx=dx/n,fz=dz/n,sp=Math.max(.3,-dy/Math.hypot(n,dy)),k=Math.min(1,rd*3.2),a=ex*hw*k,b=ey*hh/sp*k;FC.pan+=-fz*a+fx*b;FC.pz=(FC.pz||0)+fx*a+fz*b;},
  frame(d,rd){rd=rd||d;if(!FC.st||!FC.cam)return;if(FC.mgP&&FC.mgP.st!==FC.st)FC.mgP=null;   /* FARM35: ท่ามินิเกมค้างจากฉากก่อน (ออกฉากระหว่างเดินไปแปลง) → ทิ้ง */
   FC.bake();if(FC.mgP){FC.camT=null;FC.pan=0;FC.pz=0;FC.poseFrame(rd);}const c=FC.cam,tg=FC.camT,cam=FC.st.cam;
   if(tg){const k=Math.min(1,rd*3.2);for(let i=0;i<3;i++){c.pos[i]+=(tg.pos[i]-c.pos[i])*k;c.look[i]+=(tg.look[i]-c.look[i])*k;}c.fov+=(tg.fov-c.fov)*k;
    if(Math.abs(tg.pos[0]-c.pos[0])+Math.abs(tg.pos[1]-c.pos[1])+Math.abs(tg.pos[2]-c.pos[2])<.03){const cb=tg.cb;FC.camT=null;cb&&cb();}}
-  FC.follow(rd);const px=FC.pan,pz=FC.pz||0;cam.position.set(c.pos[0]+px,c.pos[1],c.pos[2]+pz);if(Math.abs(cam.fov-c.fov)>.01){cam.fov=c.fov;cam.updateProjectionMatrix();}cam.lookAt(c.look[0]+px,c.look[1],c.look[2]+pz);
+  FC.follow(rd);{const q=FC.tq||0;if(q){const a=Math.abs(q)<.0005?q:q*Math.min(1,rd*13);FC.tq=q-a;FC.va=(FC.va||0)+a;}}const px=FC.pan,pz=FC.pz||0,O=FC.turned(c);cam.position.set(c.look[0]+O[0]+px,c.pos[1],c.look[2]+O[1]+pz);if(Math.abs(cam.fov-c.fov)>.01){cam.fov=c.fov;cam.updateProjectionMatrix();}cam.lookAt(c.look[0]+px,c.look[1],c.look[2]+pz);
   const p=FC.A.player,w=FC.walk;
   if(K.MAP3){const live=K.CAM3&&K.CAM3.live()&&p;K.MAP3.shadow(FC.st,live?p.position.x:c.look[0]+FC.pan,live?p.position.z:c.look[2]+(FC.pz||0));}   /* MAP3: กรอบเงาตามจุดที่กล้องมอง (หรือผู้เล่นในมุมหลังตัว/สายตา) */
   if(p&&FC.nav){const pa=FC.nav.bind('player',p);pa.anchored=!!FC.mgP;if(!w&&pa.path)FC.nav.stop(pa);if(!FC.mgP){const ev=FC.nav.update(pa,rd);if(w&&ev){FC.walk=null;K.play(p,'Idle');}if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!FC.walk);if(K.MAP3)K.MAP3.pace(FC.nav,pa,p,rd,!!FC.walk);}}   /* FIX31: ติดชน = ท่ายืน · MAP3: เดินไกล = วิ่งเอง */   /* COLL: มินิเกม = ท่าทางคุมตำแหน่งเอง (ไม่ชน) */
@@ -436,7 +438,7 @@ const FC=G.SC.farm={spawnOf:v=>spw(v),st:null,F:null,A:{},vw:'field',cam:null,ca
   FC.yaiFrame(rd);if(G.FMG)G.FMG.frame(rd);},
  walking(){return !FC.mgP&&!(G.FMG&&G.FMG.active())&&(!!FC.walk||!!(K.CAM3&&K.CAM3.driving()));},   /* §23 */
  drag(dx,dy,ph,e){if(G.FMG&&G.FMG.active())return;if(K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
-  if(ph=='move'){FC.pan=Math.max(-3.2,Math.min(3.2,FC.pan-dx*.012));}},
+  if(ph=='move'&&!FC.mgP&&!FC.camT)FC.tq=(FC.tq||0)-dx*.006;},
  tap(x,y){if(!FC.st||(G.FMG&&G.FMG.active()))return;const TT=THREE,ray=new TT.Raycaster();ray.setFromCamera(new TT.Vector2(x/K.W*2-1,-(y/K.H)*2+1),FC.st.cam);const o=ray.ray.origin,dir=ray.ray.direction;if(dir.y>-.01)return;
   for(const yy of [.12,0]){const pt=o.clone().addScaledVector(dir,(yy-o.y)/dir.y),hit=FC.F.pick(pt.x,pt.z);
    if(hit&&(hit.kind=='field'||hit.kind=='orchard')){const S=FS(),nk=hit.kind;if(!FA().plot(hit.id)){if(S.farm&&(S.farm.own[nk]||0)===hit.i&&S.farm.next&&S.farm.next[nk])FC.unlockFlow(nk);else if(S.farm&&S.farm.next&&S.farm.next[nk])G.toast(T('h2c.pin.unlockSub',{n:S.farm.next[nk].lv,c:N(S.farm.next[nk].cost)}),2200,'lock');return;}

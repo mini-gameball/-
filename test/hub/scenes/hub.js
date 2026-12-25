@@ -187,7 +187,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  craneTo(zone,o){o=o||{};const A=HC.actors,p=A.player;if(!p)return;let P,out;
   if(zone=='marble'){P=new T.Vector3(1.4,0,4.6);out=new T.Vector3(-.25,0,-1).normalize();}
   else{const q0=H.pol(H.ZA[zone]+(zone=='south'?-8:zone=='central'?8:0),8.95),q=H.zp(zone,q0);P=new T.Vector3(q[0],0,q[1]);out=new T.Vector3(q0[0],0,q0[1]).normalize();}   /* MAP3: จุดลงเครน = ปากทางเข้าย่าน (เลื่อนตามย่าน) · หันออกตามทิศเดิม */
-  const c=Object.assign({},CR.def,CR[zone]||{});if(c.turn)out.applyAxisAngle(new T.Vector3(0,1,0),c.turn*Math.PI/180);   /* turn = หันกล้อง/ตัวละครเข้าหาเรือนหลักของย่าน (องศา) */
+  HC.tq=0;const c=Object.assign({},CR.def,CR[zone]||{});if(o.to&&Math.hypot(o.to[0]-(o.at?o.at[0]:P.x),o.to[1]-(o.at?o.at[1]:P.z))>1.2){out.set(o.to[0]-(o.at?o.at[0]:P.x),0,o.to[1]-(o.at?o.at[1]:P.z)).normalize();c.turn=0;}if(c.turn)out.applyAxisAngle(new T.Vector3(0,1,0),c.turn*Math.PI/180);   /* turn = หันกล้อง/ตัวละครเข้าหาเรือนหลักของย่าน (องศา) */
   if(o.at){P.x=o.at[0];P.z=o.at[1];}HC.c3drop();P.y=Math.max(0,H.h(P.x,P.z));HC.zone=zone;HC.place(p,P.x,P.z,Math.atan2(out.x,out.z),'Idle');
   /* กล้องมุมสามส่วนสี่ระดับสายตาสูง: ถอยเข้าหาลานกลาง + เบี่ยงตามแนวราง · ค่าใน CR (ต่อย่านได้) */
   const tan=new T.Vector3(-out.z,0,out.x);
@@ -196,7 +196,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   HC.tw={t:0,dur:1.4,cut:['over','walk'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:cEnd,l1:lEnd,f0:HC.st.cam.fov,f1:c.fov,s0:HC.view=='over'?1.3:1,s1:1,done:()=>{HC.view='walk';HC.last('walk');G.HUD.show('walk');HC.pins();HC.weather(true);HC.walkHint();if(o.then)o.then();}};
   if(o.quick){const w=HC.tw;HC.tw=null;HC.camSet(w.c1.clone(),w.l1.clone(),w.f1);HC.scaleAll(1);w.done();return;}
   HC.view='tween';document.querySelectorAll('#toasts .toast').forEach(e=>{if(e._d&&e._d[2]=='walk')e.remove();});G.HUD.ctx(null);G.HUD.hint('');G.A.buzz(10);},
- walkHint(){const t='แตะพื้นหรือลากเพื่อเดิน · คลิกขวาลากเพื่อหันกล้อง';if(K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);},
+ walkHint(){const t='';if(K.CAM3)K.CAM3.hint(t);else G.HUD.hint(t);},
  craneUp(){HC.c3drop();HC.walk=null;HC.mark.visible=false;const yaw=HC.yaw;HC.zone=null;
   HC.tw={t:0,dur:1.3,cut:['walk','over'],c0:HC.st.cam.position.clone(),l0:HC.look.clone(),c1:HC.overCam(yaw),l1:HC.overLook(yaw),f0:HC.st.cam.fov,f1:OVR.fov,s0:1,s1:1.3,done:()=>{HC.view='over';HC.placeOver();HC.last('over');HC.overHud();}};HC.view='tween';G.HUD.ctx(null);},
  /* v8d: ภาพรวม = ปุ่ม "ลงเดิน" กลางล่าง · แตะพื้นตรงไหนก็ลงไปเดินตรงนั้น · จำมุมที่เลือกครั้งล่าสุด (hub.view) */
@@ -212,18 +212,17 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
  overTap(x,y){const g=HC.overPick(x,y);if(!g){G.toast('แตะพื้น หรือกดปุ่มลงเดิน',1800,'walk');return;}let z='marble',d=1e9;for(const k of ['marble','north','isan','central','south']){const e=HC.entry(k),q=Math.hypot(e[0]-g[0],e[1]-g[1]);if(q<d){d=q;z=k;}}
   /* he lands on his way from the entrance of that quarter, about 5 before the place, and walks there */
   const N=HC.nav,e=HC.entry(z),R=N&&N.ready&&N.plan?N.plan(e[0],e[1],g[0],g[1],.2):null;let at=null;if(R&&R.ok&&R.pts&&R.pts.length){const P=[e].concat(R.pts.map(p=>[p[0],p[1]]));let l=5;for(let i=P.length-1;i>0&&!at;i--){const s=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(s>=l){const u=l/s;at=[P[i][0]+(P[i-1][0]-P[i][0])*u,P[i][1]+(P[i-1][1]-P[i][1])*u];}else l-=s;}if(at&&!N.free(at[0],at[1],.2))at=null;}
-  HC.craneTo(z,{at,then:()=>HC.goTo(g[0],g[1])});},
- /* v8d: two fingers turn the view (one finger walks) */
- fingers(){const el=document.getElementById('gl');if(!el||el._two)return;el._two=1;const M=new Map();const up=e=>{M.delete(e.pointerId);if(!M.size)HC.two=false;};
-  el.addEventListener('pointerdown',e=>{if(e.isPrimary)M.clear();M.set(e.pointerId,e.clientX);if(M.size>=2&&HC.view=='walk'&&K.CAM3&&!K.CAM3.on()){HC.two=true;K.CAM3.drag(0,0,'end');}});
-  el.addEventListener('pointermove',e=>{if(!M.has(e.pointerId))return;const dx=e.clientX-M.get(e.pointerId);M.set(e.pointerId,e.clientX);if(HC.two&&HC.view=='walk'&&HC.off)HC.turn(dx/M.size);});
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('contextmenu',e=>e.preventDefault());
+  HC.craneTo(z,{at,to:g,then:()=>HC.goTo(g[0],g[1])});},
+ /* v8e: the overview's flags; the right mouse button has no menu */
+ fingers(){const el=document.getElementById('gl');if(!el||el._two)return;el._two=1;el.addEventListener('contextmenu',e=>e.preventDefault());
   /* overview: a swipe that begins on a flag turns the view as well (a touch on it stays a touch) */
   const L=document.getElementById('pins');if(!L)return;let d=null,no=-1e9;L.addEventListener('pointerdown',e=>{if(HC.view!='over'||G.app.state!='hub'||d)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,l:e.clientX,on:false};});
   window.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.on&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.on=true;HC.drag(0,0,'start',e);}if(d.on){HC.drag(e.clientX-d.l,0,'move',e);d.l=e.clientX;}});
   const end=e=>{if(!d||e.pointerId!==d.id)return;if(d.on){HC.drag(0,0,'end',e);no=performance.now();}d=null;};window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
   L.addEventListener('click',e=>{if(performance.now()-no<400){e.stopPropagation();e.preventDefault();}},true);},
- turn(dx){const Y=new T.Vector3(0,1,0);HC.off.applyAxisAngle(Y,-dx*.006);HC.lookOff.applyAxisAngle(Y,-dx*.006);},
+ /* v8e: high camera: the finger turns the view round the child, softly; it stays where he leaves it */
+ turn(dx){HC.tq=(HC.tq||0)-dx*.006;},
+ turnStep(rd,p){const q=HC.tq||0;if(!q)return;const a=Math.abs(q)<.0005?q:q*Math.min(1,rd*13);HC.tq=q-a;const Y=HC._Y||(HC._Y=new T.Vector3(0,1,0)),c=HC.st.cam.position;HC.off.applyAxisAngle(Y,a);HC.lookOff.applyAxisAngle(Y,a);c.sub(p).applyAxisAngle(Y,a).add(p);HC.look.sub(p).applyAxisAngle(Y,a).add(p);},
  frame(d,rd){if(!HC.st||!HC.ready)return;rd=rd||d;HC.m3x();HC.ovLod(HC.view=='over'||HC.view=='shot'&&false);HC.yard().tick(d,HC.view!='shot');HC.bt().tick(d);HC.trainEv();if(HC.view!='shot')HC.amb().tick(d);   /* HATBUG: เวลาแอนิเมชัน (d) ไม่ใช่ rd → วงจรตรงกับคลิปแม้เครื่องช้า */HC.weather();HC.rainTick(rd);HC.cutScan();const pa=HC.bindAll();
   if(HC.view=='shot'){K.cut.off();HC.shotFn&&HC.shotFn(rd);return;}
   {const w=HC.tw;if(w&&w.cut)K.cut.set(HC.cutMix(HC.cutOf(w.cut[0]),HC.cutOf(w.cut[1]),ease(Math.min(1,w.t/w.dur))));else if(w)K.cut.off();else K.cut.set(HC.cutMix(HC.cutOf(HC.view),HC.cutOf(HC.view),0));}
@@ -238,7 +237,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
      const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);
      HC.mark.material.opacity=.5+.4*Math.sin(performance.now()*.008);}}
    G.HUD.dock(!w||performance.now()-HC.walkT<3000);
-   const cDes=p.position.clone().add(HC.off),lDes=p.position.clone().add(HC.lookOff);const c=HC.st.cam.position.clone().lerp(cDes,Math.min(1,rd*4)),l=HC.look.clone().lerp(lDes,Math.min(1,rd*5));HC.camSet(c,l);
+   HC.turnStep(rd,p.position);const cDes=p.position.clone().add(HC.off),lDes=p.position.clone().add(HC.lookOff);const c=HC.st.cam.position.clone().lerp(cDes,Math.min(1,rd*4)),l=HC.look.clone().lerp(lDes,Math.min(1,rd*5));HC.camSet(c,l);
    /* CAM3: มุมหลังไหล่/สายตา คุมกล้องต่อจากมุมสูง (มุมสูง = ไม่แตะ) · ลากเดินชนด้วย K.NAV เดียวกัน */
    if(K.CAM3)K.CAM3.frame({st:HC.st,p,nav:HC.nav,agent:pa,rd,cut:true,hf:(x,z)=>Math.max(0,H.h(x,z)),ok:HC.walkable,stopWalk:()=>{HC.walk=null;HC.mark.visible=false;},
     onMove:()=>{p.position.y=Math.max(0,H.h(p.position.x,p.position.z));K.setBlob(p.userData.blob,p.position.x,p.position.y,p.position.z,p.userData.h*.55,HC.st);}});
@@ -250,7 +249,7 @@ const HC=G.SC.hub={st:null,mode:null,actors:{},view:'over',OVY,CR,   /* OVY/CR �
   G.HUD.ctx(b);},
  /* ---------- อินพุต ---------- */
  walking(){return HC.view=='walk'&&(!!HC.walk||!!(K.CAM3&&K.CAM3.driving()));},   /* §23 */
- drag(dx,dy,ph,e){if(HC.two){if(ph=='end')HC.two=false;return;}if(HC.view=='walk'&&K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
+ drag(dx,dy,ph,e){if(HC.view=='walk'&&K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;   /* CAM3: ลาก = เดิน/เลี้ยว */
   if(HC.view=='over'){if(ph=='start'){HC.dragging=true;HC.yawV=0;HC.yaw0=Math.round(HC.yaw/90);}if(ph=='move'){const v=-dx*.28;HC.yaw+=v;HC.yawV=v/Math.max(.016,1/60)*.5;}
    if(ph=='end'){HC.dragging=false;let t=Math.round((HC.yaw+HC.yawV*.22)/90);const d=HC.yaw-(HC.yaw0||0)*90;if(t===(HC.yaw0||0)&&Math.abs(d)>=Math.min(45,.28*K.W*.3))t+=Math.sign(d);HC.yawT=t*90;}return;}
   if(HC.view=='walk'&&ph=='move')HC.turn(dx);},

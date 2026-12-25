@@ -51,7 +51,7 @@ var D={
  'hud.quests':['ภารกิจ','Errands'],'hud.stamps':['สมุดสะสม','Stamps'],'hud.friends':['เพื่อน','Friends'],
  'hud.more':['เพิ่มเติม','More'],'pin.go':['ไปที่นี่','Go there'],
  'cam3.top':['มุมสูง','Top view'],'cam3.tps':['หลังไหล่','Shoulder'],'cam3.fps':['สายตา','Eye view'],'cam3.aria':['สลับมุมกล้อง','Switch camera view'],
- 'cam3.hint':['ลากนิ้วเพื่อเดิน · แตะพื้นก็ได้','Drag to walk · or tap the ground'],'cam3.hintpc':['WASD หรือลูกศรเพื่อเดิน · Shift วิ่ง · ลากเมาส์เพื่อเดิน · C สลับมุมกล้อง','WASD or arrow keys to walk · Shift to run · drag the mouse to steer · C switches view'],'cam3.zoomhint':['เลื่อนล้อเมาส์ซูม · กด C แล้วใช้ WASD เดิน','Scroll to zoom · press C then WASD to walk'],
+ 'cam3.hint':['ลากนิ้วเพื่อเดิน · แตะพื้นก็ได้','Drag to walk · or tap the ground'],'cam3.hinttop':['แตะพื้นเพื่อเดิน · ลากเพื่อหันกล้อง','Tap the ground to walk · drag to turn the view'],'cam3.hintpc':['WASD หรือลูกศรเพื่อเดิน · Shift วิ่ง · ลากเมาส์เพื่อเดิน · C สลับมุมกล้อง','WASD or arrow keys to walk · Shift to run · drag the mouse to steer · C switches view'],'cam3.zoomhint':['เลื่อนล้อเมาส์ซูม · กด C แล้วใช้ WASD เดิน','Scroll to zoom · press C then WASD to walk'],
  'hud.up':['ภาพรวม','Overview'],'hud.bus':['ป้ายรถ','Bus stop'],
  'hud.wave':['ทักทาย','Wave'],'hud.bag':['กระติบ','Basket'],'hud.map':['แผนที่','Map'],'hud.dress':['แต่งตัว','Dress up'],'hud.settings':['ตั้งค่า','Settings'],
  'hud.qdone':['<b>ยายฝาก</b> · {t} เสร็จแล้ว','<b>Errand done</b> · {t}'],

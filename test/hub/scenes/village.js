@@ -64,7 +64,10 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
   {id:'say',xyz:M3([-1.9,2.55,-.2],'yai'),at:GG.P.over(()=>VC.A.yai,()=>VC.A.player),say:1,who:'ยาย',text:VC.yaiLine(),cls:'tap',act:'go:yai'}],{range:[110,150],dots:true,far:true});},   /* MAP3 far: หมุดนอกจอเกาะขอบจอ = แตะไปได้ทุกจุดจากทุกที่ */
  questGoal(){const q=GG.HUD.quests();const y=q.find(x=>x.k=='yai'),m=q.find(x=>x.k=='marble');return !y.done?'yai':!m.done?'marble':null;},
  yaiLine(){return VC.questGoal()=='yai'?'หลานมาแล้ว! มาหายายก่อน':VC.questGoal()=='marble'?'ไปเล่นลูกแก้วกับเพื่อนสิ':'กินข้าวโพดก่อนไหม';},
- camSnap(){const p=VC.A.player.position,c=VC.st.cam;c.position.copy(p).add(OFF);VC.look=p.clone().add(LOFF);c.lookAt(VC.look);},
+ camSnap(){const p=VC.A.player.position,c=VC.st.cam;VC.va=VC.tq=0;c.position.copy(p).add(OFF);VC.look=p.clone().add(LOFF);c.lookAt(VC.look);},
+ /* v8e: high camera: the finger turns the view round the child, softly; it stays where he leaves it */
+ YY:new T.Vector3(0,1,0),
+ turnStep(rd,p){const q=VC.tq||0;if(!q)return;const a=Math.abs(q)<.0005?q:q*Math.min(1,rd*13),c=VC.st.cam.position;VC.tq=q-a;VC.va=(VC.va||0)+a;c.sub(p).applyAxisAngle(VC.YY,a).add(p);VC.look.sub(p).applyAxisAngle(VC.YY,a).add(p);},
  walkTo(x,z,goal){const p=VC.A.player;if(!p)return;const N=VC.nav;
   if(N){const g=K.MV&&K.MV.on?K.MV.go(N,N.bind('player',p),x,z,[NP.yard[0],NP.yard[1],1.45]):N.go(N.bind('player',p),x,z);if(!g){if(goal)VC.arrive(goal);else GG.toast('ตรงนั้นเดินไปไม่ได้',1400);return;}x=g.x;z=g.z;}   /* COLL: ปลายทางในสิ่งกีดขวาง → จุดใกล้สุดที่ไปถึงได้ */
   VC.walk={x,z};VC.goal=goal||null;VC.walkT=performance.now();VC.mark.position.set(x,.06,z);VC.mark.visible=!goal;K.play(p,'Walk',.2);GG.HUD.ctx(null);},
@@ -77,15 +80,15 @@ const VC=GG.SC.village={st:null,A:{},PT,SPAWN,
    else{const sp=Math.min(dd,2.3*rd);p.position.x+=dx/dd*sp;p.position.z+=dz/dd*sp;const ry=Math.atan2(dx,dz);let dr=((ry-p.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;p.rotation.y+=dr*Math.min(1,rd*10);
     if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}}
   if(K.CAM3&&K.CAM3.walkAnim)K.CAM3.walkAnim(p,rd,!!VC.walk);   /* FIX31: ติดชน = ท่ายืน */
-  if(K.MAP3){K.MAP3.pace(VC.nav,VC.nav&&VC.nav.bind('player',p),p,rd,!!VC.walk);K.MAP3.shadow(VC.st,p.position.x,p.position.z-4);}   /* MAP3: เดินไกล = วิ่งเอง · กรอบเงาตามผู้เล่น */
+  if(K.MAP3){K.MAP3.pace(VC.nav,VC.nav&&VC.nav.bind('player',p),p,rd,!!VC.walk);K.MAP3.shadow(VC.st,p.position.x-4*Math.sin(VC.va||0),p.position.z-4*Math.cos(VC.va||0));}   /* MAP3: เดินไกล = วิ่งเอง · กรอบเงาตามผู้เล่น */
   GG.HUD.dock(!w||performance.now()-VC.walkT<3000);
-  const c=VC.st.cam;c.position.lerp(p.position.clone().add(OFF),Math.min(1,rd*3.5));VC.look.lerp(p.position.clone().add(LOFF),Math.min(1,rd*4));c.lookAt(VC.look);
+  VC.turnStep(rd,p.position);const c=VC.st.cam,va=VC.va||0;c.position.lerp(OFF.clone().applyAxisAngle(VC.YY,va).add(p.position),Math.min(1,rd*3.5));VC.look.lerp(LOFF.clone().applyAxisAngle(VC.YY,va).add(p.position),Math.min(1,rd*4));c.lookAt(VC.look);
   /* CAM3: มุมหลังไหล่/สายตา คุมกล้องต่อจากมุมสูง · ลากเดินแล้วหยุดใกล้จุด (บ้านยาย/ลานดิน/ตลาด) = ถึงจุดนั้นเหมือนแตะป้าย (ป้ายรถต้องแตะป้ายเอง) */
   if(K.CAM3)K.CAM3.frame({st:VC.st,p,nav:VC.nav,agent:VC.nav?VC.nav.bind('player',p):null,rd,hf:()=>0,ok:VC.ok,stopWalk:()=>{VC.walk=null;VC.goal=null;VC.mark.visible=false;},onStop:VC.c3near,
    onMove:()=>{if(p.userData.blob!=null)K.setBlob(p.userData.blob,p.position.x,0,p.position.z,p.userData.h*.55,VC.st);}});
   if(VC._c3g){const q=PT[VC._c3g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])>2.2)VC._c3g=null;}},
  c3near(){const p=VC.A.player;if(!p||!VC.st||GG.app.busy||GG.sheet.stack.length)return;for(const g of ['yai','marble','market'].concat(jbOn())){const q=PT[g].to;if(Math.hypot(p.position.x-q[0],p.position.z-q[1])<1.0){if(VC._c3g!==g){VC._c3g=g;VC.arrive(g);}return;}}},
- drag(dx,dy,ph,e){if(K.CAM3)K.CAM3.drag(dx,dy,ph,e);},
+ drag(dx,dy,ph,e){if(K.CAM3&&K.CAM3.drag(dx,dy,ph,e))return;if(ph=='move'&&!(GG.JV3&&GG.JV3.active&&GG.JV3.active()))VC.tq=(VC.tq||0)-dx*.006;},
  walking(){return !!VC.walk||!!(K.CAM3&&K.CAM3.driving());},   /* §23 */
  arrive(g){const P=PT[g],p=VC.A.player,MV=K.MV&&K.MV.on?K.MV:null,FR=Math.atan2(P.face[0]-p.position.x,P.face[1]-p.position.z);if(MV)MV.face(p,FR);else p.rotation.y=FR;
   if(g=='yai'){GG.HUD.questDone('yai');const w=MV?MV.greet(p,VC.A.yai):0,st=VC.st,op=()=>GG.sheet.open('yai',GG.SCR.yai(),{title:'บ้านยาย',icon:'home',onClose:()=>VC.pins()});if(w)setTimeout(()=>{if(VC.st===st&&!VC.walk&&!GG.app.busy&&!GG.sheet.stack.length)op();},Math.min(1300,w*620));else{K.once(VC.A.yai,'Wave','Idle');op();}}
