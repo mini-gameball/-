@@ -30,16 +30,16 @@ const CR=G.SC.create={st:null,
   CR.timer=setInterval(()=>{CR.s.vi=(CR.s.vi+1)%VIEWS.length;CR.s.view=[VIEWS[CR.s.vi],VIEWS[(CR.s.vi+1)%VIEWS.length]];
    const v=document.getElementById('pcView'),n=document.getElementById('pcNext');if(v){v.textContent=G.tr(CR.s.view[0]);n.textContent=G.T('cr.next')+G.tr(CR.s.view[1]);}   /* สองภาษา (ตรวจ H1 ข6) */
    CR.st.scene.fog.color.copy(K.col(FOG[CR.s.vi],0));},7000);},
- exit(){clearInterval(CR.timer);if(CR.st){K.dispose(CR.st);CR.st=null;}CR.ch=null;},
+ exit(){clearInterval(CR.timer);if(K.MV&&K.MV.on)K.MV.board(CR,null);if(CR.st){K.dispose(CR.st);CR.st=null;}CR.ch=null;},
  async setKid(b,first){CR.s.b=b;G.player=b;const tok=CR.tok=(CR.tok||0)+1;if(!G.L.has(b))G.toast('กำลังพาตัวละครขึ้นรถไฟ…',1200);
-  const prev=K.st;K.st=CR.st;const pr=K.char(b,{x:0,z:.4,ry:.12,anim:'Idle',h:2.55});K.st=prev;const ch=await pr;if(!CR.st||tok!==CR.tok){if(ch){if(CR.st)K.dropChar(ch,CR.st);else K.release(ch);}return;}   /* TEXLEAK M1: คืน GPU ตัวที่ไม่ใช้ */
+  if(!first&&K.MV&&K.MV.on)K.MV.board(CR,b);const prev=K.st;K.st=CR.st;const pr=K.char(b,{x:0,z:.4,ry:.12,anim:'Idle',h:2.55});K.st=prev;const ch=await pr;if(!CR.st||tok!==CR.tok){if(ch){if(CR.st)K.dropChar(ch,CR.st);else K.release(ch);}return;}   /* TEXLEAK M1: คืน GPU ตัวที่ไม่ใช้ */
  
-  if(CR.ch)K.dropChar(CR.ch,CR.st);CR.ch=ch;if(ch&&!first)K.once(ch,SIG[b]||'Wave','Idle');},
+  const RS=c=>K.MV&&K.MV.on?K.MV.rest(c):'Idle';if(K.MV&&K.MV.on)K.MV.board(CR,null);if(CR.ch)K.dropChar(CR.ch,CR.st);CR.ch=ch;if(ch&&RS(ch)!='Idle')K.play(ch,RS(ch),0);if(ch&&!first)K.once(ch,SIG[b]||'Wave',RS(ch));},
  render(){const el=document.getElementById('screen');el.innerHTML=CR.s.panel=='age'?G.SCR.createB(CR.s):G.SCR.createA(CR.s);
   const inp=document.getElementById('nameIn');if(inp&&!CR.s.locked)inp.addEventListener('input',()=>{CR.s.name=inp.value;document.getElementById('nameCnt').textContent=G.acct.cleanName(inp.value).length+'/16';document.getElementById('nameErr').textContent='';});},
- tap(x,y){if(y<K.H*.55&&CR.ch)K.once(CR.ch,SIG[CR.s.b]||'Wave','Idle');},
+ tap(x,y){if(y<K.H*.55&&CR.ch&&CR.ch.visible)K.once(CR.ch,SIG[CR.s.b]||'Wave',K.MV&&K.MV.on?K.MV.rest(CR.ch):'Idle');},
  act(k,arg){const s=CR.s;if(s.busy)return true;
-  if(k=='kid'){if(arg!==s.b){s.step=Math.max(s.step,2);CR.setKid(arg);CR.keepName();CR.render();}else if(CR.ch)K.once(CR.ch,SIG[arg],'Idle');return true;}
+  if(k=='kid'){if(arg!==s.b){s.step=Math.max(s.step,2);CR.setKid(arg);CR.keepName();CR.render();}else if(CR.ch&&CR.ch.visible)K.once(CR.ch,SIG[arg],K.MV&&K.MV.on?K.MV.rest(CR.ch):'Idle');return true;}
   if(k=='tone'){s.k=arg;s.step=Math.max(s.step,3);CR.keepName();CR.render();return true;}
   if(k=='randname'){s.name=NAMES[Math.floor(Math.random()*NAMES.length)];s.err='';s.step=Math.max(s.step,3);CR.render();return true;}
   if(k=='create-next'){CR.keepName();CR.next();return true;}

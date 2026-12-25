@@ -8,7 +8,7 @@
 const G=window.G;const $=id=>document.getElementById(id);
 const IMG=b=>'img/face_'+b+'.png';
 const H=G.HUD={mode:'none',wx:'',hintRaw:'',
- show(mode){H.mode=mode;const keepM=H._mOn&&mode!='none',keepW=H._wOn&&mode!='none';if(mode=='none'){H.more(false);H.wxOpen(false);}const el=$('hud');if(mode=='none'){el.innerHTML='';el.classList.remove('hasctx');H.hintRaw='';G.P.obstacles();return;}
+ show(mode){H.mode=mode;{const h=$('hud');if(h)h.classList.remove('over');}const keepM=H._mOn&&mode!='none',keepW=H._wOn&&mode!='none';if(mode=='none'){H.more(false);H.wxOpen(false);}const el=$('hud');if(mode=='none'){el.innerHTML='';el.classList.remove('hasctx');H.hintRaw='';G.P.obstacles();return;}
   const T=G.T,p=G.S.hub().profile,b=p.b||'kla',name=G.acct.existing().name||p.name||T('hud.newPlayer');
   const coins=G.acct.coins==null?'–':G.acct.coins.toLocaleString('th-TH');
   const child=G.acct.safety().child,q=H.quests(),qd=q.filter(x=>x.done).length;

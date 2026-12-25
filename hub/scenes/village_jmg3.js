@@ -78,7 +78,7 @@ function poseOpen(R,o){const p=R.c.p,b=bones(p);if(NEED.some(n=>!b[n]))throw new
  const P={p,b,x:o.x,y:o.y||0,z:o.z,ry:o.ry,lean:o.lean||0,tw:0,aim:null,arms:{},legs:null,shin:{},save:{x:p.position.x,y:p.position.y,z:p.position.z,ry:p.rotation.y,vis:p.visible}};
  p.updateMatrixWorld(true);for(const sd of['L','R']){const Lb=b['LowerLeg'+sd],F=b['Foot'+sd],w=F.getWorldPosition(new V3()),k=Lb.getWorldPosition(new V3()),sc=Lb.getWorldScale(new V3()).x||1;P.shin[sd]=v3(0,k.distanceTo(w)/sc,0);}
  const F=p.userData.life;if(F){F.wI=0;F.wL=0;F.wH=0;F.look=0;F.lookT=null;}   /* ชั้นยืนพัก/เดินของ K.LIFE หยุดบวกทันที (คลิปของรอบไม่ใช่ท่ายืนพัก) */
- p.visible=true;R.clipStand=clipAs(p,'Idle_Neutral','JV3_stand');R.clipCrouch=clipAs(p,'Squat_Aim','JV3_crouch');K.play(p,o.clip==='crouch'?R.clipCrouch:R.clipStand,.2);return P;}
+ p.visible=true;R.clipStand=clipAs(p,p.userData.clips.some(c=>c.name==='Idle_Neutral')?'Idle_Neutral':'Idle','JV3_stand');R.clipCrouch=clipAs(p,'Squat_Aim','JV3_crouch');K.play(p,o.clip==='crouch'?R.clipCrouch:R.clipStand,.2);return P;}
 function poseApply(P){const p=P.p,b=P.b,f=v3(Math.sin(P.ry),0,Math.cos(P.ry)),rt=v3(-f.z,0,f.x),lf=v3(f.z,0,-f.x);
  memIn(P);let tw=0;if(P.aim){tw=clamp(wrap(Math.atan2(P.aim.x-P.x,P.aim.z-P.z)-P.ry),-PI/4,PI/4);}P.tw+=(tw-P.tw)*.15;const k=P.tw/(PI/4);
  p.position.set(P.x-rt.x*k*.04,P.y,P.z-rt.z*k*.04);p.rotation.y=P.ry+P.tw*.35;p.updateMatrixWorld(true);   /* §18: ทั้งตัวหัน 35% · สะโพกเลื่อนสวน ≤ 4 ซม. */
@@ -128,14 +128,14 @@ function cur(R,t){for(let i=0;i<R.ev.length;i++){if(R.hit[i]!=null||R.miss[i]!=n
 
 /* =================== ตกปลา (bob) — ปลายท่าน้ำ คันเบ็ดไม้ไผ่ ทุ่นแดงขาว =================== */
 const BUILD={};
-BUILD.bob=R=>{const A=R.c.A.fish,dk=A.pier.deck,wy=A.water.y,cast=v3(A.cast[0],wy,A.cast[2]);
+BUILD.bob=R=>{const p0=R.c.p,A=R.c.A.fish,dk=A.pier.deck,wy=A.water.y,cast=v3(A.cast[0],wy,A.cast[2]);
  const sp=v3(dk[0]+.32,0,clamp(cast.z,dk[2]+.18,dk[3]-.18)),ry=Math.atan2(cast.x-sp.x,cast.z-sp.z),f=v3(Math.sin(ry),0,Math.cos(ry)),rt=v3(-f.z,0,f.x);
  const P=R.P=poseOpen(R,{x:sp.x,z:sp.z,ry,lean:.1});P.look=cast.clone();
  const I=R.I=inst(R.g,40),creel=v3(A.creel[0],.3,A.creel[1]),RL=1.72;
  R.phi=1.25;R.fl=cast.clone();R.fly=null;R.fish=null;R.spl=[];R.tw=0;
  R.ring=i=>R.fl.clone().setY(wy+.03);
  camSet(R,sp,f,{p:[2.2,1.25,2.95,1.35,-.25,56,-.1],l:[2.0,1.6,2.1,1.1,0,46,-.2]});
- const grip=()=>sp.clone().addScaledVector(f,.2).addScaledVector(rt,.13).setY(.9+(R.phi-.45)*.06).addScaledVector(f,-(R.phi-.45)*.03);   /* ถือคันข้างลำตัวขวา */
+ const NW=!!p0.userData.people,grip=()=>sp.clone().addScaledVector(f,NW?.36:.2).addScaledVector(rt,NW?.20:.13).setY((NW?1.08:.9)+(R.phi-.45)*.06).addScaledVector(f,-(R.phi-.45)*.03);   /* ถือคันข้างลำตัวขวา */
  const fr=cast.clone().sub(sp.clone().addScaledVector(rt,.16)).setY(0).normalize(),rdir=()=>fr.clone().multiplyScalar(Math.cos(R.phi)).setY(Math.sin(R.phi)).normalize();
  R.tip=()=>grip().addScaledVector(rdir(),RL-.1);
  const land=(t0)=>{R.fly={t0,d:420,a:null};};   /* ทุ่นลอยจากปลายคันลงน้ำ (เหวี่ยงคัน) */
@@ -173,7 +173,7 @@ BUILD.bob=R=>{const A=R.c.A.fish,dk=A.pier.deck,wy=A.water.y,cast=v3(A.cast[0],w
   I.end();
   /* มือ: ขวากำโคน · ซ้ายจับถัดขึ้นไป · เอนหาเป้าปัจจุบัน */
   P.aim=ii>=0?R.fl:null;P.lean=.15+(phi-.45)*-.1;
-  P.arms.R={g:g.clone(),f:1,pole:elbow(P,'R',f,{out:.45,back:.3,y:.35})};P.arms.L={g:g.clone().addScaledVector(d,.075).addScaledVector(rt,-.02),pole:elbow(P,'L',f,{out:.5,back:.2,y:.4})};};
+  P.arms.R={g:g.clone(),f:1,pole:elbow(P,'R',f,{out:.45,back:.3,y:.35})};P.arms.L={g:g.clone().addScaledVector(d,NW?.17:.075).addScaledVector(rt,-.02),pole:elbow(P,'L',f,{out:.5,back:.2,y:.4})};};
  /* หลังจัดท่า: คันเบ็ดออกจากฝ่ามือขวาจริงไปปลายคัน (มือกับคันไม่แยกกัน) */
  R.post=()=>{if(!R.rod)return;const pm=palm(P,'R'),tip=R.rod.tip,d=tip.clone().sub(pm).normalize(),L0=pm.distanceTo(tip);
   I.seg(pm.clone().addScaledVector(d,-.12),pm.clone().addScaledVector(d,L0*.36),.021,0x9a7a3c);I.seg(pm.clone().addScaledVector(d,L0*.32),pm.clone().addScaledVector(d,L0*.7),.015,0xb08a48);I.seg(pm.clone().addScaledVector(d,L0*.66),tip,.009,0xc29a58);I.end();};
@@ -186,8 +186,8 @@ BUILD.yo=R=>{const A=R.c.A.fish,Y=R.c.J.rig.yo,wy=A.water.y;if(!Y||!Y.L||!Y.N)th
  const set=th=>{q.setFromAxisAngle(axW,th);Y.L.parent.getWorldQuaternion(pq);Y.L.quaternion.copy(pq.clone().invert().multiply(q).multiply(pq.clone()).multiply(Lq0));
   const tp=tip0.clone().sub(pv).applyQuaternion(q).add(pv);Y.N.position.copy(Y.N.parent.worldToLocal(tp));};
  const butt=th=>bt0.clone().sub(pv).applyQuaternion(q.setFromAxisAngle(axW,th)).add(pv);
- const TD=.24,TU=.07,net=v3((tip0.x),wy,(tip0.z)),bd=butt(TD),sp=bd.clone().addScaledVector(u,-.21).setY(0),ry=Math.atan2(u.x,u.z),f=u.clone(),rt=v3(-f.z,0,f.x);
- const P=R.P=poseOpen(R,{x:sp.x,z:sp.z,ry,lean:.08});P.look=net.clone();
+ const gpt=th=>{const b=butt(th),d=pv.clone().sub(b);return b.addScaledVector(d,.95/d.length());};const TD=.24,TU=.07,net=v3((tip0.x),wy,(tip0.z)),bd=butt(TD),NW=!!R.c.p.userData.people,sp=(NW?gpt(TD).addScaledVector(u,-.12).addScaledVector(v3(-u.z,0,u.x),-.31):bd.clone().addScaledVector(u,-.21)).setY(0),ry=Math.atan2(u.x,u.z),f=u.clone(),rt=v3(-f.z,0,f.x);
+ const P=R.P=poseOpen(R,{x:sp.x,z:sp.z,ry:NW?ry-.45:ry,lean:.08});P.look=net.clone();
  const I=R.I=inst(R.g,40);R.th=0;R.lift=null;R.spl=[];
  const fs=[0,1,2,3,4].map(k=>({a:k*1.256+.3,r:.9+(k%2)*.25,s:.8+(k%3)*.15}));   /* เงาปลาในน้ำ */
  const nc=k=>v3(net.x+Math.cos(k*2.1)*.16,0,net.z+Math.sin(k*2.1)*.16);
@@ -212,19 +212,19 @@ BUILD.yo=R=>{const A=R.c.A.fish,Y=R.c.J.rig.yo,wy=A.water.y;if(!Y||!Y.L||!Y.N)th
   R.spl=R.spl.filter(s=>t-s[0]<380);R.spl.forEach(s=>splash(I,s[1],(t-s[0])/380,.25));
   I.end();
   /* มือทั้งสองกดโคนคัน (ขึ้นลงตามคัน) · ยกต่ำ = เอนตัวลงมาก */
-  const b=butt(th),bh=b.y;P.lean=clamp(.1+(.95-bh)*2.9,.05,.72);P.aim=net;
-  P.arms.R={g:b.clone().addScaledVector(rt,.05).addScaledVector(f,-.02),pole:elbow(P,'R',f,{out:.5,back:.15,y:.2})};
-  P.arms.L={g:b.clone().addScaledVector(rt,-.05).addScaledVector(f,.015),pole:elbow(P,'L',f,{out:.5,back:.15,y:.2})};};
+  const b=NW?gpt(th):butt(th),bh=b.y;P.lean=NW?clamp(.05+(1.05-bh)*1.8,.04,.56):clamp(.1+(.95-bh)*2.9,.05,.72);P.aim=net;
+  P.arms.R={g:NW?b.clone().addScaledVector(f,-.03):b.clone().addScaledVector(rt,.05).addScaledVector(f,-.02),pole:elbow(P,'R',f,{out:.5,back:.15,y:.2})};
+  P.arms.L={g:NW?b.clone().addScaledVector(pv.clone().sub(b).normalize(),.085):b.clone().addScaledVector(rt,-.05).addScaledVector(f,.015),pole:elbow(P,'L',f,NW?{out:.10,back:-.60,y:.55}:{out:.5,back:.15,y:.2})};};
  R.restore=()=>{Y.L.quaternion.copy(Lq0);Y.N.position.copy(Np0);};};
 
 /* =================== ตำส้มตำ (pound) — ยืนบนลังไม้หลังโต๊ะ สากของแผงจริง (ตำ 8 ครั้ง + ใส่เครื่องปรุง 1) =================== */
 BUILD.pound=R=>{const A=R.c.A.cook,PG=window.VMK&&VMK.pestle;if(!PG||!PG.parent)throw new Error('pestle');
  const sg=PG.parent,gy=sg.getWorldPosition(new V3()).y,m=v3(A.mortar[0],gy+A.mortar[2]-.03,A.mortar[1]),st=v3(A.stand[0],gy,A.stand[1]);
- const toK=st.clone().sub(m).setY(0).normalize(),sp=m.clone().setY(gy).addScaledVector(toK,.47),ry=Math.atan2(-toK.x,-toK.z),f=toK.clone().negate(),rt=v3(-f.z,0,f.x);
+ const toK=st.clone().sub(m).setY(0).normalize(),sp=m.clone().setY(gy).addScaledVector(toK,R.c.p.userData.people?.53:.47),ry=Math.atan2(-toK.x,-toK.z),f=toK.clone().negate(),rt=v3(-f.z,0,f.x);
  const P=R.P=poseOpen(R,{x:sp.x,y:gy+.3,z:sp.z,ry,lean:.3});P.look=m.clone();
  const I=R.I=inst(R.g,40),Pp0=PG.position.clone(),Pq0=PG.quaternion.clone(),a0=v3(.12,.44,-.08).normalize(),pq=new Q4(),qq=new Q4(),LEN=.556;
  const restB=PG.getWorldPosition(new V3()),restD=a0.clone().applyQuaternion(PG.getWorldQuaternion(new Q4())).normalize();
- const pdir=v3(0,1,0).multiplyScalar(Math.cos(.32)).addScaledVector(toK,Math.sin(.32)).normalize();   /* สากเอียงเข้าหาตัว ~18° */
+ const NW=!!R.c.p.userData.people,pdir=NW?v3(0,1,0).addScaledVector(rt,.80).addScaledVector(toK,-.10).normalize():v3(0,1,0).multiplyScalar(Math.cos(.32)).addScaledVector(toK,Math.sin(.32)).normalize();   /* สากเอียงเข้าหาตัว ~18° */
  const place=(B,D)=>{sg.getWorldQuaternion(pq);qq.setFromUnitVectors(a0,D);PG.quaternion.copy(pq.clone().invert().multiply(qq));PG.position.copy(sg.worldToLocal(B.clone()));};
  R.h=.13;R.str=[];R.bits=[];R.seas=null;
  R.ring=()=>m.clone().setY(m.y+.04);R.tag=i=>i===R.ev.length-1?L('season'):'';
@@ -253,7 +253,7 @@ BUILD.pound=R=>{const A=R.c.A.cook,PG=window.VMK&&VMK.pestle;if(!PG||!PG.parent)
   const li=last(),lc=cue(R,li),sw=R.seas?ez(1-(t-R.seas.t0-500)/300):ez((t-lc+250)/350);
   const rim=m.clone().addScaledVector(toK,.17).addScaledVector(rt,-.12).setY(m.y+.02);
   P.arms.L={g:rim.clone().lerp(hand,t>=lc-250?sw:0),pole:elbow(P,'L',f,{out:.55,back:.1,y:.15})};
-  P.lean=.3+(.13-h)*.5;P.aim=null;};
+  P.lean=(NW?.12:.3)+(.13-h)*.5;P.aim=null;};
  R.restore=()=>{PG.position.copy(Pp0);PG.quaternion.copy(Pq0);};};
 
 /* =================== ทอผ้า (shuttle 8 · tieshut 16) — นั่งม้านั่งกี่กระตุก: ซ้ายดึงฟืม · ขวากระตุกเชือกส่งกระสวย =================== */
@@ -291,13 +291,13 @@ BUILD.shuttle=BUILD.tieshut=R=>{const lr=R.c.J.rig.loom&&R.c.J.rig.loom[0],L0=R.
    else{if(zf>.79)return;a=v3(-xb+.02,yf,zf);b=v3(xb-.02,yf,zf);}
    for(let s=0;s<3;s++){const p0=a.clone().lerp(b,s/3),p1=a.clone().lerp(b,(s+1)/3);if(p1.distanceTo(p0)>.005)I.seg(W(...p0.toArray()),W(...p1.toArray()),.0045,cs[s]);}});
   /* มือกระตุก (ขวา) + เชือกสองเส้นไปกล่องกระสวย */
-  let hx=.1,hy=1.06,hz=BZ+.2;if(R.jk){const u=(t-R.jk.t0)/160;if(u<1){hx+=R.jk.s*.13*Math.sin(PI*u);hy-=.05*Math.sin(PI*u);}else R.jk=null;}
+  const NW=!!R.c.p.userData.people;let hx=NW?.27:.1,hy=NW?.92:1.06,hz=BZ+(NW?.14:.2);if(R.jk){const u=(t-R.jk.t0)/160;if(u<1){hx+=R.jk.s*.13*Math.sin(PI*u);hy-=.05*Math.sin(PI*u);}else R.jk=null;}
   const hd=W(hx,hy,hz+.61*Math.sin(th)*.6);R.bx=[-1,1].map(s=>W(...race(th,s*(hw-.04)).toArray()).add(v3(0,.06,0)));
   I.end();
   /* มือซ้ายจับไม้บนของฟืม · ขวาถือมือกระตุก · ตัวหันหาเป้าถัดไป */
-  const tb=W(-.16,BP-.61*Math.cos(th),BZ+.61*Math.sin(th));const ii=cur(R,t);
+  const tb=W(NW?-.27:-.16,BP-.61*Math.cos(th),BZ+.61*Math.sin(th));const ii=cur(R,t);
   P.arms.L={g:tb,pole:elbow(P,'L',f,{out:.55,back:.2,y:.1})};P.arms.R={g:hd,f:1,pole:elbow(P,'R',f,{out:.55,back:.25,y:.1})};
-  P.aim=ii>=0?W(isThrow(ii)?-R.sideAt(ii)*xb*.3:0,.75,BZ):null;P.lean=.3+(th-.08)*.6;};   /* หันตามกระสวยแค่เล็กน้อย (มือขวาถือมือกระตุกกลางกี่) */
+  P.aim=ii>=0?W(isThrow(ii)?-R.sideAt(ii)*xb*.3:0,.75,BZ):null;P.lean=(NW?.03:.3)+(th-.08)*.6;};   /* หันตามกระสวยแค่เล็กน้อย (มือขวาถือมือกระตุกกลางกี่) */
  /* หลังจัดท่า: มือกระตุก + เชือก วาดที่ฝ่ามือขวาจริง (ไม่ลอยแม้มือเอื้อมไม่ถึงเป้าเต็มที่) */
  R.post=()=>{const pm=palm(P,'R');I.seg(pm.clone().add(v3(0,-.05,0)),pm.clone().add(v3(0,.05,0)),.016,0x8a6a40);if(R.bx)R.bx.forEach(b=>I.seg(pm.clone().add(v3(0,.04,0)),b,.003,0xb8a878));I.end();};
  R.restore=()=>{RB.quaternion.copy(Bq0);SH.position.copy(Sp0);};};
@@ -339,7 +339,7 @@ function qOut(c){const Q=c.A.cook.queue,a=Q[0],b=Q[Q.length-1],dx=b[0]-a[0],dz=b
 function qWalk(c,q,x,z,ry){const N=c.vc.nav;q.goal=[x,z,ry];if(!N){q.o.position.x=x;q.o.position.z=z;q.o.rotation.y=ry;q.walk=0;return;}
  const ag=N.bind('jv3q'+q.id,q.o,{r:.2,mass:1,speed:1.5,anchored:false,turn:8,onMove:a=>{const o=a.o;if(o.userData.blob!=null&&o.visible)K.setBlob(o.userData.blob,o.position.x,0,o.position.z,o.userData.h*.55,c.st);}});
  if(!N.go(ag,x,z,true)){q.o.position.x=x;q.o.position.z=z;q.walk=0;ag.anchored=true;return;}q.ag=ag;q.walk=1;q.wt=0;K.play(q.o,'Walk',.2);}
-function qSync(c){const n=qWant(),live=QN.list.filter(q=>q.st!=='out');
+function qSync(c){if(QN.list.some(q=>q.srv&&q.st!=='out'))return;const n=qWant(),live=QN.list.filter(q=>q.st!=='out');
  for(let i=live.length-1;i>=n;i--)qLeave(c,live[i]);
  live.slice(0,n).forEach((q,i)=>{const s=qSpot(c,i);if(s&&q.slot!==i){q.slot=i;qWalk(c,q,s[0],s[1],s[2]);}});
  if(live.length+QN.busy<n&&c.vc.nav){const i=live.length+QN.busy,name=qModel(),sx=c.A.cook.stall,pl=c.p.position,far=!sx||Math.hypot(pl.x-sx.x,pl.z-sx.z)>16,qs=qSpot(c,i),o0=far&&qs?qs:qOut(c),st=c.st;QN.busy++;QN.seq++;   /* ผู้เล่นอยู่ไกล = ยืนรอที่คิวเลย (ถึงแผงครั้งแรกก็เห็นคิว) · ใกล้ = เดินเข้าคิว */
@@ -364,7 +364,7 @@ function qVis(c){const cam=c.st.cam,s=c.A.cook&&c.A.cook.stall;if(!s)return;triB
   if(v){const L=qLod(q);if(L&&q.mesh){const d=cam.position.distanceTo(_sp.center),want=d<=LODD&&(!best||d<best.d);if(want)best={q,d};if(q.mesh.geometry!==L)q.mesh.geometry=L;}}if(o.visible!==v){o.visible=v;if(o.userData.blob!=null&&c.st.blobs)K.setBlob(o.userData.blob,v?o.position.x:0,v?0:-60,v?o.position.z:0,v?o.userData.h*.55:.01,c.st);}});
  if(best){const extra=fullNow&&fullNow===best.q?0:TB.full;if(TB.main+TB.sh+extra<=TB.cap-2000)best.q.mesh.geometry=best.q.full;}QN.tb=[TB.main,TB.sh];}
 function qTick(c,rd){if(QN.st!==c.st){qDrop();QN.st=c.st;}QN.tk-=rd;if(QN.tk<=0){QN.tk=.5;qSync(c);}
- const N=c.vc.nav;QN.list.slice().forEach(q=>{if(q.walk&&q.ag&&N){q.wt+=rd;const ev=N.update(q.ag,rd);if(ev||!q.ag.path||q.wt>9){N.stop(q.ag);q.walk=0;q.ag.anchored=true;if(q.st!=='out'){K.play(q.o,'Idle',.3);q.o.rotation.y=q.goal[2];}}}
+ const N=c.vc.nav;QN.list.slice().forEach(q=>{if(q.walk&&q.ag&&N){q.wt+=rd;const ev=N.update(q.ag,rd);if(ev||!q.ag.path||q.wt>9){N.stop(q.ag);q.walk=0;q.ag.anchored=true;if(q.st!=='out'){K.play(q.o,'Idle',.3);if(K.MV&&K.MV.on&&q.o.userData.mv)K.MV.face(q.o,q.goal[2]);else q.o.rotation.y=q.goal[2];}}}
   if(q.st==='out'){q.t+=rd;if(!q.walk||q.t>9)qKill(c.st,q);}});qVis(c);}
 function qKill(st,q){const i=QN.list.indexOf(q);if(i>=0)QN.list.splice(i,1);const bi=q.o.userData.blob;q.o.userData.blob=null;if(bi!=null){if(st&&st.blobs)K.setBlob(bi,0,-60,0,.01,st);if(QN.bst===st)QN.bfree.push(bi);}   /* ช่องเงาวงกลมคืนเข้ากองของเวที (ใช้ซ้ำ ไม่เพิ่มช่องใหม่) */const N=VCf()&&VCf().nav;if(N&&q.ag)N.drop(q.ag);if(q.mesh&&q.full)q.mesh.geometry=q.full;   /* ร่างเต็มกลับก่อนคืน GPU (บัฟเฟอร์ร่วม) แล้วค่อยทิ้ง index ของร่างไกล */
  try{K.dropChar(q.o,st);}catch(e){}if(q.lod)try{q.lod.dispose();}catch(e){}}
@@ -374,7 +374,7 @@ function qBlob(st){if(QN.bst!==st){QN.bst=st;QN.bfree=[];QN.bn=0;}if(QN.bfree.le
 /* ร่างไกลสร้างตอนเครื่องว่าง (ไม่กระตุกตอนเห็นครั้งแรก) */
 function qIdle(q){const f=()=>{try{if(QN.list.indexOf(q)>=0)qLod(q);}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:1500});else setTimeout(f,200);}
 /* เสิร์ฟ (op 'run|cook|<เมนู>|<ช่องคิว>|<n>') → ลูกค้าคนนั้นเดินออก · ที่เหลือขยับเข้าคิวตอน sync */
-function qServed(i){const c=ctx();if(!c)return;const live=QN.list.filter(q=>q.st!=='out').sort((a,b)=>a.slot-b.slot),q=live[i];if(q){if(q.o)K.once(q.o,'Wave','Idle');setTimeout(()=>qLeave(c,q),500);}}
+function qServed(i){const c=ctx();if(!c)return;const live=QN.list.filter(q=>q.st!=='out').sort((a,b)=>a.slot-b.slot),q=live[i];if(q){const nd=K.MV&&K.MV.on&&q.o&&q.o.userData.mv;if(q.o)K.once(q.o,nd?'Nod':'Wave','Idle');if(nd){q.srv=1;K.MV.later(q.o,1.3,()=>qLeave(c,q));}else setTimeout(()=>qLeave(c,q),500);}}
 
 /* =================== เก็บเบ็ดราว/ไซ: ปลากระโดดจากจุดในน้ำลงข้องบนท่าน้ำ (ไม่มีเลือด) =================== */
 const FX=[];
