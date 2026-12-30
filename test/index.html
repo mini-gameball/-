@@ -38,7 +38,7 @@ function first(){
  if(r!=='th')p(K,r);
  return r;
 }
-var DU=l==='en'?'lang/marble.en.98d22ec5.js':'lang/marble.lo.feab9d1f.js';
+var DU=l==='en'?'lang/marble.en.98d22ec5.js':'lang/marble.lo.6c3723bf.js';
 if(no){w.__LANG='th';try{var v=new URL(location.href);v.searchParams.delete('nodict');history.replaceState(history.state,'',v.href)}catch(e){}
  /* fetch the words quietly for the next opening; nothing on this page changes */
  if(l!=='th')w.addEventListener('load',function(){var k=d.createElement('link');k.rel='prefetch';k.href=DU;d.head.appendChild(k)});return}
@@ -1979,7 +1979,7 @@ body.tour-match #hub-fab,body.tour-on #hub-fab,body.acct-locked #hub-fab{display
 /* mgb-lang button and chooser */
 (function(w,d,CFG){
 var NAMES={th:'ไทย',en:'English',lo:'ລາວ'},wait=0;
-var TXT={th:['ภาษา','ปิด','จะเปลี่ยนภาษาเมื่อจบเกมนี้','จะเปลี่ยนภาษาหลังตอบคำชวน'],en:['Language','Close','The language changes when this match ends','The language changes after you answer the invitation'],lo:['ພາສາ','ປິດ','ຈະປ່ຽນພາສາເມື່ອຈົບເກມນີ້','ຈະປ່ຽນພາສາຫຼັງຈາກຕອບຄຳຊວນ']};
+var TXT={th:['ภาษา','ปิด','จะเปลี่ยนภาษาเมื่อจบเกมนี้','จะเปลี่ยนภาษาหลังตอบคำชวน'],en:['Language','Close','The language changes when this match ends','The language changes after you answer the invitation'],lo:['ພາສາ','ປິດ','ຈະປ່ຽນພາສາເມື່ອຈົບເກມນີ້','ຈະປ່ຽນພາສາຫຼັງຈາກຕອບຄຳເຊີນ']};
 function reload(v){try{var u=new URL(location.href),kept=false;try{kept=localStorage.getItem('mgb.lang')===v}catch(e){}
  if(!kept){u.searchParams.set('lang',v);location.replace(u.href);return}   /* storage blocked: the address carries the choice for this visit */
  if(u.searchParams.has('lang')){u.searchParams.delete('lang');location.replace(u.href);return}}catch(e){}location.reload()}
