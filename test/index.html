@@ -25,6 +25,8 @@ var q=/[?&]lang=(th|en|lo)(?=&|$)/.exec(location.search);
 if(q){l=q[1];p(K,l);follow(l)}else l=g(K);
 if(!ok(l))l=first();
 w.__LANG=l;
+/* the address says: the words did not come last time. Thai for this visit; the choice stays, the next visit asks again */
+var no=/[?&]nodict=1(?=&|$)/.test(location.search);
 function follow(v){try{var h=JSON.parse(g('hub.v1')||'null');if(h&&typeof h==='object'&&h.lang!==v){h.lang=v;p('hub.v1',JSON.stringify(h))}}catch(e){}}
 function first(){
  var h=null;try{h=JSON.parse(g('hub.v1')||'null')}catch(e){}
@@ -36,12 +38,18 @@ function first(){
  if(r!=='th')p(K,r);
  return r;
 }
+var DU=l==='en'?'lang/marble.en.98d22ec5.js':'lang/marble.lo.feab9d1f.js';
+if(no){w.__LANG='th';try{var v=new URL(location.href);v.searchParams.delete('nodict');history.replaceState(history.state,'',v.href)}catch(e){}
+ /* fetch the words quietly for the next opening; nothing on this page changes */
+ if(l!=='th')w.addEventListener('load',function(){var k=d.createElement('link');k.rel='prefetch';k.href=DU;d.head.appendChild(k)});return}
 if(l==='th')return;
 w.__LOC=l==='en'?'en-GB':'lo-LA';
 d.documentElement.lang=l;
 /* dictionary missing, cut or not a script: the page stays wholly Thai */
 w.__mgbLangCheck=function(){if(w.__Ldict)return;w.__LANG='th';delete w.__LOC;d.documentElement.lang='th';w.__L=w.__LT=S;w.__Ls=function(){}};
-d.write('<script src="'+(l==='en'?'lang/marble.en.696a5a2b.js':'lang/marble.lo.37ab617e.js')+'"><\/script><script>window.__mgbLangCheck&&__mgbLangCheck()<\/script>');
+/* a request for the words that never answers would hold the page for good: after 10 s open it again without them */
+setTimeout(function(){if(w.__Ldict||w.__LANG==='th')return;try{var u=new URL(location.href);u.searchParams.set('nodict','1');location.replace(u.href)}catch(e){}},10000);
+d.write('<script src="'+DU+'"><\/script><script>window.__mgbLangCheck&&__mgbLangCheck()<\/script>');
 })(window,document);
 </script><script>/* upd_gate */(function(){var a=navigator['serviceWorker'];if(!a||window['MGB_APP']||!a['controller'])return;window['__mgbGate']=0x1;var b='mgb.updReload',c='mgb.updReloadV',d='mgb.updFail',f=![],g=null,h=null,i=null,j=![];function k(){return Date['now']();}function l(t,u){try{if(u===undefined)return+sessionStorage['getItem'](t)||0x0;sessionStorage['setItem'](t,String(u));}catch(w){}return 0x0;}function m(){var t=window['game'];if(!t||!t['state'])return!![];if(t['online']||t['_roomId']||t['_beginningOnline'])return![];return t['state']==='menu'||t['state']==='over';}function n(){window['__mgbUpdating']=0x1;if(g)return;g=document['createElement']('div'),g['id']='mgb-upd',g['setAttribute']('style','position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;'+'background:#1b0f07;color:#ffe2b0;font:600\x2015px/1.4\x20system-ui,sans-serif;text-align:center;touch-action:none'),g['innerHTML']=("<div style=\"width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,226,176,.25);border-top-color:#f5b52a;animation:mgbspin .8s linear infinite\"><\/div>"+__L("<div>กำลังอัปเดตเป็นรุ่นใหม่…<\/div><div style=\"font-weight:400;font-size:12px;opacity:.7\">ไม่กี่วินาที · บัญชีและเหรียญอยู่ครบ<\/div>")+"<style>@keyframes mgbspin{to{transform:rotate(360deg)}}<\/style>"),(document['body']||document['documentElement'])['appendChild'](g),clearTimeout(i),i=setTimeout(function(){if(f){l(d,k());try{location['reload']();}catch(t){}}else o();},0x4e20);}function o(){window['__mgbUpdating']=0x0,clearTimeout(i);if(g&&g['parentNode'])g['parentNode']['removeChild'](g);g=null;}function p(t){var u=String(t||'?');try{if(sessionStorage['getItem'](c)===u&&k()-l(b)<0xea60){o();return;}sessionStorage['setItem'](c,u);}catch(w){}l(b,k()),n();try{location['reload']();}catch(x){o();}}function q(t){j=!![];if(m()){p(t);return;}o();if(!h)h=setInterval(function(){m()&&(clearInterval(h),h=null,p(t));},0x2bc);}function r(t){if(!t||t['__mgbW'])return;t['__mgbW']=0x1;if(m()&&k()-l(d)>0x1d4c0){n();if(document['readyState']==='loading'&&!f){f=!![];try{window['stop']();}catch(u){}}}t['addEventListener']('statechange',function(){if(t['state']==='redundant'&&!j){l(d,k());if(f)try{location['reload']();}catch(v){}else o();}else{if(t['state']==='activated')setTimeout(function(){if(!j)q();},0x5dc);}});}a['addEventListener']('message',function(t){var u=t['data'];if(!u||u['type']!=='mgb-upgrade')return;try{if(t['ports']&&t['ports'][0x0])t['ports'][0x0]['postMessage']({'handled':0x1});}catch(v){}q(u['ver']);});try{if(a['startMessages'])a['startMessages']();}catch(t){}function s(u){if(!u)return;if(u['installing'])r(u['installing']);if(u['waiting']){r(u['waiting']);try{u['waiting']['postMessage']('skipWaiting');}catch(w){}}try{var v=u['update']();if(v&&v['catch'])v['catch'](function(){});}catch(x){}}a['getRegistration']()['then'](function(u){if(!u)return;u['addEventListener']('updatefound',function(){if(a['controller'])r(u['installing']);}),s(u),document['addEventListener']('visibilitychange',function(){if(!document['hidden'])s(u);});})['catch'](function(){}),window['mgbUpdGate']={'idle':m,'pending':function(){return j;}};}());</script>
     <meta charset="UTF-8">
@@ -1971,15 +1979,17 @@ body.tour-match #hub-fab,body.tour-on #hub-fab,body.acct-locked #hub-fab{display
 /* mgb-lang button and chooser */
 (function(w,d,CFG){
 var NAMES={th:'ไทย',en:'English',lo:'ລາວ'},wait=0;
-var TXT={th:['ภาษา','ปิด','จะเปลี่ยนภาษาเมื่อจบเกมนี้'],en:['Language','Close','The language changes when this match ends'],lo:['ພາສາ','ປິດ','ຈະປ່ຽນພາສາເມື່ອຈົບເກມນີ້']};
+var TXT={th:['ภาษา','ปิด','จะเปลี่ยนภาษาเมื่อจบเกมนี้','จะเปลี่ยนภาษาหลังตอบคำชวน'],en:['Language','Close','The language changes when this match ends','The language changes after you answer the invitation'],lo:['ພາສາ','ປິດ','ຈະປ່ຽນພາສາເມື່ອຈົບເກມນີ້','ຈະປ່ຽນພາສາຫຼັງຈາກຕອບຄຳຊວນ']};
 function reload(v){try{var u=new URL(location.href),kept=false;try{kept=localStorage.getItem('mgb.lang')===v}catch(e){}
  if(!kept){u.searchParams.set('lang',v);location.replace(u.href);return}   /* storage blocked: the address carries the choice for this visit */
  if(u.searchParams.has('lang')){u.searchParams.delete('lang');location.replace(u.href);return}}catch(e){}location.reload()}
 function store(v){try{localStorage.setItem('mgb.lang',v);var h=JSON.parse(localStorage.getItem('hub.v1')||'null');if(h&&typeof h==='object'){h.lang=v;localStorage.setItem('hub.v1',JSON.stringify(h))}}catch(e){}}
 function busy(){try{return !!(w.__mgbCalls&&w.__mgbCalls())||!!CFG.busy()}catch(e){return false}}
+/* an invitation not yet answered (one older than ten minutes does not count): a reload would show this player as gone for a moment */
+function invited(){try{var o=CFG.invites&&CFG.invites();return !!o&&Object.keys(o).some(function(k){var i=o[k];return !!i&&!(Date.now()-i.createdAt>600000)&&(!i.status||i.status==='pending')})}catch(e){return false}}
 function note(t){var n=d.createElement('div');n.id='mgb-lang-note';n.setAttribute('role','status');n.textContent=t;var o=d.getElementById('mgb-lang-note');if(o)o.remove();d.body.appendChild(n);setTimeout(function(){n.remove()},4500)}
-function pick(v,box){box.remove();var cur=w.__LANG||'th';store(v);if(v===cur){if(wait){clearInterval(wait);wait=0}return}
- if(!busy()){reload(v);return}note(TXT[v][2]);if(wait)clearInterval(wait);wait=setInterval(function(){if(!busy()){clearInterval(wait);wait=0;reload(v)}},1500)}
+function pick(v,box){if(box)box.remove();var cur=w.__LANG||'th';store(v);if(v===cur){if(wait){clearInterval(wait);wait=0}return}
+ var iv=invited();if(!iv&&!busy()){reload(v);return}note(TXT[v][iv?3:2]);if(wait)clearInterval(wait);wait=setInterval(function(){if(!busy()&&!invited()){clearInterval(wait);wait=0;reload(v)}},1500)}
 function open(){var cur=w.__LANG||'th',t=TXT[cur]||TXT.th,o=d.getElementById('mgb-lang-box');if(o){o.remove();return}
  var box=d.createElement('div');box.id='mgb-lang-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',t[0]);
  var c=d.createElement('div');box.appendChild(c);var h=d.createElement('b');h.textContent=t[0];c.appendChild(h);
@@ -1997,7 +2007,7 @@ var st=d.createElement('style');st.textContent=
 '#mgb-lang-box button.on{border-color:#d97f12;background:#ffe9c4}#mgb-lang-box button.x{border:0;background:transparent;font-size:14px;opacity:.8}'+
 '#mgb-lang-note{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483000;max-width:86vw;padding:9px 14px;border-radius:12px;background:rgba(30,20,8,.9);color:#fff;font:500 14px/1.7 Kanit,system-ui,sans-serif;text-align:center;pointer-events:none}'+(CFG.css||'');   /* the game's own colours */
 (d.head||d.documentElement).appendChild(st);
-w.__mgbLangUI={button:button,open:open};
+w.__mgbLangUI={button:button,open:open,pick:function(v){pick(v)}};
 CFG.place(button);
 })(window,document,{css:'.mgb-lang-btn{display:block;width:100%;margin:6px 0 2px;padding:6px 10px;min-height:34px;border-radius:10px;border:1px solid rgba(255,225,166,.55);background:linear-gradient(rgba(214,135,59,.38),rgba(140,71,17,.38));color:#ffe1a6;font:700 13px/1.6 Kanit,system-ui,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto}'+
  '#mgb-lang-box>div{background:#3a2210;color:#fdebd0;border:1px solid rgba(255,225,166,.45)}#mgb-lang-box button{background:rgba(0,0,0,.25);color:#fdebd0;border:1px solid rgba(255,225,166,.35)}#mgb-lang-box button.on{background:linear-gradient(#d6873b,#8c4711);border-color:#ffe1a6;color:#fff}#mgb-lang-box button.x{background:transparent;border:0}',
@@ -2009,6 +2019,7 @@ CFG.place(button);
   function up(id){var e=document.getElementById(id);return !!(e&&e.classList.contains('show'))}
   /* the last shot has ended the match and the result card is still to come (the timers wait while settings are open) */
   if(!window.__mgbShown&&g.timers&&g.timers.length)return true;return !up('settings-modal')||up('over-modal')},
+ invites:function(){var g=window.game;return g&&g._pendingInvites},
  place:function(button){
   /* has the result card of this match been up? */
   setInterval(function(){var g=window.game;if(g&&g.state!=='over')window.__mgbShown=0},400);

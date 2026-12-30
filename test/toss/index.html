@@ -1,13 +1,100 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/10.12.5/ https://*.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.asia-southeast1.firebasedatabase.app wss://*.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://*.asia-southeast1.firebasedatabase.app; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4KLkenSPpMfJlcWEI+wfVjz507cGtp+9PTT4yPJEW1w=' 'sha256-o68T71GWj/cQmvP8yoRr6Vm1H16peGacQ8pUPtOfxzo=' 'sha256-oA1+4s84/Lv1+2qT7vBTyhNNfOASztjI45/M4Ygdus8=' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/10.12.5/ https://*.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.asia-southeast1.firebasedatabase.app wss://*.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://*.asia-southeast1.firebasedatabase.app; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>/* mgb-lang: language of the page (th|en|lo). Thai: texts stay as written, nothing more is loaded. */
+(function(w,d){
+var K='mgb.lang',l=null,S=function(s){return s};
+S.i=function(o,t){return o.indexOf(t)};S.has=function(o,t){return o.includes(t)};S.v=function(s){return s};S.yr=function(y){return y};
+w.__L=w.__LT=S;w.__Ls=function(){};
+/* calls to the game server still on their way (a change of language waits for them) */
+var n=0,F=w.fetch;if(F){w.fetch=function(u){var r=F.apply(w,arguments);try{if(/cloudfunctions\.net|\/__fn\//.test(String(u&&u.url||u))){n++;var done=function(){n--};r.then(done,done)}}catch(e){}return r}}
+w.__mgbCalls=function(){return n};
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function p(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function ok(x){return x==='th'||x==='en'||x==='lo'}
+var q=/[?&]lang=(th|en|lo)(?=&|$)/.exec(location.search);
+if(q){l=q[1];p(K,l);follow(l)}else l=g(K);
+if(!ok(l))l=first();
+w.__LANG=l;
+/* the address says: the words did not come last time. Thai for this visit; the choice stays, the next visit asks again */
+var no=/[?&]nodict=1(?=&|$)/.test(location.search);
+function follow(v){try{var h=JSON.parse(g('hub.v1')||'null');if(h&&typeof h==='object'&&h.lang!==v){h.lang=v;p('hub.v1',JSON.stringify(h))}}catch(e){}}
+function first(){
+ var h=null;try{h=JSON.parse(g('hub.v1')||'null')}catch(e){}
+ if(h&&h.lang==='en'){p(K,'en');return 'en'}
+ var i,n=0;try{n=localStorage.length;for(i=0;i<n;i++)if(/^(marble|mgb|hub|h2|toss|tsw|rdy)[._:]/.test(localStorage.key(i)))return 'th'}catch(e){return 'th'}
+ var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'th']),r=null,x,c;
+ for(i=0;i<L.length&&!r;i++){x=String(L[i]).toLowerCase().split(/[-_]/)[0];if(x==='th'||x==='lo')r=x;else if(x!=='en')r='en'}
+ if(!r){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}r=z==='Asia/Bangkok'?'th':'en'}
+ if(r!=='th')p(K,r);
+ return r;
+}
+var DU=l==='en'?'lang/toss.en.59c981e8.js':'lang/toss.lo.cbc14962.js';
+if(no){w.__LANG='th';try{var v=new URL(location.href);v.searchParams.delete('nodict');history.replaceState(history.state,'',v.href)}catch(e){}
+ /* fetch the words quietly for the next opening; nothing on this page changes */
+ if(l!=='th')w.addEventListener('load',function(){var k=d.createElement('link');k.rel='prefetch';k.href=DU;d.head.appendChild(k)});return}
+if(l==='th')return;
+w.__LOC=l==='en'?'en-GB':'lo-LA';
+d.documentElement.lang=l;
+/* dictionary missing, cut or not a script: the page stays wholly Thai */
+w.__mgbLangCheck=function(){if(w.__Ldict)return;w.__LANG='th';delete w.__LOC;d.documentElement.lang='th';w.__L=w.__LT=S;w.__Ls=function(){}};
+/* a request for the words that never answers would hold the page for good: after 10 s open it again without them */
+setTimeout(function(){if(w.__Ldict||w.__LANG==='th')return;try{var u=new URL(location.href);u.searchParams.set('nodict','1');location.replace(u.href)}catch(e){}},10000);
+d.write('<script src="'+DU+'"><\/script><script>window.__mgbLangCheck&&__mgbLangCheck()<\/script>');
+})(window,document);
+</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#3c4a7a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="ทอยเส้น"><title>ทอยเส้น · ปิดเทอมที่บ้านยาย</title><meta property="og:type" content="website"><meta property="og:url" content="https://mini-gameball.github.io/-/test/toss/"><meta property="og:title" content="ทอยเส้น · ปิดเทอมที่บ้านยาย"><meta property="og:description" content="ทอยเหรียญให้ใกล้เส้นที่สุด การละเล่นพื้นบ้านไทย 3 มิติ เล่นกับบอทหรือเพื่อนออนไลน์ เล่นฟรีบนเว็บ"><meta property="og:image" content="https://mini-gameball.github.io/-/test/toss/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="th_TH"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3c4a7a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta data-l name="apple-mobile-web-app-title" content="ทอยเส้น"><title data-l>ทอยเส้น · ปิดเทอมที่บ้านยาย</title><meta property="og:type" content="website"><meta property="og:url" content="https://mini-gameball.github.io/-/test/toss/"><meta data-l property="og:title" content="ทอยเส้น · ปิดเทอมที่บ้านยาย"><meta data-l property="og:description" content="ทอยเหรียญให้ใกล้เส้นที่สุด การละเล่นพื้นบ้านไทย 3 มิติ เล่นกับบอทหรือเพื่อนออนไลน์ เล่นฟรีบนเว็บ"><meta property="og:image" content="https://mini-gameball.github.io/-/test/toss/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="th_TH"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/toss.css"><link rel="stylesheet" href="css/oui.css"><link rel="stylesheet" href="css/rwd.css"><link rel="stylesheet" href="css/hand.css">
 </head><body>
 <canvas id="gl" tabindex="-1"></canvas><div class="film"></div><div id="ui"></div>
-<div id="loading"><div class="plate"><h1>ทอยเส้น</h1><small>ปิดเทอมที่บ้านยาย</small></div><div class="bar"><i></i></div><div class="msg"></div></div>
-<script src="config.js?v=8fe2f75e"></script>
-<script src="js/boot.js?v=ce591772"></script>
+<div id="loading"><div class="plate"><h1 data-l>ทอยเส้น</h1><small data-l>ปิดเทอมที่บ้านยาย</small></div><div class="bar"><i></i></div><div class="msg"></div></div>
+<script src="config.27801d0b.js"></script>
+<script src="js/boot.0836d674.js"></script>
+<script>
+/* mgb-lang button and chooser */
+(function(w,d,CFG){
+var NAMES={th:'ไทย',en:'English',lo:'ລາວ'},wait=0;
+var TXT={th:['ภาษา','ปิด','จะเปลี่ยนภาษาเมื่อจบเกมนี้','จะเปลี่ยนภาษาหลังตอบคำชวน'],en:['Language','Close','The language changes when this match ends','The language changes after you answer the invitation'],lo:['ພາສາ','ປິດ','ຈະປ່ຽນພາສາເມື່ອຈົບເກມນີ້','ຈະປ່ຽນພາສາຫຼັງຈາກຕອບຄຳຊວນ']};
+function reload(v){try{var u=new URL(location.href),kept=false;try{kept=localStorage.getItem('mgb.lang')===v}catch(e){}
+ if(!kept){u.searchParams.set('lang',v);location.replace(u.href);return}   /* storage blocked: the address carries the choice for this visit */
+ if(u.searchParams.has('lang')){u.searchParams.delete('lang');location.replace(u.href);return}}catch(e){}location.reload()}
+function store(v){try{localStorage.setItem('mgb.lang',v);var h=JSON.parse(localStorage.getItem('hub.v1')||'null');if(h&&typeof h==='object'){h.lang=v;localStorage.setItem('hub.v1',JSON.stringify(h))}}catch(e){}}
+function busy(){try{return !!(w.__mgbCalls&&w.__mgbCalls())||!!CFG.busy()}catch(e){return false}}
+/* an invitation not yet answered (one older than ten minutes does not count): a reload would show this player as gone for a moment */
+function invited(){try{var o=CFG.invites&&CFG.invites();return !!o&&Object.keys(o).some(function(k){var i=o[k];return !!i&&!(Date.now()-i.createdAt>600000)&&(!i.status||i.status==='pending')})}catch(e){return false}}
+function note(t){var n=d.createElement('div');n.id='mgb-lang-note';n.setAttribute('role','status');n.textContent=t;var o=d.getElementById('mgb-lang-note');if(o)o.remove();d.body.appendChild(n);setTimeout(function(){n.remove()},4500)}
+function pick(v,box){if(box)box.remove();var cur=w.__LANG||'th';store(v);if(v===cur){if(wait){clearInterval(wait);wait=0}return}
+ var iv=invited();if(!iv&&!busy()){reload(v);return}note(TXT[v][iv?3:2]);if(wait)clearInterval(wait);wait=setInterval(function(){if(!busy()&&!invited()){clearInterval(wait);wait=0;reload(v)}},1500)}
+function open(){var cur=w.__LANG||'th',t=TXT[cur]||TXT.th,o=d.getElementById('mgb-lang-box');if(o){o.remove();return}
+ var box=d.createElement('div');box.id='mgb-lang-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',t[0]);
+ var c=d.createElement('div');box.appendChild(c);var h=d.createElement('b');h.textContent=t[0];c.appendChild(h);
+ ['th','en','lo'].forEach(function(v){var b=d.createElement('button');b.type='button';b.lang=v;b.textContent=NAMES[v];if(v===cur)b.className='on';b.setAttribute('aria-pressed',v===cur?'true':'false');b.addEventListener('click',function(e){e.stopPropagation();pick(v,box)});c.appendChild(b)});
+ var x=d.createElement('button');x.type='button';x.className='x';x.textContent=t[1];x.addEventListener('click',function(e){e.stopPropagation();box.remove()});c.appendChild(x);
+ ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click'].forEach(function(n){box.addEventListener(n,function(e){e.stopPropagation();if(n==='click'&&e.target===box)box.remove()})});
+ d.body.appendChild(box)}
+function button(){var b=d.createElement('button');b.type='button';b.className='mgb-lang-btn';b.textContent='ไทย / English / ລາວ';b.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();open()});
+ b.addEventListener('pointerdown',function(e){e.stopPropagation()});return b}
+var st=d.createElement('style');st.textContent=
+'.mgb-lang-btn{display:block;margin:2px auto 10px;padding:6px 14px;min-height:34px;border:1px solid rgba(128,110,80,.45);border-radius:18px;background:rgba(255,250,238,.92);color:#4a3418;font:600 13px/1.6 Kanit,system-ui,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto}'+
+'#mgb-lang-box{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(20,14,6,.55);pointer-events:auto}'+
+'#mgb-lang-box>div{display:flex;flex-direction:column;gap:8px;width:min(260px,80vw);max-height:92vh;overflow:auto;padding:14px;border-radius:16px;background:#fff8ea;color:#3a2a12;text-align:center;font:600 16px/1.7 Kanit,system-ui,sans-serif}'+
+'#mgb-lang-box button{font:600 16px/1.7 Kanit,system-ui,sans-serif;padding:7px 10px;border:2px solid #d8c29a;border-radius:12px;background:#fff;color:#3a2a12;cursor:pointer}'+
+'#mgb-lang-box button.on{border-color:#d97f12;background:#ffe9c4}#mgb-lang-box button.x{border:0;background:transparent;font-size:14px;opacity:.8}'+
+'#mgb-lang-note{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483000;max-width:86vw;padding:9px 14px;border-radius:12px;background:rgba(30,20,8,.9);color:#fff;font:500 14px/1.7 Kanit,system-ui,sans-serif;text-align:center;pointer-events:none}'+(CFG.css||'');   /* the game's own colours */
+(d.head||d.documentElement).appendChild(st);
+w.__mgbLangUI={button:button,open:open,pick:function(v){pick(v)}};
+CFG.place(button);
+})(window,document,{css:'.mgb-lang-btn.btn-sub{display:flex;width:100%;margin:6px 0 0;min-height:44px;padding:7px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--txt);font:500 13px/1.6 Kanit,system-ui,sans-serif}'+
+ '#mgb-lang-box>div{background:linear-gradient(#5e3a20,#3d2616);color:#fff1cf;border:2px solid var(--brass)}#mgb-lang-box button{background:rgba(255,255,255,.07);color:#fff1cf;border:1px solid rgba(255,255,255,.25)}#mgb-lang-box button.on{background:rgba(251,191,36,.22);border-color:var(--gold);color:#fff}#mgb-lang-box button.x{background:transparent;border:0}',
+ busy:function(){var T=window.TS,m=T&&T.match;/* in a room, or a match that has not yet been left for the menu (its result stays on the screen) */
+  if(!m)return false;if(T.online&&T.online.rid)return true;return !!(m.phase&&m.phase!=='lobby'&&m.phase!=='boot')},
+ invites:function(){var o=window.TS&&TS.online;return o&&o.inv},
+ place:function(button){function make(){var b=button();b.classList.add('btn-sub');return b}
+  function f(){var h=document.querySelector('#mhome .mh-btns');if(h&&!h.querySelector('.mgb-lang-btn'))h.appendChild(make());
+   var s=document.querySelector('#sheet [data-group="snd"]'),c=s&&s.closest('.in');if(c&&!c.querySelector('.mgb-lang-btn')){var t=c.querySelector('.sec');if(t)t.parentNode.insertBefore(make(),t);else c.appendChild(make())}}
+  function go(){f();if(window.MutationObserver)new MutationObserver(f).observe(document.body,{childList:true,subtree:true})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}});
+</script>
 </body></html>
