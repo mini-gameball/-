@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0b4g9oTVXcBIKkE9JTpLQ55vqRgGBdadUAB4cwXO+t8=' 'sha256-o68T71GWj/cQmvP8yoRr6Vm1H16peGacQ8pUPtOfxzo=' 'sha256-+upw6I7ifcevArqOU2wQLtvs6jRPjqKFUfduzatkCQM=' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/10.12.5/ https://*.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.asia-southeast1.firebasedatabase.app wss://*.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://*.asia-southeast1.firebasedatabase.app; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zLQmoeUN0hEtwrRTqfca0yCP9WFiKMfWRMno5MuTwDg=' 'sha256-o68T71GWj/cQmvP8yoRr6Vm1H16peGacQ8pUPtOfxzo=' 'sha256-+upw6I7ifcevArqOU2wQLtvs6jRPjqKFUfduzatkCQM=' 'wasm-unsafe-eval' https://www.gstatic.com/firebasejs/10.12.5/ https://*.asia-southeast1.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://*.asia-southeast1.firebasedatabase.app wss://*.asia-southeast1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-southeast1-marble-gameball.cloudfunctions.net; frame-src https://marble-gameball.firebaseapp.com https://*.asia-southeast1.firebasedatabase.app; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>/* mgb-lang: language of the page (th|en|lo). Thai: texts stay as written, nothing more is loaded. */
 (function(w,d){
 var K='mgb.lang',l=null,S=function(s){return s};
@@ -21,7 +21,7 @@ function follow(v){try{var h=JSON.parse(g('hub.v1')||'null');if(h&&typeof h==='o
 function first(){
  var h=null;try{h=JSON.parse(g('hub.v1')||'null')}catch(e){}
  if(h&&h.lang==='en'){p(K,'en');return 'en'}
- var i,n=0;try{n=localStorage.length;for(i=0;i<n;i++)if(/^(marble|mgb|hub|h2|toss|tsw|rdy)[._:]/.test(localStorage.key(i)))return 'th'}catch(e){return 'th'}
+ var i,n=0;try{n=localStorage.length;for(i=0;i<n;i++)if(/^(marble|mgb|hub|h2|toss|tsw|rdy)[._:]/.test(localStorage.key(i)))return 'th'}catch(e){}
  var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'th']),r=null,x,c;
  for(i=0;i<L.length&&!r;i++){x=String(L[i]).toLowerCase().split(/[-_]/)[0];if(x==='th'||x==='lo')r=x;else if(x!=='en')r='en'}
  if(!r){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}r=z==='Asia/Bangkok'?'th':'en'}

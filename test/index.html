@@ -31,7 +31,7 @@ function follow(v){try{var h=JSON.parse(g('hub.v1')||'null');if(h&&typeof h==='o
 function first(){
  var h=null;try{h=JSON.parse(g('hub.v1')||'null')}catch(e){}
  if(h&&h.lang==='en'){p(K,'en');return 'en'}
- var i,n=0;try{n=localStorage.length;for(i=0;i<n;i++)if(/^(marble|mgb|hub|h2|toss|tsw|rdy)[._:]/.test(localStorage.key(i)))return 'th'}catch(e){return 'th'}
+ var i,n=0;try{n=localStorage.length;for(i=0;i<n;i++)if(/^(marble|mgb|hub|h2|toss|tsw|rdy)[._:]/.test(localStorage.key(i)))return 'th'}catch(e){}
  var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'th']),r=null,x,c;
  for(i=0;i<L.length&&!r;i++){x=String(L[i]).toLowerCase().split(/[-_]/)[0];if(x==='th'||x==='lo')r=x;else if(x!=='en')r='en'}
  if(!r){var z='';try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}r=z==='Asia/Bangkok'?'th':'en'}
